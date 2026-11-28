@@ -27,8 +27,9 @@ final class ClaudeCheck {
         case unchecked, checking
         case installing(version: String)
         case passed(version: String?)
-        /// `error` is a run's own, when one failed outright; `problems` are where they ran other than asked.
-        case failed(version: String?, problems: [String], error: String?)
+        /// `error` is a run's own, when one failed outright, and `cause` why, when known;
+        /// `problems` are where they ran other than asked.
+        case failed(version: String?, problems: [String], error: String?, cause: ClaudeRun.Cause? = nil)
     }
 
     struct Run {
@@ -47,6 +48,7 @@ final class ClaudeCheck {
         let version: String?
         var problems: [String] = []
         var error: String?
+        var cause: ClaudeRun.Cause?
     }
 
     /// The last check's two runs, for settings to show.
@@ -98,7 +100,9 @@ final class ClaudeCheck {
         // A failure is always newer than the pass beside it: a check that
         // passes clears the failure, and one that fails keeps the pass for
         // `rollback`.
-        if let failure, failure.conditions == now { return .failed(version: failure.version, problems: failure.problems, error: failure.error) }
+        if let failure, failure.conditions == now {
+            return .failed(version: failure.version, problems: failure.problems, error: failure.error, cause: failure.cause)
+        }
         if let pass, pass.conditions == now { return .passed(version: pass.version) }
         return .unchecked
     }
@@ -108,25 +112,48 @@ final class ClaudeCheck {
     /// The version that last passed, when a newer one fails because it runs
     /// differently: going back to it is the fix.
     var rollback: String? {
-        guard Self.installedNatively, case .failed(let version, let problems, nil) = status, !problems.isEmpty,
+        guard Self.installedNatively, case .failed(let version, let problems, nil, nil) = status, !problems.isEmpty,
               let passed = pass?.version, passed != version else { return nil }
         return passed
     }
 
-    /// The check row's caption: the version and whether it works, or a run's own error.
+    /// The check row's caption: the version and whether it works, what stops
+    /// it, or a run's own error.
     nonisolated static func caption(_ status: Status, lastPassed: String?) -> String? {
         switch status {
         case .unchecked: return nil
         case .checking: return "checking"
         case .installing(let version): return "installing \(version)"
         case .passed(let version): return [version, "working"].compactMap { $0 }.joined(separator: " · ")
-        case .failed(_, _, let error?):
+        case .failed(_, _, _, let cause?):
+            switch cause {
+            case .notInstalled: return "not installed"
+            case .storeBuild: return "needs the direct download"
+            case .didNotStart: return "didn't start"
+            case .loggedOut: return "not logged in"
+            case .usageLimit(let resets): return ["usage limit", resets.map { "resets \($0)" }].compactMap { $0 }.joined(separator: " · ")
+            case .noAnswer: return "no answer · offline?"
+            }
+        case .failed(_, _, let error?, nil):
             let line = error.split(whereSeparator: \.isNewline).first.map(String.init) ?? error
             return line.hasSuffix(".") ? String(line.dropLast()) : line
-        case .failed(let version, _, nil):
+        case .failed(let version, _, nil, nil):
             let reason = lastPassed != nil && lastPassed == version ? "doesn't work with these settings" : "not supported yet"
             return [version, reason].compactMap { $0 }.joined(separator: " · ")
         }
+    }
+
+    /// Why a check would fail before running anything, when it would.
+    static var unavailable: ClaudeRun.Cause? {
+        if Sandbox.isActive { return .storeBuild }
+        return ClaudeRun.executable == nil ? .notInstalled : nil
+    }
+
+    /// What stops Claude Code: the failed check's cause, or why it can't run at all.
+    var blocker: ClaudeRun.Cause? {
+        if let unavailable = Self.unavailable { return unavailable }
+        if case .failed(_, _, _, let cause) = status { return cause }
+        return nil
     }
 
     /// Installed by Claude Code's own installer, which keeps each version
@@ -144,7 +171,7 @@ final class ClaudeCheck {
     func run(_ done: @escaping @MainActor (Bool) -> Void = { _ in }) {
         waiting.append(done)
         guard let conditions = Self.conditions else {
-            finish(Failure(conditions: nil, version: nil, error: "claude code isn't installed"))
+            finish(Failure(conditions: nil, version: nil, error: "claude code isn't installed", cause: Self.unavailable ?? .notInstalled))
             return
         }
         guard checking != conditions else { return }
@@ -229,7 +256,7 @@ final class ClaudeCheck {
                                         allowedTools: conditions.tools, permissionMode: conditions.permissionMode,
                                         userSystemPrompt: Settings.shared.askClaudeSystemPrompt),
               let question = ClaudeRun.latestQuestion(in: Self.sampleTranscript) else {
-            return Failure(conditions: conditions, version: nil, error: "claude code isn't installed")
+            return Failure(conditions: conditions, version: nil, error: "claude code isn't installed", cause: Self.unavailable ?? .notInstalled)
         }
         runs = [Run(id: UUID(), prompt: ClaudeRun.testPrompt), Run(id: UUID(), prompt: Self.questionPrompt)]
         let (mainID, questionID) = (runs[0].id, runs[1].id)
@@ -248,9 +275,10 @@ final class ClaudeCheck {
             pass = Pass(conditions: conditions, version: version)
             return nil
         }
-        let error = [answers.main, answers.question].first(where: \.failed)?.text
+        let failedRun = [answers.main, answers.question].first(where: \.failed)
+        let error = failedRun?.text
         DebugLog.write("Claude check failed on \(version ?? "unknown version"): \(([error].compactMap { $0 } + problems).joined(separator: " · "))")
-        return Failure(conditions: conditions, version: version, problems: problems, error: error)
+        return Failure(conditions: conditions, version: version, problems: problems, error: error, cause: failedRun?.cause)
     }
 
     /// Where the two runs did not run as asked: the ask and hook run given
