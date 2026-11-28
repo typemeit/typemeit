@@ -17,7 +17,7 @@
     slack: "leaving in ten i'll grab a bottle of red on the way over",
     claude: "build me a minimal transcription app for the mac make no mistakes",
   };
-  const IDLE = 0.3, SPEAK = 3.6, TRANSCRIBE = 0.15, SHOW = 1.8;
+  const IDLE = 0.8, SPEAK = 3.6, TRANSCRIBE = 0.15, SHOW = 1.8;
   // Scenes whose message is sent HOLD seconds after it is typed: it joins the
   // thread and the composer empties, from shots/<name>-sent.webp.
   const SENDS = { slack: true };
@@ -53,6 +53,7 @@
       this.empty = el.querySelector(".empty");
       this.typed = el.querySelector(".typed");
       this.sent = el.querySelector(".sent");
+      this.leaving = el.querySelector(".leaving");
       for (const img of [this.empty, this.typed, this.sent]) img.decoding = "sync";
       this.phantom = Object.assign(document.createElement("div"), { className: "phantom" });
       this.phantom.setAttribute("aria-hidden", "true");
@@ -62,16 +63,26 @@
       this.blink.setAttribute("aria-hidden", "true");
       el.appendChild(this.blink);
       this.tabs = [...document.querySelectorAll(`[data-for="${el.id}"][data-scene]`)];
+      this.steps = [...document.querySelectorAll(`.demo-step[data-for="${el.id}"] span`)];
       this.pinned = false;
       this.cycles = 0;
       this.onShow = null;
-      for (const t of this.tabs) t.addEventListener("click", () => { this.pinned = true; this.show(t.dataset.scene); this.restart = true; });
+      for (const t of this.tabs) t.addEventListener("click", () => { this.pinned = true; this.show(t.dataset.scene); this.restart = true; if (reduceMotion) this.rest(); });
       this.show(this.names[0]);
     }
 
     get tint() { return TINT[this.current]; }
 
     show(name) {
+      // The frame on screen now stays on top and dissolves into the new scene.
+      if (this.leaving && this.current && !reduceMotion) {
+        const top = [this.sent, this.typed].find((img) => img.src && +img.style.opacity === 1) ?? this.empty;
+        this.leaving.classList.remove("go");
+        this.leaving.src = top.src;
+        this.leaving.style.opacity = 1;
+        void this.el.offsetWidth;
+        this.leaving.classList.add("go");
+      }
       this.current = name;
       // A cut, not a fade: fading the sent message out would show it back in
       // the composer for a moment before the next scene.
@@ -112,6 +123,7 @@
       for (const w of this.words) w.style.opacity = 0;
       this.caretAt(reduceMotion ? "typed" : "empty");
       this.phase = -1;
+      this.steps.forEach((s, i) => s.classList.toggle("on", reduceMotion && i === 1));
     }
 
     /**
@@ -128,7 +140,12 @@
       }
       t -= n * CYCLE;
       const p = t < IDLE ? 0 : t < IDLE + SPEAK ? 1 : t < IDLE + SPEAK + TRANSCRIBE ? 2 : 3;
-      if (p !== this.phase) { this.phase = p; this.typed.style.opacity = p === 3 ? 1 : 0; }
+      if (p !== this.phase) {
+        this.phase = p;
+        this.typed.style.opacity = p === 3 ? 1 : 0;
+        this.steps.forEach((s, i) => s.classList.toggle("on", i === (p < 2 ? 0 : 1)));
+      }
+      for (const tab of this.tabs) tab.style.setProperty("--progress", (t / CYCLE).toFixed(4));
       const sent = SENDS[this.current] && t >= IDLE + SPEAK + TRANSCRIBE + HOLD;
       this.sent.style.opacity = sent ? 1 : 0;
       this.caretAt(p === 3 && !sent ? "typed" : "empty");
