@@ -34,11 +34,11 @@ struct HooksPage: View {
             .padding(.horizontal, 20)
             .frame(height: 52)
             .overlay(alignment: .bottom) { SquareRule() }
-            if !ready, !Sandbox.isActive {
+            if let setup {
                 HStack(spacing: 12) {
-                    Text("hooks run in claude code").font(Square.mono(12)).foregroundStyle(DesignTokens.Colors.ink2)
+                    Text(setup).font(Square.mono(12)).foregroundStyle(DesignTokens.Colors.ink2)
                     Spacer()
-                    Button("install") { NSWorkspace.shared.open(ClaudeRun.installPage) }.buttonStyle(SquareButtonStyle(kind: .primary))
+                    ClaudeFixButton()
                 }
                 .padding(.horizontal, 20)
                 .frame(height: 52)
@@ -71,11 +71,21 @@ struct HooksPage: View {
         .toggleStyle(SquareSwitchStyle())
         .labelsHidden()
         .onAppear {
+            // Learns whether Claude Code is logged in and working before a hook is switched on.
+            if ClaudeCheck.unavailable == nil, claudeCheck.status == .unchecked { claudeCheck.run() }
             AppState.shared.editHook = nil
             guard AppState.shared.startNewHook else { return }
             AppState.shared.startNewHook = false
             if ready { add() }
         }
+    }
+
+    /// What stops hooks running, while something does: what Claude Code
+    /// needs, beside the button that fixes it.
+    private var setup: String? {
+        let status = ClaudeCheck.unavailable.map { ClaudeCheck.Status.failed(version: nil, problems: [], error: nil, cause: $0) } ?? claudeCheck.status
+        guard case .failed = status else { return nil }
+        return ["hooks run in claude code", ClaudeCheck.caption(status, lastPassed: claudeCheck.lastPassed)].compactMap { $0 }.joined(separator: " · ")
     }
 
     private var status: String {

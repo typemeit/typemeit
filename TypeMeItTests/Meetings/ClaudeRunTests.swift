@@ -27,6 +27,26 @@ struct ClaudeRunTests {
             == ClaudeRun.Answer(text: "Claude Code stopped before answering, exit 1.\nerror: unknown option '--x'", seconds: 1, costUSD: nil, failed: true))
     }
 
+    @Test func anExpiredLoginIsLoggedOut() {
+        let stream = """
+            {"type":"result","subtype":"success","is_error":true,"result":"Failed to authenticate: OAuth session expired and could not be refreshed"}
+            """
+        #expect(ClaudeRun.parse(Data(stream.utf8), seconds: 3, exitStatus: 1).cause == .loggedOut)
+    }
+
+    @Test func aUsageLimitSaysWhenItResets() {
+        #expect(ClaudeRun.cause(of: "You've hit your session limit · resets 3pm (Europe/London)") == .usageLimit(resets: "3pm"))
+        #expect(ClaudeRun.cause(of: "You're out of usage credits") == .usageLimit(resets: nil))
+    }
+
+    @Test func noConnectionIsNoAnswer() {
+        #expect(ClaudeRun.cause(of: "API Error: Connection error.") == .noAnswer)
+    }
+
+    @Test func anyOtherErrorHasNoCause() {
+        #expect(ClaudeRun.cause(of: "model not found") == nil)
+    }
+
     @Test func theSetupIsWhatTheStartEventAndResultSay() {
         let stream = """
             {"type":"system","subtype":"init","claude_code_version":"2.1.281","permissionMode":"auto","model":"claude-haiku-4-5","tools":["Read","Bash"],"mcp_servers":[{"name":"typemeit","status":"connected"}]}

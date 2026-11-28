@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// One headless Claude Code run (`claude -p`). `answering` is the run on a
 /// question asked in a meeting, `hook` the run of a hook on a finished one: it loads the user's own setup, MCP servers
@@ -16,6 +17,21 @@ final class ClaudeRun: @unchecked Sendable {
         var sessionID: String? = nil
         /// What Claude Code says it ran with; nil when it printed no start event.
         var setup: Setup? = nil
+        /// Why it failed, when the app can tell the user what to do about it.
+        var cause: Cause? = nil
+    }
+
+    /// Why Claude Code could not answer, each with its own fix.
+    enum Cause: Sendable, Equatable {
+        case notInstalled
+        /// A sandboxed build cannot run it.
+        case storeBuild
+        case didNotStart
+        case loggedOut
+        /// `resets` is when, as Claude Code words it ("3pm").
+        case usageLimit(resets: String?)
+        /// No network, or no answer before the timeout.
+        case noAnswer
     }
 
     /// The run's start event and the result's thinking count, which
@@ -279,9 +295,14 @@ final class ClaudeRun: @unchecked Sendable {
         do {
             try process.run()
         } catch {
-            return Answer(text: "Claude Code did not start: \(error.localizedDescription)", seconds: 0, costUSD: nil, failed: true)
+            return Answer(text: "Claude Code did not start: \(error.localizedDescription)", seconds: 0, costUSD: nil, failed: true, cause: .didNotStart)
         }
-        DispatchQueue.global().asyncAfter(deadline: .now() + timeoutSeconds) { [weak self] in self?.cancel() }
+        let timedOut = OSAllocatedUnfairLock(initialState: false)
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeoutSeconds) { [weak self] in
+            guard let self, self.process.isRunning else { return }
+            timedOut.withLock { $0 = true }
+            self.cancel()
+        }
         // On its own thread: an input bigger than the pipe's buffer blocks
         // until Claude reads it, and this thread has to drain stdout meanwhile.
         let stdinWriter = stdin.fileHandleForWriting
@@ -319,7 +340,9 @@ final class ClaudeRun: @unchecked Sendable {
         Self.keepLog(arguments: process.arguments ?? [], input: input, output: outputData, errors: errorData,
                      exitStatus: process.terminationStatus, seconds: seconds)
         DebugLog.write("Claude run: exit \(process.terminationStatus) after \(String(format: "%.1f", seconds)) s, \(counted(outputData.count, "byte")) out, stderr \(String(decoding: errorData.prefix(300), as: UTF8.self))")
-        return Self.parse(outputData, errors: errorData, seconds: seconds, exitStatus: process.terminationStatus)
+        var answer = Self.parse(outputData, errors: errorData, seconds: seconds, exitStatus: process.terminationStatus)
+        if answer.failed, answer.cause == nil, timedOut.withLock({ $0 }) { answer.cause = .noAnswer }
+        return answer
     }
 
     /// Where every run's full output is kept, whether or not debug logs are on.
@@ -381,13 +404,29 @@ final class ClaudeRun: @unchecked Sendable {
         }
         let text = result.result ?? ""
         if text.contains("Failed to authenticate") || text.contains("Not logged in") {
-            return Answer(text: "Log in to Claude Code: run claude in a terminal and type /login.", seconds: seconds, costUSD: nil, failed: true, setup: setup)
+            return Answer(text: "Log in to Claude Code: run claude in a terminal and type /login.", seconds: seconds, costUSD: nil, failed: true, setup: setup,
+                          cause: .loggedOut)
         }
         let failed = result.is_error == true || text.isEmpty || exitStatus != 0
         let shown = [text, result.errors?.joined(separator: "\n") ?? "", failed ? stderr : ""]
             .filter { !$0.isEmpty }.joined(separator: "\n")
         return Answer(text: shown.isEmpty ? "Claude gave no answer." : shown, seconds: seconds, costUSD: result.total_cost_usd, failed: failed,
-                      sessionID: result.session_id, setup: setup)
+                      sessionID: result.session_id, setup: setup, cause: failed ? cause(of: shown) : nil)
+    }
+
+    /// Claude Code's own wording for running out of usage, from its messages
+    /// ("You've hit your session limit · resets 3pm"), and for no network.
+    private static let limitOpenings = ["You've hit your", "You've reached your", "You're out of", "Your org is out of"]
+    private static let offlineWords = ["Connection error", "Unable to connect", "ECONNREFUSED", "ENOTFOUND"]
+
+    /// What a failed run's message says went wrong, when it is one the user can fix.
+    static func cause(of message: String) -> Cause? {
+        if let line = message.split(whereSeparator: \.isNewline).first(where: { line in limitOpenings.contains { line.hasPrefix($0) } }) {
+            let resets = line.range(of: "resets ").map { line[$0.upperBound...].prefix { $0 != "·" && $0 != "." && $0 != "(" } }
+            return .usageLimit(resets: resets.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty ? nil : $0 })
+        }
+        if offlineWords.contains(where: message.contains) { return .noAnswer }
+        return nil
     }
 }
 
