@@ -952,6 +952,23 @@
       "held": "—",
       "verdict": "shipped",
       "link": "`RoomVoices.heardAsUser`"
+    },
+    {
+      "name": "FluidAudio 0.18.5",
+      "url": "https://github.com/FluidInference/FluidAudio/releases/tag/v0.18.5",
+      "group": "speech recognition",
+      "status": "shipped",
+      "summary": "FluidAudio 0.18.5 (with 0.18.4) tied 0.18.2: meetings 13.53% vs 13.50% WER, dictation 4.32% on both, dictation p95 128 vs 135 ms",
+      "date": "2026-11-29",
+      "role": "Speech recognition and speakers",
+      "model": "FluidAudio 0.18.5 (includes 0.18.4)",
+      "against": "FluidAudio 0.18.2",
+      "hypothesis": "Same words as 0.18.2, with dictation decoding faster because #1168 makes the TDT joint's top-K outputs the decoder's path, and Ultra's `JointDecisionv3` returns `top_k_ids` and `top_k_logits` (read from the downloaded model). Predicted: WER tied within 0.2 points on both sets, dictation p95 about 1.3x lower than 135 ms, memory within 5% (offline diarizer peak lower from #1148), wrong-speaker words unchanged, no weight download. Wrong if WER rises over 0.2 points, a word count changes, or dictation p95 passes 300 ms. Ran before this hypothesis was written into the log, but before any result was read",
+      "metric": "`make asr-eval ARGS=\"run shipped-0185 --like shipped_next\"` (the app path built against 0.18.5, `ASSEMBLYAI_PROMPT=''`, 50 dictations, 12 meeting tracks), scored with `score` against the 0.18.2 run (`shipped_next`); dictation p50/p95; peak memory; words under the wrong speaker through `nemotron_app` (71 meeting tracks); diarizer peak footprint with `/usr/bin/time -l` on one 98-minute track, two runs per version",
+      "result": "Dictation text identical on all 50 clips, 4.32% on both. Meetings 13.53% vs 13.50% (+0.03); 8 of 12 tracks differ, 18,649 vs 18,642 words. Dictation p50/p95 46/128 ms vs 49/135 ms (1.1x faster p50, 1.05x p95: the joint is a small share of a dictation, so the 1.3x prediction missed); peak 618 MB; meetings 227x vs 220x realtime, peak 502 vs 498 MB. Wrong-speaker words 1,691 of 182,436 and right number of people on 53 of 71, both unchanged. Diarizer peak footprint 386 MB vs 393-395 MB (2% lower, near run-to-run noise). No weights downloaded. The GPU read 65% at the first check and 0% a minute later; another session's lock dir vanished during the diarizer memory runs, so timings may carry some overlap",
+      "held": "Yes on accuracy (tied), speed (slightly faster) and memory (flat). The diarizer memory fall from 0.18.4 did not show on a desktop track",
+      "verdict": "shipped",
+      "link": "`Scripts/asr-eval/systems/shipped_0185.py`"
     }
   ]
 }
