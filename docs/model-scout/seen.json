@@ -5333,6 +5333,366 @@
         }
       },
       "verdict": "near miss: api (streaming speech-to-text for voice agents, not a 1-hour batch request)"
+    },
+    {
+      "id": "ai-launchpad/whispy-cleanup-v2-gguf",
+      "date": "2026-11-29",
+      "role": "clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF Q8_0 for llama.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "English only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "639 MB file, 1.09 GB peak on an M4 Pro"
+        },
+        "number": {
+          "pass": null,
+          "why": "878/963 automatic checks vs Spokenly Cleanup 1's 762; median/max 0.169/1.460 s; no comparison with Apple's model"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-0.6B fine-tune, the base of S1-mini, rejected 2026-09-25 at 270/335; also leaves misheard names as transcribed"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "frozen split of its own training sources"
+        }
+      },
+      "verdict": "near miss: notRejected (Qwen3-0.6B fine-tune like the rejected S1-mini)"
+    },
+    {
+      "id": "woahdae/s1-mini-minidictate-01-GGUF",
+      "date": "2026-11-29",
+      "role": "clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF Q4_K_M"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0 with an S1-mini naming term"
+        },
+        "fits": {
+          "pass": true,
+          "why": "397 MB"
+        },
+        "number": {
+          "pass": null,
+          "why": "judge win rates vs S1-mini v076/v080; LibriSpeech-PC WER after clean-up 1.46 vs 1.85"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "fine-tune of S1-mini, rejected 2026-09-25"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: notRejected (fine-tune of S1-mini)"
+    },
+    {
+      "id": "KhawajaAfnan/voicecode-asr",
+      "date": "2026-11-29",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "1.7B, size not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "VoiceCodeBench entity match only; no WER against Parakeet"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR architecture, 0.6B rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: notRejected (Qwen3-ASR-1.7B LoRA)"
+    },
+    {
+      "id": "yours-research/Verba-1",
+      "date": "2026-11-29",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "int8 ONNX, 157 MiB"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "MIT"
+        },
+        "fits": {
+          "pass": true,
+          "why": "157 MiB"
+        },
+        "number": {
+          "pass": false,
+          "why": "4.35% on its own YVI-STT-v1 suite; no Parakeet comparison"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Moonshine v2 not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (own suite only)"
+    },
+    {
+      "id": "SOTAagi2030/AuroraSpeech-ASR-Release",
+      "date": "2026-11-29",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "transformers weights only"
+        },
+        "english": {
+          "pass": true,
+          "why": "English and Mandarin"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "LibriSpeech clean 5.2%, far behind Parakeet"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (LibriSpeech clean 5.2%)"
+    },
+    {
+      "id": "SOTAagi2030/Lumen-Transcribe-3B",
+      "date": "2026-11-29",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": false,
+          "why": "CC-BY-NC-4.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "no numbers"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: licence (CC-BY-NC-4.0)"
+    },
+    {
+      "id": "diarizeapp/ishiki-asr-1.0-ventral-onnx",
+      "date": "2026-11-29",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": null,
+          "why": "no card"
+        },
+        "licence": {
+          "pass": null,
+          "why": "no card"
+        },
+        "fits": {
+          "pass": false,
+          "why": "15.7 GB of files"
+        },
+        "number": {
+          "pass": false,
+          "why": "no card; ishiki-asr-1.0 seen 2026-11-22"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: fits (15.7 GB) and number (no card)"
+    },
+    {
+      "id": "diarizeapp/redimnet2-b6-onnx-qnn and -multi-onnx-qnn",
+      "date": "2026-11-29",
+      "role": "speaker embeddings",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "precompiled for the Qualcomm Hexagon NPU only"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": true,
+          "why": "MIT"
+        },
+        "fits": {
+          "pass": true,
+          "why": "68 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "cosine parity with FP32 only; no EER"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: onDevice (Qualcomm NPU build)"
+    },
+    {
+      "id": "evanslur/nemotron-labs-unified-asr-0.6b-gguf",
+      "date": "2026-11-29",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF for transcribe.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "multilingual incl. English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "OpenMDW-1.1"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B"
+        },
+        "number": {
+          "pass": false,
+          "why": "conversion of nvidia/nemotron-labs-unified-asr-0.6b, seen 2026-11-03; no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversion of a seen model)"
+    },
+    {
+      "id": "Conversions 2026-11-28 to 2026-11-29 (Valeriy-P/fluid-speech-pro-onnx, MigoXV/Nemotron-3-Diarization, wangxp9527/alisonscribe-whisper and -diarization, ipsilondev/sherpa-onnx-streaming-zipformer-en-20M, BuboAI/whisper-large-v3-turbo-coreml, GigaAM-v4 ports by vadimsuhanov, Tdhdcd, mercxry, amx-community, AigizK, Dmitriy-yiu)",
+      "date": "2026-11-29",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "copies or conversions of seen or shipped models with no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversions with no new score)"
     }
   ]
 }
