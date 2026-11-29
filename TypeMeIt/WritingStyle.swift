@@ -99,7 +99,7 @@ enum WritingStyle: String, Codable, CaseIterable, Sendable {
     /// Uppercases the first letter of the text and of every sentence after a
     /// full stop, question or exclamation mark, so a cut at a sentence start
     /// does not leave it lowercase. A mark ends a sentence only when a space
-    /// follows it, closing quotes and brackets aside: the dot in "lottie.org"
+    /// follows it, closing quotes and brackets aside: the dot in "example.org"
     /// or "Node.js" does not.
     static func capitaliseSentences(_ text: String) -> String {
         var out = ""

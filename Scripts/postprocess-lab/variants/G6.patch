@@ -278,7 +278,7 @@
      /// full stop, question or exclamation mark, so a cut at a sentence start
 -    /// does not leave it lowercase.
 +    /// does not leave it lowercase. A mark ends a sentence only when a space
-+    /// follows it, closing quotes and brackets aside: the dot in "lottie.org"
++    /// follows it, closing quotes and brackets aside: the dot in "example.org"
 +    /// or "Node.js" does not.
      static func capitaliseSentences(_ text: String) -> String {
          var out = ""
@@ -439,7 +439,7 @@
                      if let lowest, lowest >= confidentAbove {
 +                        // A confident word casts doubt only when it sounds all but
 +                        // the same: at the looser bar "changed" nominated kinda and
-+                        // "storage" lottie.org, each costing a model call.
++                        // "storage" example.org, each costing a model call.
 +                        guard sim >= hintSimilarity else { continue }
                          let hint = Hint(heard: run.map(\.core).joined(separator: " "), term: term.text)
                          if !hints.contains(hint) { hints.append(hint) }

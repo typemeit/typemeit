@@ -65,7 +65,7 @@ final class WritingStyleTests: XCTestCase {
     }
 
     func testCapitaliseSentencesSkipsDotsInsideWords() {
-        XCTAssertEqual(WritingStyle.capitaliseSentences("open claude.md and lottie.org. then stop"), "Open claude.md and lottie.org. Then stop")
+        XCTAssertEqual(WritingStyle.capitaliseSentences("open claude.md and example.org. then stop"), "Open claude.md and example.org. Then stop")
         XCTAssertEqual(WritingStyle.capitaliseSentences("he said \"yes.\" then left"), "He said \"yes.\" Then left")
         XCTAssertEqual(WritingStyle.apply([.fillerWords], to: "Can you update the claude.md file?"), "Can you update the claude.md file?")
     }
