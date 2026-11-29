@@ -2,7 +2,7 @@ import XCTest
 @testable import TypeMeIt
 
 final class CustomWordMatcherTests: XCTestCase {
-    private let terms = ["typeme.it", "Eliza", "lottie.org", "ack", "fucking", "lib"]
+    private let terms = ["typeme.it", "Eliza", "example.org", "ack", "fucking", "lib"]
 
     private func run(_ text: String, confidence: [String: Float] = [:], terms: [String]? = nil) -> CustomWordMatcher.Outcome {
         let words = text.split(separator: " ").map { CustomWordMatcher.Word(text: String($0), confidence: confidence[String($0)]) }
