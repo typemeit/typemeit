@@ -177,8 +177,16 @@ llama.cpp, transcribe.cpp, sherpa-onnx, mlx-audio, Apple Foundation Models.
    End with a **Near misses** list (one line each, the filter that failed)
    and a **Source status** list of any fetch that failed.
 8. Append every pick and near miss to `seen.json` as
-   `{"id": "<hf id or name>", "date": "YYYY-MM-DD", "role": "<role>", "checks": {...}, "verdict": "<one line>"}`.
-   Picks also get `"pick": true`. `checks` holds one entry per step-4 filter
+   `{"id": "<hf id or name>", "date": "YYYY-MM-DD", "role": "<role>", "tldr": "<what it is and does>", "effect": "<what it would change in type me it>", "checks": {...}, "verdict": "<one line>"}`.
+   Picks also get `"pick": true`. Every entry, near misses included, carries two
+   plain-language fields, written for someone who has not read the source:
+   - `tldr`: what the thing is and what it does, in two or three sentences:
+     who made it, what it runs on, the decisive numbers and when it came out.
+   - `effect`: what it would change in type me it, and what it would not.
+     Name the role and the shipped model it touches (dictation speed, meeting
+     accuracy, clean-up, diarization, the eval), the code path or file it
+     would replace, and why it does or does not apply to the app (for example
+     CUDA only, no weights released, already in the pinned FluidAudio). `checks` holds one entry per step-4 filter
    and step-5 ranking rule, each `{"pass": true | false | null, "why": "<fact with its number or source>"}`,
    with `null` when the scout could not tell. Every key is filled in, not only the
    one that failed, so a later scout can see which facts would bring the model back:
