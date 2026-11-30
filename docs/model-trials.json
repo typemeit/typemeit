@@ -954,6 +954,23 @@
       "link": "`RoomVoices.heardAsUser`"
     },
     {
+      "name": "Phonon ASR",
+      "url": "https://huggingface.co/Infatoshi/phonon-asr-parakeet-tdt-0.6b-v2-onnx",
+      "group": "speech recognition",
+      "status": "rejected",
+      "summary": "dictation 5.47% vs Ultra's 4.32%; meetings 14.11% vs 13.21%; dictation p95 652 vs 97 ms on CPU",
+      "date": "2026-11-30",
+      "role": "Speech recognition",
+      "model": "Phonon ASR (Infatoshi, 2026-11-09: Parakeet TDT 0.6B v2 with a rank-16 LoRA merged into the encoder, trained with a second talker, noise and echo mixed in; CC-BY-SA-4.0). int8 ONNX, 661 MB, sherpa-onnx 2.0.3 on CPU with 4 threads, 60 s windows cut at quiet points, revision 76fbda42",
+      "against": "FluidAudio Parakeet Ultra (shipped), same 62 clips",
+      "hypothesis": "Ties Ultra within 0.2 points on dictation (4.32%) and meetings (13.21% unreviewed): Ultra already ties v2 on dictation and the card's clean-speech gain is 0.35 on SVQ; the second-talker training could help others and room tracks, with a risk of dropped words as in Fluid Speech Mini. Predicted dictation p95 250-600 ms (over the 300 ms budget, CPU not Neural Engine), 1-2 GB resident, 661 MB file. Wrong if either set is more than 0.2 points worse",
+      "metric": "WER vs AssemblyAI Universal-3.5 Pro (unprompted), 50 dictations and 12 meeting tracks, 25 spans hand-checked, with and without fillers; S/D/I; p50/p95; peak memory; CPU %",
+      "result": "Dictation 5.47% vs 4.32% (38 vs 30 errors); fillers dropped 4.51% vs 4.22%. Meetings 14.11% vs 13.21% (S/D/I 1,123/630/662 vs 951/251/1,058); fillers dropped 13.44% vs 12.65%, with 507 deleted words to Ultra's 231, so a listen review of extra words cannot close the gap. Dictation p50/p95 239/652 ms vs Ultra's 47/97 ms; meetings 28x realtime; peak 1.40 GiB dictation, 1.96 GiB meetings; CPU mean 320-350%, GPU idle. Ran on a busy Mac (load average 6.5, GPU 26%), so the speeds are noisy",
+      "held": "Yes (worse), by more than predicted on accuracy; speed as predicted",
+      "verdict": "rejected",
+      "link": "`Scripts/asr-eval/systems/phonon_asr.py`"
+    },
+    {
       "name": "AssemblyAI STT-3.7 as the eval reference",
       "url": "https://www.assemblyai.com/blog/introducing-assemblyai-stt-3-7",
       "group": "speech recognition",
