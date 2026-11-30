@@ -379,6 +379,9 @@ def add_truths(truths, origin):
 # agrees with A, with B, or with neither.
 
 def pick_groups(a, b):
+    if b == 'ref':
+        # A candidate reference against the current one: every span where they read differently.
+        return {f'{a} differs from the reference': lambda r: r[a] != r['ref']}
     return {f'{b} = reference': lambda r: r[b] == r['ref'] and r[a] != r['ref'],
             f'{a} = reference': lambda r: r[a] == r['ref'] and r[b] != r['ref'],
             'all differ': lambda r: len({tuple(r['ref']), tuple(r[a]), tuple(r[b])}) == 3}
@@ -439,7 +442,7 @@ def pick_summary(name):
     for group, population in built['population'].items():
         picked = [(i, answered[i['key']]['choice']) for i in built['items'] if i['group'] == group and answered.get(i['key'], {}).get('answer') == review_server.PICK]
         said = [(i, i['readings'][choice]['text']) for i, choice in picked if choice != review_server.NONE_OF_THESE]
-        right = collections.Counter(name for i, text in said for name in ('ref', a, b) if i['texts'][name] == text)
+        right = collections.Counter(name for i, text in said for name in dict.fromkeys(('ref', a, b)) if i['texts'][name] == text)
         none = len(picked) - len(said)
         lines.append(f"{group}: {len(picked)} picked of {population['spans']} spans; reference right {right['ref']}, {a} {right[a]}, {b} {right[b]}, none {none}")
         if said:
