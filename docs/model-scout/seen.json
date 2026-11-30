@@ -5728,7 +5728,9 @@
           "why": "not applicable"
         }
       },
-      "verdict": "onDevice: CUDA serving engine, nothing the app can load"
+      "verdict": "onDevice: CUDA serving engine, nothing the app can load",
+      "tldr": "A paper (arXiv, submitted 2026-11-27) on a serving engine that runs Parakeet TDT 0.6B on an NVIDIA H100. It runs the encoder in FP8, the decoder as one persistent GPU kernel, and merges similar audio frames, reaching about 50,000 s of audio per second: 14x the TensorRT baseline, a slightly lower mean WER, and 8.9x less GPU energy.",
+      "effect": "Nothing. It needs CUDA and an H100, while the app runs Parakeet Ultra on the Neural Engine, and no code or weights are released. At most it is ideas for the TDT decoder, which FluidAudio 0.18.5 already speeds up."
     },
     {
       "id": "k2-fsa/sherpa-onnx v2.0.3 forced alignment models",
@@ -5764,7 +5766,9 @@
           "why": "not applicable"
         }
       },
-      "verdict": "number: alignment models, not ASR or diarization"
+      "verdict": "number: alignment models, not ASR or diarization",
+      "tldr": "sherpa-onnx v2.0.3 (2026-11-30) adds forced-alignment models: they take a transcript and audio and return word timings.",
+      "effect": "Nothing today. The app gets word timings from Parakeet Ultra and the diarizer, and alignment models publish no WER or DER against them. Worth a look only if word timestamps become a problem."
     }
   ]
 }
