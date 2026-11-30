@@ -5693,6 +5693,78 @@
         }
       },
       "verdict": "near miss: number (conversions with no new score)"
+    },
+    {
+      "id": "arXiv 2611.36848 (Parakeet TDT 0.6B H100 inference engine)",
+      "date": "2026-11-30",
+      "role": "Speech recognition (runtime)",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "FP8 encoder and persistent megakernel decoder for an NVIDIA H100; no Apple Silicon path"
+        },
+        "english": {
+          "pass": null,
+          "why": "Parakeet TDT 0.6B, not stated for English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "no weights released"
+        },
+        "fits": {
+          "pass": null,
+          "why": "serving engine, not a model"
+        },
+        "number": {
+          "pass": true,
+          "why": "50,058 s of audio per second, 14x the TensorRT baseline, lower mean WER; H100 only"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not a model"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not applicable"
+        }
+      },
+      "verdict": "onDevice: CUDA serving engine, nothing the app can load"
+    },
+    {
+      "id": "k2-fsa/sherpa-onnx v2.0.3 forced alignment models",
+      "date": "2026-11-30",
+      "role": "Runtime",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "forced alignment, no WER/DER against what we ship"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not applicable"
+        }
+      },
+      "verdict": "number: alignment models, not ASR or diarization"
     }
   ]
 }
