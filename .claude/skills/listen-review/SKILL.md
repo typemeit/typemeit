@@ -25,9 +25,9 @@ judgements and answers are all cached; never pay, judge or ask twice.
 
 Work down this funnel; each step shrinks what reaches the ear.
 
-1. **Reference.** The reference is AssemblyAI Universal-3.5 Pro, prompted for a
-   verbatim transcript. Unprompted it tidies (drops repeats and false starts),
-   which charges the most literal model with errors it did not make. Build
+1. **Reference.** The reference is AssemblyAI STT-3.7 with `disfluencies` on, which
+   keeps repeats and false starts. Universal-3.5 Pro tidied them unless prompted
+   for verbatim, which charged the most literal model with errors it did not make. Build
    references only for the chosen clips: `build --keep`.
 2. **Scripts.** Fillers, digits against words, punctuation and contractions are
    settled by code (`score --no-fillers`); never put them in front of the ear.

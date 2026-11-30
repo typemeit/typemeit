@@ -429,6 +429,34 @@
    "dateCreated": "2026-11-30",
    "description": "dictation 5.47% vs Ultra's 4.32%; meetings 14.11% vs 13.21%; dictation p95 652 vs 97 ms on CPU",
    "url": "https://huggingface.co/Infatoshi/phonon-asr-parakeet-tdt-0.6b-v2-onnx"
+  },
+  {
+   "@type": "CreativeWork",
+   "name": "AssemblyAI STT-3.7 as the eval reference",
+   "dateCreated": "2026-11-29",
+   "description": "adopted as the eval reference on 2026-11-30 without the listen review; shipped Ultra reads 4.20% and 12.90% differently on dictation and meetings, labels agree with Universal-3.5 Pro on 99.7% of words",
+   "url": "https://www.assemblyai.com/blog/introducing-assemblyai-stt-3-7"
+  },
+  {
+   "@type": "CreativeWork",
+   "name": "FluidAudio 0.18.5",
+   "dateCreated": "2026-11-29",
+   "description": "FluidAudio 0.18.5 (with 0.18.4) tied 0.18.2: meetings 13.53% vs 13.50% WER, dictation 4.32% on both, dictation p95 128 vs 135 ms",
+   "url": "https://github.com/FluidInference/FluidAudio/releases/tag/v0.18.5"
+  },
+  {
+   "@type": "CreativeWork",
+   "name": "LvW-Dictate-Cleanup 0.9B",
+   "dateCreated": "2026-11-29",
+   "description": "LvW-Dictate-Cleanup 0.9B passed 350/353 on every dictation vs Apple's 353/353, p95 751 ms against the 500 ms budget; behind the gate 351/353",
+   "url": "https://huggingface.co/Lucasgitguy-co/LvW-Dictate-1.5B"
+  },
+  {
+   "@type": "CreativeWork",
+   "name": "Fleet-Clean tagger 0.31B",
+   "dateCreated": "2026-11-29",
+   "description": "Fleet-Clean tagger 0.31B passed 317/353 on every dictation vs Apple's 353/353 at p95 24 ms; behind the gate 351/353",
+   "url": "https://huggingface.co/Lucasgitguy-co/Fleet-Clean-0.36B"
   }
  ]
 }
@@ -439,7 +467,7 @@
 <header>
   <a class="home" href="/">← type me it</a>
   <h1>Models</h1>
-  <p class="meta">56 trials · Updated 30 November 2026</p>
+  <p class="meta">60 trials · Updated 30 November 2026</p>
 </header>
 
 <p class="lead">Every model we've tried against the one type me it runs, tested on our own dictations and meetings. Accuracy comes first, then speed, then memory and CPU, then download size - a new model has to match on accuracy before the rest count.</p>
@@ -461,6 +489,28 @@
     <summary>Notes</summary>
     <p class="model">Phonon ASR (Infatoshi, 2026-11-09: Parakeet TDT 0.6B v2 with a rank-16 LoRA merged into the encoder, trained with a second talker, noise and echo mixed in; CC-BY-SA-4.0). int8 ONNX, 661 MB, sherpa-onnx 2.0.3 on CPU with 4 threads, 60 s windows cut at quiet points, revision 76fbda42</p>
     <dl><dt>Against</dt><dd>FluidAudio Parakeet Ultra (shipped), same 62 clips</dd><dt>Expected</dt><dd>Ties Ultra within 0.2 points on dictation (4.32%) and meetings (13.21% unreviewed): Ultra already ties v2 on dictation and the card's clean-speech gain is 0.35 on SVQ; the second-talker training could help others and room tracks, with a risk of dropped words as in Fluid Speech Mini. Predicted dictation p95 250-600 ms (over the 300 ms budget, CPU not Neural Engine), 1-2 GB resident, 661 MB file. Wrong if either set is more than 0.2 points worse</dd><dt>Measured</dt><dd>WER vs AssemblyAI Universal-3.5 Pro (unprompted), 50 dictations and 12 meeting tracks, 25 spans hand-checked, with and without fillers; S/D/I; p50/p95; peak memory; CPU %</dd><dt>Result</dt><dd>Dictation 5.47% vs 4.32% (38 vs 30 errors); fillers dropped 4.51% vs 4.22%. Meetings 14.11% vs 13.21% (S/D/I 1,123/630/662 vs 951/251/1,058); fillers dropped 13.44% vs 12.65%, with 507 deleted words to Ultra's 231, so a listen review of extra words cannot close the gap. Dictation p50/p95 239/652 ms vs Ultra's 47/97 ms; meetings 28x realtime; peak 1.40 GiB dictation, 1.96 GiB meetings; CPU mean 320-350%, GPU idle. Ran on a busy Mac (load average 6.5, GPU 26%), so the speeds are noisy</dd><dt>Held</dt><dd>Yes (worse), by more than predicted on accuracy; speed as predicted</dd><dt>Verdict</dt><dd>Rejected</dd></dl>
+  </details>
+</article>
+<article class="trial" id="assemblyai-stt-3-7-as-the-eval-reference" data-group="speech-recognition" data-status="shipped">
+  <time datetime="2026-11-29">29 November 2026</time>
+  <h3><a href="https://www.assemblyai.com/blog/introducing-assemblyai-stt-3-7">AssemblyAI STT-3.7 as the eval reference</a></h3>
+  <span class="status status-shipped">Shipped</span>
+  <p class="summary">Adopted as the eval reference on 2026-11-30 without the listen review; shipped Ultra reads 4.20% and 12.90% differently on dictation and meetings, labels agree with Universal-3.5 Pro on 99.7% of words</p>
+  <details>
+    <summary>Notes</summary>
+    <p class="model">AssemblyAI STT-3.7 (AssemblyAI, 17 November 2026), the pre-recorded successor to Universal-3.5 Pro with a new speaker-labelling model; AssemblyAI does not say how it is built. $0.21 per audio hour, model id assemblyai-stt-3-7</p>
+    <dl><dt>Against</dt><dd>AssemblyAI Universal-3.5 Pro, deprecated 2026-11-17; after retirement requests naming it route to STT-3.7 without notice</dd><dt>Expected</dt><dd>Where the two disagree on a span that changes the meaning, the ear backs STT-3.7 in at least 55% of spans, since it keeps fillers and repeats and its own benchmarks show fewer deletions. Its speaker labels, which AssemblyAI claims are better (cpWER 29.3% to 24.0%), differ from Universal-3.5 Pro's on more than 1% of words. Proven wrong if Universal-3.5 Pro's reading wins most spans. Cloud reference, so speed, memory and file size do not apply; cost is the same $0.21 per hour. AirCaps A5S Async v1 and Nemotron 3.5 Transcribe on DeepInfra were picked for the same round and not run: the user chose to try AssemblyAI only</dd><dt>Measured</dt><dd>STT-3.7 (disfluencies and format_text set to true, audio tags removed) on the 12 meeting tracks and 50 dictations, scored as a system against the Universal-3.5 Pro references (unprompted, 25 spans hand-checked); speaker labels through the wrong-speaker rate on the 8 speaker-labelled tracks; 391 disputed spans judged for meaning by Opus 5.5; 40 drawn into the listen review stt37-vs-u35</dd><dt>Result</dt><dd>As a system STT-3.7 is 2.30% from the references on dictation (16 errors in 695 words) and 6.62% on meetings (1,133 in 17,113; 387 substitutions, 284 deletions, 462 insertions), against 4.32% and 13.21% for shipped Ultra. Its speaker labels put 27 of 6,822 words (0.4%) under another speaker than Universal-3.5 Pro, with the same number of people on 8 of 8 tracks. 391 spans differ from Universal-3.5 Pro; 305 change the meaning. The listening set holds 40 of them; the answers decide which reading was said. Against the STT-3.7 references (fillers dropped, 24 spans hand-checked): shipped Ultra 4.20% on dictation (29 errors in 691 words) and 12.90% on meetings; Parakeet 3.47% and 11.09%; Nemotron turns 0.32% of words under another speaker, the app path 1.55%, with the right number of people on 2 of 8 tracks. Universal-3.5 Pro's labels differ from STT-3.7's on 0.33% of words</dd><dt>Held</dt><dd>Not applicable; AssemblyAI does not disclose training data</dd><dt>Verdict</dt><dd>Shipped: adopted as the eval reference on the user's call, without the listen review stt37-vs-u35 (40 spans, unanswered). Default model in assemblyai.py; clips.json narrowed to the 62 clips with STT-3.7 references (the other 165 would cost about $12.60)</dd></dl>
+  </details>
+</article>
+<article class="trial" id="fluidaudio-0-18-5" data-group="speech-recognition" data-status="shipped">
+  <time datetime="2026-11-29">29 November 2026</time>
+  <h3><a href="https://github.com/FluidInference/FluidAudio/releases/tag/v0.18.5">FluidAudio 0.18.5</a></h3>
+  <span class="status status-shipped">Shipped</span>
+  <p class="summary">FluidAudio 0.18.5 (with 0.18.4) tied 0.18.2: meetings 13.53% vs 13.50% WER, dictation 4.32% on both, dictation p95 128 vs 135 ms</p>
+  <details>
+    <summary>Notes</summary>
+    <p class="model">FluidAudio 0.18.5 (includes 0.18.4)</p>
+    <dl><dt>Against</dt><dd>FluidAudio 0.18.2</dd><dt>Expected</dt><dd>Same words as 0.18.2, with dictation decoding faster because #1168 makes the TDT joint's top-K outputs the decoder's path, and Ultra's <code>JointDecisionv3</code> returns <code>top_k_ids</code> and <code>top_k_logits</code> (read from the downloaded model). Predicted: WER tied within 0.2 points on both sets, dictation p95 about 1.3x lower than 135 ms, memory within 5% (offline diarizer peak lower from #1148), wrong-speaker words unchanged, no weight download. Wrong if WER rises over 0.2 points, a word count changes, or dictation p95 passes 300 ms. Ran before this hypothesis was written into the log, but before any result was read</dd><dt>Measured</dt><dd><code>make asr-eval ARGS="run shipped-0185 --like shipped_next"</code> (the app path built against 0.18.5, <code>ASSEMBLYAI_PROMPT=''</code>, 50 dictations, 12 meeting tracks), scored with <code>score</code> against the 0.18.2 run (<code>shipped_next</code>); dictation p50/p95; peak memory; words under the wrong speaker through <code>nemotron_app</code> (71 meeting tracks); diarizer peak footprint with <code>/usr/bin/time -l</code> on one 98-minute track, two runs per version</dd><dt>Result</dt><dd>Dictation text identical on all 50 clips, 4.32% on both. Meetings 13.53% vs 13.50% (+0.03); 8 of 12 tracks differ, 18,649 vs 18,642 words. Dictation p50/p95 46/128 ms vs 49/135 ms (1.1x faster p50, 1.05x p95: the joint is a small share of a dictation, so the 1.3x prediction missed); peak 618 MB; meetings 227x vs 220x realtime, peak 502 vs 498 MB. Wrong-speaker words 1,691 of 182,436 and right number of people on 53 of 71, both unchanged. Diarizer peak footprint 386 MB vs 393-395 MB (2% lower, near run-to-run noise). No weights downloaded. The GPU read 65% at the first check and 0% a minute later; another session's lock dir vanished during the diarizer memory runs, so timings may carry some overlap</dd><dt>Held</dt><dd>Yes on accuracy (tied), speed (slightly faster) and memory (flat). The diarizer memory fall from 0.18.4 did not show on a desktop track</dd><dt>Verdict</dt><dd>Shipped</dd></dl>
   </details>
 </article>
 <article class="trial" id="fluid-speech-pro" data-group="speech-recognition" data-status="rejected">
@@ -765,6 +815,28 @@
 <section id="clean-up" data-group="clean-up">
 <h2>Clean-up</h2>
 <div>
+<article class="trial" id="lvw-dictate-cleanup-0-9b" data-group="clean-up" data-status="rejected">
+  <time datetime="2026-11-29">29 November 2026</time>
+  <h3><a href="https://huggingface.co/Lucasgitguy-co/LvW-Dictate-1.5B">LvW-Dictate-Cleanup 0.9B</a></h3>
+  <span class="status status-rejected">Rejected</span>
+  <p class="summary">LvW-Dictate-Cleanup 0.9B passed 350/353 on every dictation vs Apple&#x27;s 353/353, p95 751 ms against the 500 ms budget; behind the gate 351/353</p>
+  <details>
+    <summary>Notes</summary>
+    <p class="model">LvW-Dictate-Cleanup 0.9B, Lucasgitguy-co, November 2026: IFM K2-Horizon-0.9B with a LoRA fused in that deletes fillers, repeats and false starts (llama.cpp 0.9.0, Q4_K_M, 666 MB)</p>
+    <dl><dt>Against</dt><dd>Apple on-device model</dd><dt>Expected</dt><dd>Ties Apple behind the gate and on filler and repeat cases, because the card's deletion-only check fits our rewrite and kept-word guards, and fails the rewrite, numbered-list and mishearing cases: 330-345 of 353 on every dictation, 0-2 of 19 wishes. Speed p95 400-900 ms, so the 500 ms budget is at risk (Phonon refiner 1.7B was 2,749 ms). Memory 0.8-1.0 GB, file 666 MB. Wrong if it fails any case behind the gate, or runs over 500 ms p95</dd><dt>Measured</dt><dd><code>make eval</code> cases passed (of 353) and wishes granted (of 19), one run per setup (greedy models, so a rerun gives the same text); ms per model call; resident memory and CPU/GPU sampled once a second</dd><dt>Result</dt><dd>Behind the gate (9 calls): 351/353, 0/19 wishes, p50/p95 193/323 ms. On every dictation with our guards: 350/353, 0/19 wishes, p50/p95 118/751 ms (385 calls). With the card's guards only: 334/353, 0/19 wishes, p50/p95 143/839 ms. Apple 353/353, 0/19. The two behind-the-gate failures (a custom word, a spoken phone number) are cases the model is never told about, so both external models fail them; on every dictation it also dropped "sort of" with the filler-words style on. Memory 970 MB resident at peak; llama-server CPU 11% average, 18% peak; GPU (Metal) 84% average, 96% peak. Ran on a quiet Mac with the trial lock held. Not run through Swift: the app would need llama.cpp linked in</dd><dt>Held</dt><dd>Predictions held for accuracy (350 vs 330-345 predicted, with our guards), wishes, speed (751 ms) and memory (970 MB)</dd><dt>Verdict</dt><dd>Rejected</dd></dl>
+  </details>
+</article>
+<article class="trial" id="fleet-clean-tagger-0-31b" data-group="clean-up" data-status="rejected">
+  <time datetime="2026-11-29">29 November 2026</time>
+  <h3><a href="https://huggingface.co/Lucasgitguy-co/Fleet-Clean-0.36B">Fleet-Clean tagger 0.31B</a></h3>
+  <span class="status status-rejected">Rejected</span>
+  <p class="summary">Fleet-Clean tagger 0.31B passed 317/353 on every dictation vs Apple&#x27;s 353/353 at p95 24 ms; behind the gate 351/353</p>
+  <details>
+    <summary>Notes</summary>
+    <p class="model">Fleet-Clean tagger 0.31B, Lucasgitguy-co, November 2026: mmBERT (laya-multilingual) encoder with a head that marks each word keep or delete and fixes the mark after it and its first-letter case, never writing a word (PyTorch on MPS, fp32 safetensors, 1.2 GB)</p>
+    <dl><dt>Against</dt><dd>Apple on-device model</dd><dt>Expected</dt><dd>Cannot do rewrites, so it fails every case that needs a word changed: 280-320 of 353 on every dictation, 0 wishes; it may beat Apple on case and punctuation. Speed p95 under 100 ms. Memory 1.4-1.6 GB in fp32, at the 1.5 GB limit; file 1.2 GB. Wrong if it passes 340 or more on every dictation</dd><dt>Measured</dt><dd><code>make eval</code> cases passed (of 353) and wishes granted (of 19), one run per setup (greedy models, so a rerun gives the same text); ms per model call; resident memory and CPU/GPU sampled once a second</dd><dt>Result</dt><dd>Behind the gate (9 calls): 351/353, 0/19 wishes, p50/p95 46/136 ms. On every dictation with our guards: 317/353 (36 failures), 0/19 wishes, p50/p95 16/24 ms (385 calls). Without our guards: 267/353, 0/19 wishes, p50/p95 15/23 ms. Apple 353/353, 0/19. The two behind-the-gate failures are the same custom-word and phone-number cases as the other external model; on every dictation it fails a two-sentence case under every writing-style combination (it does not split sentences or turn "don't" into "do not") and deletes "know" from the question "do you know what time the train leaves". Memory 920 MB resident at peak (below the predicted 1.4-1.6 GB); CPU 9% average, 28% peak; GPU (MPS) 42% average, 65% peak. Ran on a quiet Mac with the trial lock held</dd><dt>Held</dt><dd>Predictions held for accuracy (317 within 280-320), wishes and speed (24 ms); memory came in under the prediction</dd><dt>Verdict</dt><dd>Rejected</dd></dl>
+  </details>
+</article>
 <article class="trial" id="phonon-refiner-1-7b" data-group="clean-up" data-status="rejected">
   <time datetime="2026-11-06">6 November 2026</time>
   <h3><a href="https://huggingface.co/Infatoshi/phonon-refiner-1.7b">Phonon refiner 1.7B</a></h3>

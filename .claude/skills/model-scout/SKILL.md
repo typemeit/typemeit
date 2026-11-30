@@ -21,20 +21,20 @@ model to update it.
 
 | Role | Model | Configured at | Eval that proves "better" |
 |---|---|---|---|
-| Speech recognition | FluidAudio Parakeet Ultra (Core ML, Neural Engine), HF revision `95eaa59a`, via FluidAudio 0.18.2 | `TypeMeIt/ModelStore.swift`, `Scripts/asr-model.sh`, `project.yml` | `make asr-eval` (Scripts/asr-eval): WER against an AssemblyAI reference with disagreements hand-checked; add the candidate as one file in `systems/` |
+| Speech recognition | FluidAudio Parakeet Ultra (Core ML, Neural Engine), HF revision `95eaa59a`, via FluidAudio 0.18.5 | `TypeMeIt/ModelStore.swift`, `Scripts/asr-model.sh`, `project.yml` | `make asr-eval` (Scripts/asr-eval): WER against an AssemblyAI reference with disagreements hand-checked; add the candidate as one file in `systems/` |
 | Clean-up | Apple Foundation Models, permissive guardrails | `TypeMeIt/PostProcessor.swift` | `make eval` (Scripts/cleanup-eval) |
 | Meeting summaries and titles | Apple Foundation Models | `TypeMeIt/Meetings/MeetingSummary.swift` | `make meeting-eval` |
 | Opening "Can" check | Apple Foundation Models | `TypeMeIt/OpeningCan.swift` | `make eval` cases |
 | Diarization | Nemotron 3 Diarization, CoreML offline, weights `ga-2026-09-23` | `TypeMeIt/Meetings/Diarizer.swift`, `DiarizerModelStore.swift` | `make asr-eval ARGS=score`: wrong-speaker word rate vs AssemblyAI labels. The Nemotron baseline adapter is still a stub |
 | Ask Claude: finding the question | Claude Haiku via Claude Code (`--model haiku`, no tools or MCP) | `TypeMeIt/Meetings/ClaudeRun.swift` `latestQuestion` | None |
 | Word check: misheard words in past dictations | The Claude Code model picked in settings (`askClaudeModel`, Claude Code's default unless set), no tools or MCP, `--json-schema` output | `TypeMeIt/Meetings/ClaudeRun.swift` `wordCheck`, `TypeMeIt/Learning/WordCheck.swift` | None |
-| Speaker segmentation and embeddings | pyannote community-1 + WeSpeaker 256-d + VBx, via FluidAudio 0.18.2 | `project.yml`, `Diarizer.swift` | None. `docs/voice-names-research/` scripts are ad hoc |
+| Speaker segmentation and embeddings | pyannote community-1 + WeSpeaker 256-d + VBx, via FluidAudio 0.18.5 | `project.yml`, `Diarizer.swift` | None. `docs/voice-names-research/` scripts are ad hoc |
 
 The evals use one paid model, tracked the same way:
 
 | Role | Model | Configured at | Eval that proves "better" |
 |---|---|---|---|
-| Eval reference (paid, cloud) | AssemblyAI Universal-3.5 Pro (`universal-3-5-pro`) since 2026-10-17; Universal-2 before | `Scripts/asr-eval/assemblyai.py`, `ASSEMBLYAI_SPEECH_MODEL` | Run the candidate on the 12 meeting tracks and 50 dictations, then the user judges the spans where it and the current reference disagree (`listen-review` skill) |
+| Eval reference (paid, cloud) | AssemblyAI STT-3.7 (`assemblyai-stt-3-7`) since 2026-11-30; Universal-3.5 Pro (`universal-3-5-pro`) from 2026-10-17, deprecated 2026-11-17; Universal-2 before | `Scripts/asr-eval/assemblyai.py`, `ASSEMBLYAI_SPEECH_MODEL` | Run the candidate on the 12 meeting tracks and 50 dictations, then the user judges the spans where it and the current reference disagree (`listen-review` skill) |
 
 Runtimes to watch: FluidAudio, mlx-swift-lm / mlx-lm,
 llama.cpp, transcribe.cpp, sherpa-onnx, mlx-audio, Apple Foundation Models.
@@ -212,10 +212,9 @@ PR (see PRs).
 - Downloading the weights needs the user's yes in chat, with filename, source
   and size, even when they asked for the trial. Check the SHA-256 against the
   model's manifest and extract under `build/`.
-- `clips.json` holds more clips (100 dictations, 127 tracks) than the shipped baseline was run
-  on (50 and 12): run a candidate with `--like fluid-ultra` so both score on the same set.
-  Until the verbatim-prompted references are built, score with `ASSEMBLYAI_PROMPT=''`, which
-  reads the unprompted Universal-3.5 Pro references.
+- `clips.json` holds the 50 dictations and 12 meeting tracks the shipped baseline ran on, the only clips
+  with STT-3.7 references. The older 227-clip list is `clips-227.json` in the reference dir (about $12.60 to
+  build references for the rest).
 - Score with `make asr-eval ARGS=score`. A score with `0 spans hand-checked`
   keeps AssemblyAI's reading for every disputed word, so it is not comparable
   with the shipped scores above; run `disagree` and `review` first, or compare
@@ -240,13 +239,12 @@ budgets plus a tie-break, not as a weighted score.
 
 Shipped scores, so a trial never re-runs the baseline. Update them in the
 same change that ships a new model. The scores below are against the
-Universal-2 reference; re-measure them once the Universal-3.5 Pro references
-are built:
+STT-3.7 references (fillers dropped, 24 spans hand-checked, 62 clips), measured 2026-11-30:
 
 | Role | Model | Score | Measured |
 |---|---|---|---|
-| Speech recognition, meetings | Parakeet Ultra, app path (`run shipped`) | 14.71% WER unreviewed, 12.55% after the listen review (Parakeet GGUF was 12.57%), 12 tracks | 2026-10-12 |
-| Speech recognition, dictation | Parakeet Ultra, app path (`run shipped`) | 4.09% WER, 50 clips (685 words), p50/p95 47/97 ms, ~310 MB, Neural Engine (GPU idle) | 2026-10-12 |
+| Speech recognition, meetings | Parakeet Ultra, app path (`run shipped`) | 12.90% WER, 12 tracks (963 S, 230 D, 1,001 I); Ultra alone 12.67%, Parakeet GGUF 11.09% | 2026-11-30 |
+| Speech recognition, dictation | Parakeet Ultra, app path (`run shipped`) | 4.20% WER, 50 clips (691 words); p50/p95 47/97 ms and ~310 MB from 2026-10-12, Neural Engine | 2026-11-30 |
 
 **Accuracy decides.** A candidate less accurate than shipped is rejected,
 whatever it saves. Lower axes only break ties: when WER is within 0.2 points
