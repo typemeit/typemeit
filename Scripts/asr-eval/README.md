@@ -45,11 +45,12 @@ make asr-eval ARGS="review-summary"      # real vs hallucinated share and meetin
 make asr-eval-test                       # unit tests, fixture text only
 ```
 
-`build` posts each file once (`speech_models: ["universal-3-5-pro"]`, prompted for a verbatim transcript, audio tags removed, override with
+`build` posts each file once (`speech_models: ["assemblyai-stt-3-7"]`, `disfluencies` and `format_text` on, audio tags removed, override with
 `ASSEMBLYAI_SPEECH_MODEL`; `speaker_labels` on for the `others` and `room` tracks) and caches the
 response by audio hash, so reruns never call again. Meeting tracks are scored separately: `mic`
 is one speaker, so only `others` and `room` get the wrong-speaker rate. Scores before 2026-10-17
-are against Universal-2; `ASSEMBLYAI_SPEECH_MODEL=universal` reads those references.
+are against Universal-2 and scores from 2026-10-17 to 2026-11-29 against Universal-3.5 Pro; `ASSEMBLYAI_SPEECH_MODEL=universal` or `universal-3-5-pro` reads those references.
+`clips.json` holds the 12 meeting tracks and 50 dictations that have STT-3.7 references; the earlier 227-clip list is `clips-227.json` in the reference dir, and `build` on it costs about $12.60.
 
 Comparison is on lower-cased words with punctuation dropped. "twenty five" against "25" counts
 as a difference, and shows up in the review.
