@@ -986,6 +986,40 @@
       "held": "Yes on accuracy (tied), speed (slightly faster) and memory (flat). The diarizer memory fall from 0.18.4 did not show on a desktop track",
       "verdict": "shipped",
       "link": "`Scripts/asr-eval/systems/shipped_0185.py`"
+    },
+    {
+      "name": "LvW-Dictate-Cleanup 0.9B",
+      "url": "https://huggingface.co/Lucasgitguy-co/LvW-Dictate-1.5B",
+      "group": "clean-up",
+      "status": "rejected",
+      "summary": "LvW-Dictate-Cleanup 0.9B passed 350/353 on every dictation vs Apple's 353/353, p95 751 ms against the 500 ms budget; behind the gate 351/353",
+      "date": "2026-11-29",
+      "role": "Clean-up",
+      "model": "LvW-Dictate-Cleanup 0.9B, Lucasgitguy-co, November 2026: IFM K2-Horizon-0.9B with a LoRA fused in that deletes fillers, repeats and false starts (llama.cpp 0.9.0, Q4_K_M, 666 MB)",
+      "against": "Apple on-device model",
+      "hypothesis": "Ties Apple behind the gate and on filler and repeat cases, because the card's deletion-only check fits our rewrite and kept-word guards, and fails the rewrite, numbered-list and mishearing cases: 330-345 of 353 on every dictation, 0-2 of 19 wishes. Speed p95 400-900 ms, so the 500 ms budget is at risk (Phonon refiner 1.7B was 2,749 ms). Memory 0.8-1.0 GB, file 666 MB. Wrong if it fails any case behind the gate, or runs over 500 ms p95",
+      "metric": "`make eval` cases passed (of 353) and wishes granted (of 19), one run per setup (greedy models, so a rerun gives the same text); ms per model call; resident memory and CPU/GPU sampled once a second",
+      "result": "Behind the gate (9 calls): 351/353, 0/19 wishes, p50/p95 193/323 ms. On every dictation with our guards: 350/353, 0/19 wishes, p50/p95 118/751 ms (385 calls). With the card's guards only: 334/353, 0/19 wishes, p50/p95 143/839 ms. Apple 353/353, 0/19. The two behind-the-gate failures (a custom word, a spoken phone number) are cases the model is never told about, so both external models fail them; on every dictation it also dropped \"sort of\" with the filler-words style on. Memory 970 MB resident at peak; llama-server CPU 11% average, 18% peak; GPU (Metal) 84% average, 96% peak. Ran on a quiet Mac with the trial lock held. Not run through Swift: the app would need llama.cpp linked in",
+      "held": "Predictions held for accuracy (350 vs 330-345 predicted, with our guards), wishes, speed (751 ms) and memory (970 MB)",
+      "verdict": "rejected",
+      "link": "https://github.com/typemeit/typemeit/tree/main/Scripts/cleanup-eval/external-model"
+    },
+    {
+      "name": "Fleet-Clean tagger 0.31B",
+      "url": "https://huggingface.co/Lucasgitguy-co/Fleet-Clean-0.36B",
+      "group": "clean-up",
+      "status": "rejected",
+      "summary": "Fleet-Clean tagger 0.31B passed 317/353 on every dictation vs Apple's 353/353 at p95 24 ms; behind the gate 351/353",
+      "date": "2026-11-29",
+      "role": "Clean-up",
+      "model": "Fleet-Clean tagger 0.31B, Lucasgitguy-co, November 2026: mmBERT (laya-multilingual) encoder with a head that marks each word keep or delete and fixes the mark after it and its first-letter case, never writing a word (PyTorch on MPS, fp32 safetensors, 1.2 GB)",
+      "against": "Apple on-device model",
+      "hypothesis": "Cannot do rewrites, so it fails every case that needs a word changed: 280-320 of 353 on every dictation, 0 wishes; it may beat Apple on case and punctuation. Speed p95 under 100 ms. Memory 1.4-1.6 GB in fp32, at the 1.5 GB limit; file 1.2 GB. Wrong if it passes 340 or more on every dictation",
+      "metric": "`make eval` cases passed (of 353) and wishes granted (of 19), one run per setup (greedy models, so a rerun gives the same text); ms per model call; resident memory and CPU/GPU sampled once a second",
+      "result": "Behind the gate (9 calls): 351/353, 0/19 wishes, p50/p95 46/136 ms. On every dictation with our guards: 317/353 (36 failures), 0/19 wishes, p50/p95 16/24 ms (385 calls). Without our guards: 267/353, 0/19 wishes, p50/p95 15/23 ms. Apple 353/353, 0/19. The two behind-the-gate failures are the same custom-word and phone-number cases as the other external model; on every dictation it fails a two-sentence case under every writing-style combination (it does not split sentences or turn \"don't\" into \"do not\") and deletes \"know\" from the question \"do you know what time the train leaves\". Memory 920 MB resident at peak (below the predicted 1.4-1.6 GB); CPU 9% average, 28% peak; GPU (MPS) 42% average, 65% peak. Ran on a quiet Mac with the trial lock held",
+      "held": "Predictions held for accuracy (317 within 280-320), wishes and speed (24 ms); memory came in under the prediction",
+      "verdict": "rejected",
+      "link": "https://github.com/typemeit/typemeit/tree/main/Scripts/cleanup-eval/external-model"
     }
   ]
 }
