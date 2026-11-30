@@ -1,7 +1,7 @@
 """AssemblyAI async transcription, cached by audio hash. Posts the file once; a rerun
-with the same audio, model and speaker_labels reads the cache. The reference is Universal-3.5
-Pro; ASSEMBLYAI_SPEECH_MODEL=universal reads the Universal-2 references made before 2026-10-17.
-systems/aai_stt37.py calls it with model=STT_37 to try STT-3.7 as the next reference."""
+with the same audio, model and speaker_labels reads the cache. The reference is STT-3.7 since
+2026-11-30; ASSEMBLYAI_SPEECH_MODEL=universal-3-5-pro reads the Universal-3.5 Pro references (made
+2026-10-17 to 2026-11-29, prompted for verbatim) and =universal the Universal-2 ones before that."""
 import hashlib, json, os, time
 import requests
 import store
@@ -9,8 +9,8 @@ import store
 API = 'https://api.assemblyai.com/v2'
 POLL_S = 5
 TIMEOUT_S = 3600
-MODEL = os.environ.get('ASSEMBLYAI_SPEECH_MODEL', 'universal-3-5-pro')
 STT_37 = 'assemblyai-stt-3-7'
+MODEL = os.environ.get('ASSEMBLYAI_SPEECH_MODEL', STT_37)
 # Universal-3 models write audio events ("[laughter]") into the text unless asked not to.
 STRIPS_AUDIO_TAGS = MODEL.startswith('universal-3')
 # Universal-3 decodes with a language model and tidies the text unless prompted: no fillers, repeats or
