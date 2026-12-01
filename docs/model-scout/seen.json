@@ -5769,6 +5769,272 @@
       "verdict": "number: alignment models, not ASR or diarization",
       "tldr": "sherpa-onnx v2.0.3 (2026-11-30) adds forced-alignment models: they take a transcript and audio and return word timings.",
       "effect": "Nothing today. The app gets word timings from Parakeet Ultra and the diarizer, and alignment models publish no WER or DER against them. Worth a look only if word timestamps become a problem."
+    },
+    {
+      "id": "OpenWhispr/openwhispr-cleanup-2b-GGUF (also 0.8b, 4b)",
+      "date": "2026-12-01",
+      "role": "Clean-up",
+      "tldr": "Qwen3.5 2B LoRA fine-tune for the OpenWhispr dictation app, published 2026-11-25, 1.27 GB Q4_K_M. Removes fillers, applies spoken corrections, writes numbers and lists.",
+      "effect": "Would replace the Apple Foundation Models clean-up call in TypeMeIt/PostProcessor.swift. A Qwen3.5 2B fine-tune loads through llama.cpp or MLX, runs after the gate that already skips the model on ~93% of dictations, and does not touch recognition.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF / MLX build for Apple Silicon"
+        },
+        "english": {
+          "pass": true,
+          "why": "English clean-up"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "Qwen3.5 2B at Q4_K_M is 1.27 GB on disk; the base measured 1.9 s per case against the 500 ms p95 budget (2026-09-05)"
+        },
+        "number": {
+          "pass": false,
+          "why": "Card scores against its own app's bench, not against Apple's model or `make eval`"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Same base as Qwen3.5 2B, rejected 2026-09-05"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "Training data is the author's own synthetic set"
+        }
+      },
+      "verdict": "Fails notRejected and fits: Qwen3.5 2B base, 1.9 s per case in our 2026-09-05 trial."
+    },
+    {
+      "id": "Muesli-HQ/qwen35-2b-muesli-cleanup-v15 (MLX 8-bit, bf16; also 0.8B, LFM3 1.7B)",
+      "date": "2026-12-01",
+      "role": "Clean-up",
+      "tldr": "Qwen3.5 2B fine-tune for the Muesli dictation app, published 2026-11-27, 1.9 GB at 8-bit. Scored by a Claude Opus judge on its own bench.",
+      "effect": "Would replace the Apple Foundation Models clean-up call in TypeMeIt/PostProcessor.swift. A Qwen3.5 2B fine-tune loads through llama.cpp or MLX, runs after the gate that already skips the model on ~93% of dictations, and does not touch recognition.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF / MLX build for Apple Silicon"
+        },
+        "english": {
+          "pass": true,
+          "why": "English clean-up"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "Qwen3.5 2B at Q4_K_M is 1.27 GB on disk; the base measured 1.9 s per case against the 500 ms p95 budget (2026-09-05)"
+        },
+        "number": {
+          "pass": false,
+          "why": "Card scores against its own app's bench, not against Apple's model or `make eval`"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Same base as Qwen3.5 2B, rejected 2026-09-05"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "Training data is the author's own synthetic set"
+        }
+      },
+      "verdict": "Fails notRejected, fits (1.9 GB) and number: its judge bench is not our eval."
+    },
+    {
+      "id": "clouddevaakash/murmur-cleanup-2b-gguf (also 1.2b)",
+      "date": "2026-12-01",
+      "role": "Clean-up",
+      "tldr": "Qwen3.5 2B LoRA fine-tune for the Murmur Windows app, published 2026-11-28.",
+      "effect": "Would replace the Apple Foundation Models clean-up call in TypeMeIt/PostProcessor.swift. A Qwen3.5 2B fine-tune loads through llama.cpp or MLX, runs after the gate that already skips the model on ~93% of dictations, and does not touch recognition.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF / MLX build for Apple Silicon"
+        },
+        "english": {
+          "pass": true,
+          "why": "English clean-up"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "Qwen3.5 2B at Q4_K_M is 1.27 GB on disk; the base measured 1.9 s per case against the 500 ms p95 budget (2026-09-05)"
+        },
+        "number": {
+          "pass": false,
+          "why": "Card scores against its own app's bench, not against Apple's model or `make eval`"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Same base as Qwen3.5 2B, rejected 2026-09-05"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "Training data is the author's own synthetic set"
+        }
+      },
+      "verdict": "Fails notRejected and number: Qwen3.5 2B base, no comparison with Apple's model."
+    },
+    {
+      "id": "Stelath/glide-cleanup-qwen3.5-0.8b-coreml",
+      "date": "2026-12-01",
+      "role": "Clean-up",
+      "tldr": "Core ML build of a Qwen3.5 0.8B clean-up fine-tune, published 2026-11-29. Card not available (404).",
+      "effect": "Would replace the Apple clean-up call in PostProcessor.swift if it matched Apple's accuracy; nothing published to judge that.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML"
+        },
+        "english": {
+          "pass": null,
+          "why": "No card"
+        },
+        "licence": {
+          "pass": null,
+          "why": "No card"
+        },
+        "fits": {
+          "pass": null,
+          "why": "No card"
+        },
+        "number": {
+          "pass": false,
+          "why": "No card, no numbers"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3.5 base, 2B rejected 2026-09-05; 0.8B untried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "No card"
+        }
+      },
+      "verdict": "Fails number: no card or score."
+    },
+    {
+      "id": "drmhse/nano-edge-asr-10M",
+      "date": "2026-12-01",
+      "role": "Speech recognition",
+      "tldr": "9.9M-parameter FastConformer CTC for English and Swahili, 12 MB int8 ONNX, published 2026-12-01. LibriSpeech test-clean 9.8%, test-other 21.6%.",
+      "effect": "Would replace Parakeet Ultra for dictation and meetings; at 9.8% on test-clean it is far less accurate, so it changes nothing.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX int8, sherpa-onnx"
+        },
+        "english": {
+          "pass": true,
+          "why": "English and Swahili"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "12 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "LibriSpeech test-clean 9.8% against Parakeet's ~1.7%; no AMI"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "New architecture"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "Not stated"
+        }
+      },
+      "verdict": "Fails number: accuracy far behind Parakeet."
+    },
+    {
+      "id": "struan-assembly/hark-asr",
+      "date": "2026-12-01",
+      "role": "Speech recognition",
+      "tldr": "sherpa-onnx int8 export of NVIDIA's parakeet-tdt-0.6b-v2 for store two-way radio, 2026-12-01.",
+      "effect": "Nothing: a repackaged Parakeet v2, which the app already outran with Ultra.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "sherpa-onnx"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B int8"
+        },
+        "number": {
+          "pass": false,
+          "why": "No new score"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Parakeet v2 export"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "n/a"
+        }
+      },
+      "verdict": "Fails number: copy of Parakeet v2."
+    },
+    {
+      "id": "Parakeet and Nemotron diarization conversions, 2026-11-28 to 2026-12-01 (inneraudio, smkrv, SOashi, lumesec GGUF, RainKeyApp, predict-woo, GoodnotesLtd, bjnortier, abhishekkaith)",
+      "date": "2026-12-01",
+      "role": "Speech recognition / Diarization",
+      "tldr": "Core ML, GGUF, ONNX and LiteRT repackagings of Parakeet Ultra, v3 and Nemotron 3 Diarization, none with a new score.",
+      "effect": "Nothing: the app already runs Ultra and Nemotron 3 Diarization through FluidAudio.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML/GGUF/ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "Same weights"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Upstream"
+        },
+        "fits": {
+          "pass": true,
+          "why": "Same size"
+        },
+        "number": {
+          "pass": false,
+          "why": "No new score"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Copies of shipped models"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "n/a"
+        }
+      },
+      "verdict": "Fails number: copies."
     }
   ]
 }
