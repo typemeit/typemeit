@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>type me it · offline dictation and meeting transcription</title>
+<title>type me it · Offline dictation and meeting transcription</title>
 <meta name="description" content="A free, offline alternative to Granola and Wispr Flow for Mac: dictation in any app, and meeting transcription with speakers named, all on your Mac.">
 <meta property="og:site_name" content="type me it">
-<meta property="og:title" content="type me it · offline dictation and meeting transcription">
+<meta property="og:title" content="type me it · Offline dictation and meeting transcription">
 <meta property="og:description" content="A free, offline alternative to Granola and Wispr Flow for Mac: dictation in any app, and meeting transcription with speakers named, all on your Mac.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://typeme.it/">
@@ -20,9 +20,10 @@
 <meta property="og:video:width" content="1920">
 <meta property="og:video:height" content="1008">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="type me it · offline dictation and meeting transcription">
+<meta name="twitter:title" content="type me it · Offline dictation and meeting transcription">
 <meta name="twitter:description" content="A free, offline alternative to Granola and Wispr Flow for Mac: dictation in any app, and meeting transcription with speakers named, all on your Mac.">
 <meta name="twitter:image" content="https://typeme.it/og.png">
+<meta name="theme-color" content="#0b0b0b">
 <link rel="canonical" href="https://typeme.it/">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"type me it","url":"https://typeme.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 26 or newer, Apple silicon","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"downloadUrl":"https://typeme.it/download","description":"A free, offline alternative to Granola and Wispr Flow for Mac: dictation in any app, and meeting transcription with speakers named, all on your Mac.","author":{"@type":"Person","name":"Max"},"sameAs":"https://github.com/typemeit/typemeit","featureList":["Dictation into any app: hold fn 🌐, speak, let go","Meeting transcription for calls in any app and for rooms","Speakers told apart and named by voice","A local MCP server for Claude, Codex and other assistants","Ask Claude Code by name in a call or a dictation","Hooks: prompts Claude Code runs on each meeting once it ends","Runs NVIDIA Parakeet and Nemotron and Apple Intelligence on the Mac"]}
@@ -140,6 +141,9 @@ html {
   text-rendering: optimizeLegibility;
   scroll-padding-top: var(--stick-top);
 }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
 body { margin: 0; font-size: 15px; line-height: 1.55; letter-spacing: -0.005em; }
 h1, h2, h3, p { margin: 0; font-weight: 400; }
 h1, h2 { text-wrap: balance; }
@@ -162,15 +166,18 @@ a { color: inherit; }
   font: 400 12px/1 var(--font-mono); letter-spacing: 0;
   color: var(--tmi-ink); background: transparent;
   text-decoration: none; cursor: pointer; white-space: nowrap;
-  transition: background-color var(--duration-1) var(--ease-out), color var(--duration-1) var(--ease-out), border-color var(--duration-1) var(--ease-out);
+  transition: background-color var(--duration-1) var(--ease-out), color var(--duration-1) var(--ease-out), border-color var(--duration-1) var(--ease-out), transform var(--duration-1) var(--ease-out);
 }
 .btn .icon { font-size: 14px; }
 .btn-sm { height: 24px; padding: 0 8px; font-size: 11px; }
 .btn-lg { height: 38px; padding: 0 16px; font-size: 14px; }
 .btn-lg .icon { font-size: 16px; }
 .btn-primary { background: var(--tmi-slab); color: var(--tmi-on-slab); border-color: var(--tmi-slab); }
-.btn-primary:hover { background: color-mix(in srgb, var(--tmi-slab) 84%, transparent); border-color: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover { background: color-mix(in srgb, var(--tmi-slab) 84%, transparent); border-color: transparent; }
+}
 .btn-primary:active { background: color-mix(in srgb, var(--tmi-slab) 72%, transparent); }
+.btn:active { transform: scale(0.97); }
 .btn-quiet { color: var(--tmi-ink-2); }
 
 /* Keycap. The fn key keeps its globe and goes down while the demo speaks. */
@@ -179,7 +186,9 @@ a { color: inherit; }
   height: 22px; min-width: 22px; padding: 0 8px; margin-inline: 2px;
   border: 1px solid var(--tmi-ink-a20); border-radius: var(--radius-sm);
   background: var(--tmi-paper-raised); color: var(--tmi-ink);
-  font: 400 12px/1 var(--font-ui); letter-spacing: 0; vertical-align: middle;
+  font: 400 12px/1 var(--font-ui); letter-spacing: 0;
+  /* middle centres on the x-height; lift it to centre on the cap height */
+  vertical-align: middle; position: relative; top: -0.12em;
   transition: background-color var(--duration-1) var(--ease-out), color var(--duration-1) var(--ease-out), border-color var(--duration-1) var(--ease-out), transform var(--duration-1) var(--ease-out);
 }
 .kbd svg { width: 12px; height: 12px; flex: none; }
@@ -190,7 +199,8 @@ a { color: inherit; }
 
 .top { position: absolute; inset: 0 0 auto; z-index: 6; }
 .top .wrap { padding-top: 24px; }
-.name { font: 400 14px/1.35 var(--font-mono); letter-spacing: 0; text-decoration: none; }
+.name { position: relative; font: 400 14px/1.35 var(--font-mono); letter-spacing: 0; text-decoration: none; }
+.name::after { content: ""; position: absolute; inset: -12px; }
 
 /* Once the first screen's cloud has gone: a bar with a small cloud on the left and the download on the right. */
 .bar {
@@ -281,6 +291,20 @@ a { color: inherit; }
 .scene { position: relative; aspect-ratio: 2000 / 1254; container-type: inline-size; border-radius: 1% / 1.6%; box-shadow: var(--frame); }
 .scene img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .scene .typed, .scene .sent { opacity: 0; transition: opacity 140ms; }
+/* The last frame of the scene before, fading and softening over the next one. */
+.scene .leaving { opacity: 0; pointer-events: none; clip-path: inset(0 round 1% / 1.6%); }
+.scene .leaving.go { opacity: 0 !important; filter: blur(8px); transform: scale(1.012); transition: opacity 700ms cubic-bezier(0.45, 0, 0.25, 1), filter 700ms cubic-bezier(0.45, 0, 0.25, 1), transform 700ms cubic-bezier(0.45, 0, 0.25, 1); }
+/* Under the demo: which app it is in, how far through, and what is happening. */
+.demo-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 14px; font: 400 12px/1.35 var(--font-mono); letter-spacing: 0; }
+.demo-tabs { display: flex; gap: 18px; }
+.demo-tabs button { all: unset; cursor: pointer; position: relative; padding: 6px 0; color: var(--tmi-ink-3); transition: color var(--duration-1) var(--ease-out); }
+.demo-tabs button:hover, .demo-tabs button[aria-pressed="true"] { color: var(--tmi-ink); }
+.demo-tabs button:focus-visible { outline: 1px dashed var(--tmi-rule-control); outline-offset: 2px; }
+.demo-tabs button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--tmi-rule); }
+.demo-tabs button[aria-pressed="true"]::before { content: ""; position: absolute; left: 0; bottom: 0; z-index: 1; width: calc(var(--progress, 1) * 100%); height: 1px; background: var(--tmi-ink); }
+.demo-step { position: relative; margin: 0; flex: 1; height: 1.35em; color: var(--tmi-ink); }
+.demo-step span { position: absolute; right: 0; top: 0; white-space: nowrap; opacity: 0; transform: translateY(4px); transition: opacity var(--duration-2) var(--ease-out), transform var(--duration-2) var(--ease-out); }
+.demo-step span.on { opacity: 1; transform: none; }
 /* Each scene's own puff, where the app draws it, shown while it is held. */
 .scene .puff { position: absolute; left: 50%; top: 88%; width: 36%; aspect-ratio: 1; transform: translate(-50%, -50%); opacity: 0; transition: opacity 360ms; pointer-events: none; }
 /* Hides the screenshot's caret on alternate half seconds, as a text field blinks it. */
@@ -297,7 +321,7 @@ a { color: inherit; }
 .end h2 { max-width: 30ch; }
 
 /* Copy the scroll has not typed yet, in a text field's placeholder grey. */
-.w { color: var(--tmi-ink-a20); transition: color var(--duration-2) var(--ease-out); }
+.w { color: var(--tmi-ink-a48); transition: color var(--duration-2) var(--ease-out); }
 .w.on { color: inherit; }
 
 .foot { border-top: 1px solid var(--tmi-rule); padding: 28px 0 40px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; font: 400 12px/1.35 var(--font-mono); letter-spacing: 0; color: var(--tmi-ink-3); }
@@ -325,9 +349,15 @@ a { color: inherit; }
   /* The shorter column of each row stays under the bar while the taller one passes. */
   .stick { position: sticky; top: var(--stick-top); }
   .end { padding-block: 120px 160px; }
+  .opening { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(40px, 5vw, 80px); }
+  .opening h2 { margin-bottom: 0; }
+  .opening .text { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 40px; align-content: start; }
+  .opening .text p + p { margin-top: 0; }
 }
 
 @media (max-width: 760px) {
+  .bar .btn { height: 38px; padding: 0 14px; font-size: 13px; }
+  .bar .btn::after { content: ""; position: absolute; inset: -4px; }
   .foot a { display: inline-block; padding: 12px 0; }
 }
 @media (max-width: 480px) {
@@ -340,45 +370,55 @@ a { color: inherit; }
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="name" href="/">type me it</a></div></header>
+<header class="top"><div class="wrap"><a class="name" href="#main">type me it</a></div></header>
 <nav class="bar" aria-label="type me it"><div class="wrap">
   <span class="spot"><canvas aria-hidden="true"></canvas></span>
-  <a class="btn btn-primary" href="/download"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M3 14h10"/></svg>download</a>
+  <a class="btn btn-primary" href="/download"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M3 14h10"/></svg>Download</a>
 </div></nav>
 <section class="first"><canvas id="puff" aria-hidden="true"></canvas></section>
 
-<main class="wrap">
+<main class="wrap" id="main">
   <section class="hero">
     <div class="mark"><svg viewBox="2.45 1.45 60 60" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M 42.99 43.81 A 6.00 6.00 0 0 1 33.58 48.46 A 8.00 8.00 0 0 1 18.58 43.33 A 7.50 7.50 0 0 1 13.68 32.25 A 9.50 9.50 0 0 1 20.62 17.68 A 13.00 13.00 0 0 1 44.93 19.37 A 9.00 9.00 0 0 1 50.29 34.46 A 6.50 6.50 0 0 1 42.99 43.81 Z"/><path d="M 33.58 48.46 A 8.00 8.00 0 0 0 34.19 42.93"/><path d="M 13.68 32.25 A 9.50 9.50 0 0 0 21.67 36.62"/><path d="M 20.62 17.68 A 13.00 13.00 0 0 0 21.17 29.48"/><path d="M 44.93 19.37 A 9.00 9.00 0 0 0 34.88 26.66"/></svg></div>
-    <h1 class="d2">offline dictation and meeting transcription.</h1>
-    <p>a free mac app that runs the latest on-device models, with a local mcp server and voice embeddings for accurate speaker attribution.</p>
+    <h1 class="d2">Offline dictation and meeting transcription.</h1>
+    <p>A free Mac app that runs the latest on-device models, with a local MCP server and voice embeddings for accurate speaker attribution.</p>
     <div class="cta">
-      <a class="btn btn-primary btn-lg" href="/download"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M3 14h10"/></svg>download for mac</a>
+      <a class="btn btn-primary btn-lg" href="/download"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M3 14h10"/></svg>Download for Mac</a>
     </div>
   </section>
 
   <section class="opening">
-    <h2 class="d3">a free alternative to granola and wispr flow for those who want to own their data.</h2>
-    <p>You’re in control of your data. Meetings and dictations are some of the most sensitive data you own, so type me it keeps them on your Mac: no account, no cloud, and no third parties. You can read, export, share or delete it.</p>
+    <h2 class="d3">A free alternative to Granola and Wispr Flow for those who want to own their data.</h2>
+    <div class="text">
+    <p>Meetings and dictations are some of the most sensitive data you own, so type me it keeps them on your Mac: no account, no cloud, and no third parties. You can read, export, share or delete it.</p>
     <p>Hold <kbd class="kbd"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.6" ry="6.2"/><path d="M1.8 8h12.4"/></svg>fn</kbd>, speak, and it types wherever your cursor is. Apple Intelligence tidies the text on your Mac, and it learns your vocabulary from the corrections you make.</p>
-    <p>It matches names to voices in any meeting, not just third-party meetings like Slack and Google Meet. Voices are biometric data under GDPR, so that matching runs on your machine and never leaves it.</p>
-    <p>Running NVIDIA’s Parakeet and Nemotron models on Apple silicon, with quality close to the paid cloud tools. A local MCP server lets Claude or any assistant you choose read your meetings and write summaries that know who said what, on your terms. Say “Claude, …?” on a call and Claude Code answers from your own tools. Hooks run it on each meeting once it ends.</p>
+    <p>It puts names to voices in any meeting, not only Slack and Google&nbsp;Meet. Voices are biometric data under GDPR, so voice prints stay on your device.</p>
+    <p>It runs NVIDIA’s Parakeet and Nemotron models on Apple silicon, with quality close to the paid cloud tools. A local MCP server lets Claude or any assistant you choose read your meetings and write summaries that know who said what, on your terms. Say “Claude, …?” on a call and Claude&nbsp;Code answers from your own tools. Hooks run it on each meeting once it ends.</p>
+    </div>
   </section>
 
   <section class="band" id="dictation"><div class="band-grid">
     <div class="cell words"><div class="stick">
       <div class="cap">
-        <h2 class="d3">dictation</h2>
-        <p class="say">simply hold <kbd class="kbd" data-for="demo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.6" ry="6.2"/><path d="M1.8 8h12.4"/></svg>fn</kbd> and speak.</p>
-        <p>it types wherever your cursor is, like a slack message or a claude prompt. it adds punctuation and capitals, and can write digits, format lists and cut filler words.</p>
+        <h2 class="d3">Dictation</h2>
+        <p class="say">Hold <kbd class="kbd" data-for="demo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.6" ry="6.2"/><path d="M1.8 8h12.4"/></svg>fn</kbd> and speak.</p>
+        <p>It types wherever your cursor is, like a Slack message or a Claude prompt. It adds punctuation and capitals, and can write digits, format lists and cut filler words.</p>
       </div>
     </div></div>
     <div class="cell pics"><div class="stick">
       <div class="scene" id="demo" data-scenes="slack claude">
-        <img class="empty" alt="a message box in slack, then in claude, empty">
-        <img class="typed" alt="the same message box with the dictated text typed in, with capitals and punctuation">
+        <img class="empty" alt="A message box in Slack, then in Claude, empty">
+        <img class="typed" alt="The same message box with the dictated text typed in, with capitals and punctuation">
         <img class="sent" alt="">
+        <img class="leaving" alt="" aria-hidden="true">
         <canvas class="puff" aria-hidden="true"></canvas>
+      </div>
+      <div class="demo-bar">
+        <div class="demo-tabs">
+          <button type="button" data-for="demo" data-scene="slack">Slack</button>
+          <button type="button" data-for="demo" data-scene="claude">Claude</button>
+        </div>
+        <p class="demo-step" data-for="demo" aria-hidden="true"><span data-phase="speak">Hold fn and speak</span><span data-phase="typed">Let go, and it types</span></p>
       </div>
     </div></div>
   </div></section>
@@ -386,51 +426,51 @@ a { color: inherit; }
   <section class="band" id="meetings"><div class="band-grid">
     <div class="cell words"><div class="stick">
       <div class="cap">
-        <h2 class="d3">meetings</h2>
-        <p>when a call starts in any app, type me it asks if you want to record it. it records your microphone and the call’s audio, and transcribes them when the call ends.</p>
-        <div class="prompt" role="img" aria-label="the prompt type me it shows when a call starts: record this meeting? with record and close"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.719 19.7519L16.0785 14.6279C15.8908 13.1266 14.6146 12 13.1017 12H12H10.8983C9.38538 12 8.10917 13.1266 7.92151 14.6279L7.28101 19.7519C7.1318 20.9456 8.06257 22 9.26556 22H12H14.7344C15.9374 22 16.8682 20.9456 16.719 19.7519Z"/><circle cx="12" cy="5" r="3"/><circle cx="4" cy="9" r="2"/><circle cx="20" cy="9" r="2"/><path d="M4 14H3.69425C2.71658 14 1.8822 14.7068 1.72147 15.6712L1.38813 17.6712C1.18496 18.8903 2.12504 20 3.36092 20H7"/><path d="M20 14H20.3057C21.2834 14 22.1178 14.7068 22.2785 15.6712L22.6119 17.6712C22.815 18.8903 21.8751 20 20.6392 20C19.4775 20 18.0952 20 17 20"/></svg><span class="msg">record this meeting?</span><span class="acts"><span class="record">record</span><span class="cross"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 20L4 4m16 0L4 20"/></svg></span></span></div>
+        <h2 class="d3">Meetings</h2>
+        <p>When a call starts in any app, type me it asks if you want to record it. It records your microphone and the call’s audio, and transcribes them when the call ends.</p>
+        <div class="prompt" role="img" aria-label="The prompt type me it shows when a call starts: record this meeting? With record and close"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.719 19.7519L16.0785 14.6279C15.8908 13.1266 14.6146 12 13.1017 12H12H10.8983C9.38538 12 8.10917 13.1266 7.92151 14.6279L7.28101 19.7519C7.1318 20.9456 8.06257 22 9.26556 22H12H14.7344C15.9374 22 16.8682 20.9456 16.719 19.7519Z"/><circle cx="12" cy="5" r="3"/><circle cx="4" cy="9" r="2"/><circle cx="20" cy="9" r="2"/><path d="M4 14H3.69425C2.71658 14 1.8822 14.7068 1.72147 15.6712L1.38813 17.6712C1.18496 18.8903 2.12504 20 3.36092 20H7"/><path d="M20 14H20.3057C21.2834 14 22.1178 14.7068 22.2785 15.6712L22.6119 17.6712C22.815 18.8903 21.8751 20 20.6392 20C19.4775 20 18.0952 20 17 20"/></svg><span class="msg">Record this meeting?</span><span class="acts"><span class="record">Record</span><span class="cross"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 20L4 4m16 0L4 20"/></svg></span></span></div>
       </div>
       <div class="cap">
-        <h3>summary</h3>
-        <p>apple intelligence on your mac writes two sentences and a title for each meeting.</p>
+        <h3>Summary</h3>
+        <p>Apple Intelligence on your Mac writes two sentences and a title for each meeting.</p>
       </div>
       <div class="cap">
-        <h3>sharing</h3>
-        <p>share a meeting as a file. any text editor reads it as markdown.</p>
+        <h3>Sharing</h3>
+        <p>Share a meeting as a file. Any text editor reads it as Markdown.</p>
       </div>
       <div class="cap">
-        <h3>speakers</h3>
-        <p>on a call it tells the voices apart and takes their names from the slack or meet window. in a room, start a recording from the menu bar or a shortcut and it splits one microphone into voices. a voice it doesn't know opens with a clip playing: type a name, pick someone from past calls, or merge it with a voice you've named.</p>
-        <p class="note">turn on learn voices and it suggests names from earlier meetings.</p>
+        <h3>Speakers</h3>
+        <p>On a call it tells the voices apart and takes their names from the Slack or Meet window. In a room, start a recording from the menu bar or a shortcut and it splits one microphone into voices. A voice it doesn’t know opens with a clip playing: type a name, pick someone from past calls, or merge it with a voice you’ve named.</p>
+        <p class="note">Turn on learn voices and it learns people’s voices from earlier meetings. They don’t need to be on the call for it to name them, so more of the transcript is credited to the right person.</p>
       </div>
     </div></div>
     <div class="cell pics"><div class="stick">
-      <figure class="shot"><img src="shots/meeting.webp" width="2000" height="1254" loading="lazy" decoding="async" alt="a meeting's page: summary, transcript by speaker, talk share per person and the player"></figure>
+      <figure class="shot"><img src="shots/meeting.webp" width="2000" height="1254" loading="lazy" decoding="async" alt="A meeting's page: summary, transcript by speaker, talk share per person and the player"></figure>
     </div></div>
   </div></section>
 
   <section class="band" id="claude"><div class="band-grid">
     <div class="cell words"><div class="stick">
       <div class="cap">
-        <h2 class="d3">bring your own llm</h2>
-        <p class="say">say “claude, …?” on a call or in a dictation.</p>
-        <p>claude code answers from the folder you pick, with its mcp servers and your account. the answer floats over your screen and stays with the meeting. in a dictation, the question is asked instead of typed.</p>
-        <div class="pill" role="img" aria-label="the pill type me it shows: the question how many visitors did the pricing page get last week, and claude's answer under it"><div class="ask"><span class="mark">∗</span><span class="q">How many visitors did the pricing page get last week?</span><span class="cross"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 20L4 4m16 0L4 20"/></svg></span></div><div class="ans">About 2,400 over the last seven days, 310 a day on average, and 2,100 the week before. That is from the pricing page insight in PostHog.</div></div>
+        <h2 class="d3">Bring your own LLM</h2>
+        <p class="say">Say “Claude, …?” on a call or in a dictation.</p>
+        <p>Claude Code answers from the folder you pick, with its MCP servers and your account. The answer floats over your screen and stays with the meeting. In a dictation, the question is asked instead of typed.</p>
+        <div class="pill" role="img" aria-label="The pill type me it shows: the question how many visitors did the pricing page get last week, and Claude's answer under it"><div class="ask"><span class="mark">∗</span><span class="q">How many visitors did the pricing page get last week?</span><span class="cross"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 20L4 4m16 0L4 20"/></svg></span></div><div class="ans">About 2,400 over the last seven days, 310 a day on average, and 2,100 the week before. That is from the pricing page insight in PostHog.</div></div>
       </div>
       <div class="cap">
-        <h3>hooks</h3>
-        <p>prompts claude code runs once a meeting ends: open the tickets, post the recap, draft the follow-ups. run them from the pop-up when the meeting is saved, or from its page. they run at once, each with your mcp servers, and their replies sit at the top of the meeting’s page. pick any run up in the claude desktop app.</p>
-        <figure class="shot hooks-inline"><img src="shots/hooks.webp" width="1700" height="700" loading="lazy" decoding="async" alt="a meeting's page: the recap hook's slack post and the four hooks with which ran"></figure>
+        <h3>Hooks</h3>
+        <p>Prompts Claude Code runs once a meeting ends: open the tickets, post the recap, draft the follow-ups. Run them from the pop-up when the meeting is saved, or from its page. They run at once, each with your MCP servers, and their replies sit at the top of the meeting’s page. Pick any run up in the Claude desktop app.</p>
+        <figure class="shot hooks-inline"><img src="shots/hooks.webp" width="1700" height="870" loading="lazy" decoding="async" alt="A meeting's page: the recap hook's Slack post and the four hooks with which ran"></figure>
       </div>
       <div class="cap">
-        <h3>mcp</h3>
-        <p>ask claude, codex or any ai app about your meetings and dictations. add type me it to any app that supports mcp, and it can list, read and search them, and add hooks.</p>
+        <h3>MCP</h3>
+        <p>Ask Claude, Codex or any AI app about your meetings and dictations. Add type me it to any app that supports MCP, and it can list, read and search them, and add hooks.</p>
         <p class="tools"><code>list_meetings</code><code>get_meeting</code><code>search_meetings</code><code>meeting_stats</code><code>list_dictations</code><code>search_dictations</code><code>add_hook</code></p>
       </div>
     </div></div>
     <div class="cell pics"><div class="stick">
-      <figure class="shot hooks-wide"><img src="shots/hooks.webp" width="1700" height="700" loading="lazy" decoding="async" alt="a meeting's page: the recap hook's slack post and the four hooks with which ran"></figure>
-      <div class="term" role="img" aria-label="claude code answering a question from the meetings mcp"><pre><span class="dim">&gt;</span> what did sam say he'd send on friday?
+      <figure class="shot hooks-wide"><img src="shots/hooks.webp" width="1700" height="870" loading="lazy" decoding="async" alt="A meeting's page: the recap hook's Slack post and the four hooks with which ran"></figure>
+      <div class="term" role="img" aria-label="Claude Code answering a question from the meetings MCP"><pre><span class="dim">&gt;</span> what did sam say he'd send on friday?
 
 <span class="tool">search_meetings</span> <span class="dim">friday · 1 match</span>
 
@@ -441,26 +481,26 @@ Sam said he'd send the revised numbers on Friday. That was in this morning's "La
   <section class="band" id="insights"><div class="band-grid">
     <div class="cell words"><div class="stick">
       <div class="cap">
-        <h2 class="d3">insights</h2>
-        <p>words dictated, words per minute against typing, streaks and apps. for meetings: hours on calls and your share of the talk.</p>
+        <h2 class="d3">Insights</h2>
+        <p>Words dictated, words per minute against typing, streaks and apps. For meetings: hours on calls and your share of the talk.</p>
       </div>
     </div></div>
     <div class="cell pics"><div class="stick">
-      <figure class="shot"><img src="shots/insights.webp" width="2000" height="1254" loading="lazy" decoding="async" alt="the insights page: words dictated, words per minute against typing, words by app, a daily streak, and time in meetings with your share of the talk"></figure>
+      <figure class="shot"><img src="shots/insights.webp" width="2000" height="1254" loading="lazy" decoding="async" alt="The insights page: words dictated, words per minute against typing, words by app, a daily streak, and time in meetings with your share of the talk"></figure>
     </div></div>
   </div></section>
 
   <section class="end" id="download">
-    <h2 class="d2">try it on your next message, or your next meeting.</h2>
+    <h2 class="d2">Try it on your next message, or your next meeting.</h2>
     <div class="cta">
-      <a class="btn btn-primary btn-lg" href="/download"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M3 14h10"/></svg>download for mac</a>
+      <a class="btn btn-primary btn-lg" href="/download"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M3 14h10"/></svg>Download for Mac</a>
     </div>
   </section>
 </main>
 
 <footer class="wrap"><div class="foot">
   <span>type me it</span>
-  <ul><li><a href="/models">models</a></li><li><a href="/shop">shop</a></li><li><a href="/terms">terms</a></li><li><a href="/privacy">privacy</a></li><li><a href="https://github.com/typemeit/typemeit">github</a></li><li><a href="mailto:hello@typeme.it">hello@typeme.it</a></li></ul>
+  <ul><li><a href="/models">Models</a></li><li><a href="/shop">Shop</a></li><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="https://github.com/typemeit/typemeit">GitHub</a></li><li><a href="mailto:hello@typeme.it">hello@typeme.it</a></li></ul>
 </div></footer>
 
 <script src="puff.glsl.js"></script>
@@ -498,7 +538,6 @@ Sam said he'd send the revised numbers on Friday. That was in this morning's "La
     if (puff && hit(ev, canvas)) { puff.flash(); return; }
     if (barPuff && bar.classList.contains("shown") && hit(ev, barCanvas)) barPuff.flash();
   });
-  document.querySelector(".name").addEventListener("click", (ev) => { ev.preventDefault(); scrollTo(0, 0); });
 }
 
 // A column taller than the window sticks by its bottom edge instead of its
@@ -533,7 +572,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const FROM = 0.92, TO = 0.55;
   const WORDS_PER_SECOND = 40;
 
-  const blocks = [...document.querySelectorAll(".hero, .opening > h2, .opening > p, .band .cap, .end")].map((el) => {
+  const blocks = [...document.querySelectorAll(".hero, .opening h2, .opening p, .band .cap, .end")].map((el) => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
       acceptNode: (t) => !t.data.trim() || t.parentElement.closest(".cta, .prompt, .pill, .tools, kbd") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
     });

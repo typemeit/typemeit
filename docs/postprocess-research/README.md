@@ -54,8 +54,8 @@ at 6f5ca86, which `Scripts/postprocess-lab/run.sh` reads from git.
 **Bugs in `main` before this change:**
 
 - With the filler-word style on, `WritingStyle.capitaliseSentences` capitalises
-  after any dot, including inside a word: "claude.md" → "claude.Md", "lottie.org"
-  → "lottie.Org", "e.g." → "e.G.". The author has the style on; 15 of 1,177 real
+  after any dot, including inside a word: "claude.md" → "claude.Md", "example.org"
+  → "example.Org", "e.g." → "e.G.". The author has the style on; 15 of 1,177 real
   dictations are affected (`results/screen-terms-and-custom-words.md`).
 - `ScreenContext` asks `NSSpellChecker` with automatic language detection, which
   accepts "Tomasz", "Wieczorek" and "kavu" as foreign words, so those names never
@@ -190,7 +190,7 @@ the 1,177 dictations to the model and G7 6.7%
     the conservative mode) text with no punctuation.
   - Hints: a confident word must sound at least 0.85 alike (was 0.75) to become a
     hint. On history, hints fell 167 → 42; "changed" → kinda, "storage" →
-    lottie.org and the like were costing a model call each, and the same path
+    example.org and the like were costing a model call each, and the same path
     produced wrong swaps in history ("like" → granola).
 - **G3** = G + screen terms checked against the English dictionary only (a word
   counts as known as written or capitalised) + the screen-term gate at the hint

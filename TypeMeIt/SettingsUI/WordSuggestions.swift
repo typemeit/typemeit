@@ -38,7 +38,7 @@ struct WordSuggestions: View {
             HStack(spacing: 8) {
                 SquareClaudeSpinner()
                     .foregroundStyle(DesignTokens.Colors.claude)
-                Text("checking \(counted(n, "dictation"))")
+                Text("checking \(counted(n, "dictation"))…")
                     .foregroundStyle(DesignTokens.Colors.ink2)
                 Button("stop") { check.stop() }.buttonStyle(SquareButtonStyle(kind: .quiet))
             }
@@ -46,7 +46,7 @@ struct WordSuggestions: View {
             let newestFirst = Array(history.reversed())
             let left = check.unchecked(newestFirst).count
             SquareClaudeButton(title: "check words") { check.check(newestFirst) }
-                .disabled(left == 0)
+                .disabled(left == 0 || check.status == .stopping)
                 .help(left == 0 ? "all checked" : "claude reads the newest unchecked dictations · \(left.formatted()) left")
         }
     }

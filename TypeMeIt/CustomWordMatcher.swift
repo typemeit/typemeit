@@ -180,7 +180,7 @@ enum CustomWordMatcher {
                     if (soundOnly && isKnownWord(runLetters)) || (lowest ?? 0) >= confidentAbove {
                         // A confident word casts doubt only when it sounds all but
                         // the same: at the looser bar "changed" nominated kinda and
-                        // "storage" lottie.org, each costing a model call.
+                        // "storage" example.org, each costing a model call.
                         guard sim >= hintSimilarity else { continue }
                         let hint = Hint(heard: run.map(\.core).joined(separator: " "), term: term.text)
                         if !hints.contains(hint) { hints.append(hint) }

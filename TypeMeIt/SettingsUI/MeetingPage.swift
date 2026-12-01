@@ -15,7 +15,6 @@ struct MeetingPage: View {
     @State private var player = RecordingPlayer.shared
     @State private var deleting = false
     @State private var renaming = false
-    @State private var pausing = false
     @State private var title = ""
     @State private var titleFocused = true
     /// The speaker whose name field is open in the rail, and what is typed in it.
@@ -37,6 +36,8 @@ struct MeetingPage: View {
     @State private var settings = Settings.shared
     /// The `.tmi` file the share menu is showing.
     @State private var sharing: URL?
+    /// The question before sharing a meeting Claude answered or ran hooks on.
+    @State private var askingShare = false
     /// What the find field looks for in the transcript.
     @State private var find: String
     /// Which of the find's hits is current.
@@ -135,12 +136,13 @@ struct MeetingPage: View {
             }
             PageCopyButton(help: "copy the transcript") { Output.copyToClipboard(meeting.transcriptText) }
                 .disabled(meeting.paragraphs.isEmpty)
-            if meeting.isDone, !meeting.paragraphs.isEmpty, !live {
-                // The share menu under the button; the button can also be
-                // dragged, which drops the `.tmi` file into a message or a
-                // folder (docs/meetings.md 7.16).
+            if shareReady {
+                // The share menu under the button, after asking whether
+                // Claude's part goes too; the button can also be dragged,
+                // which drops the transcript-only `.tmi` file into a message
+                // or a folder (docs/meetings.md 7.16).
                 Button {
-                    if let file = store.shareFile(meeting.id) { sharing = file }
+                    if MeetingShare.hasClaude(meeting) { askingShare = true } else { share(includingClaude: false) }
                 } label: {
                     SquareIcon("akar-share-box", size: 14)
                 }
@@ -148,6 +150,7 @@ struct MeetingPage: View {
                 .help("share")
                 .accessibilityLabel("share")
                 .background(SharePicker(file: sharing) { sharing = nil })
+                .squarePopover(isPresented: $askingShare) { shareConfirm }
                 .onDrag { store.shareFile(meeting.id).flatMap(NSItemProvider.init(contentsOf:)) ?? NSItemProvider() }
             }
             // Edits the title and every speaker's name, those the meeting gave too.
@@ -174,6 +177,29 @@ struct MeetingPage: View {
                     .accessibilityLabel("delete")
                     .squarePopover(isPresented: $deleting) { deleteConfirm }
             }
+        }
+    }
+
+    /// Shared once nothing is still being added to it: the transcription
+    /// pass, which learns the voices before it marks the meeting done, the
+    /// summary and title, and any hooks running on it.
+    private var shareReady: Bool {
+        meeting.isDone && !meeting.paragraphs.isEmpty && !live
+            && coordinator.transcribing?.id != meeting.id && !coordinator.queued.contains(meeting.id)
+            && !coordinator.summarising.contains(meeting.id) && coordinator.runningHooks[meeting.id] == nil
+    }
+
+    private func share(includingClaude: Bool) {
+        askingShare = false
+        if let file = store.shareFile(meeting.id, includingClaude: includingClaude) { sharing = file }
+    }
+
+    private var shareConfirm: some View {
+        let counts = [(MeetingShare.hookResults(meeting).count, "hook result"), (MeetingShare.answers(meeting).count, "answer")]
+        let detail = counts.filter { $0.0 > 0 }.map { counted($0.0, $0.1) }.joined(separator: " · ")
+        return SquareConfirm(title: "include claude's part?", detail: detail) {
+            Button("transcript only") { share(includingClaude: false) }.buttonStyle(SquareButtonStyle())
+            Button("include") { share(includingClaude: true) }.buttonStyle(SquareButtonStyle(kind: .primary))
         }
     }
 
@@ -468,24 +494,20 @@ struct MeetingPage: View {
         switch MeetingState.phase(meeting, coordinator: coordinator, store: store, diarizer: DiarizerModelStore.shared) {
         case .transcribing(let run):
             HStack(spacing: 12) {
-                Text(pausing ? "pausing…" : run.progress.label)
+                Text(run.stopRequested ? "pausing…" : run.progress.label)
                     .font(Square.mono(12))
                     .monospacedDigit()
                     .foregroundStyle(DesignTokens.Colors.ink2)
                 // A pause takes effect between chunks, so only while there are chunks left.
                 if case .transcribing = run.progress {
                     SquareBar(fraction: run.fraction, width: 220)
-                    if !pausing {
-                        Button("pause") {
-                            pausing = true
-                            coordinator.stopTranscribing(meeting.id)
-                        }
+                    if !run.stopRequested {
+                        Button("pause") { coordinator.stopTranscribing(meeting.id) }
                         .buttonStyle(SquareButtonStyle(small: true))
                         .help("stops after this chunk. carry on starts from the next")
                     }
                 }
             }
-            .onChange(of: coordinator.transcribing?.id) { _, running in if running != meeting.id { pausing = false } }
         case .queued:
             Text(MeetingPhase.queuedLabel).font(Square.sans(14)).foregroundStyle(DesignTokens.Colors.ink3)
         case .summarising:
@@ -529,6 +551,7 @@ struct MeetingPage: View {
                 SquareSubhead(text: "removed", first: meeting.speakers.isEmpty)
                 setAside(removed, struck: true, choice: .restore, help: "restore")
             }
+            if showsHooks { railHooks }
             SquareSubhead(text: "where", first: meeting.speakers.isEmpty && meeting.removedSpeakers == nil)
             Text(whereLine)
                 .font(Square.mono(12))
@@ -553,7 +576,6 @@ struct MeetingPage: View {
             }
             SquareSubhead(text: "processing")
             RailFacts(facts: processing)
-            if showsHooks { railHooks }
         }
         .padding(.vertical, 28)
         .padding(.horizontal, 22)
@@ -616,7 +638,7 @@ struct MeetingPage: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .help(unknown ? "name" : "rename")
+                        .help(unknown ? "name" : speaker.name)
                     }
                 }
                 .frame(width: 144, alignment: .leading)
@@ -647,7 +669,7 @@ struct MeetingPage: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("matched by voice. click to accept")
+                .help("matched by voice · click to accept")
             }
         }
     }
@@ -765,7 +787,7 @@ struct MeetingPage: View {
             rows.append(RailFact(key: "transcribed", value: "\(lengthInSeconds(ms: took)) · \(timesFaster(audioMs: meeting.durationMs, tookMs: took))"))
         }
         let writing = coordinator.summarising.contains(meeting.id) || stage == .summarising
-        let summary = meeting.summary.map { _ in MeetingPage.timed("apple intelligence", t.summaryMs) } ?? (writing ? "writing" : meeting.isDone ? "none" : "waiting")
+        let summary = meeting.summary.map { _ in meeting.summaryFromClaude == true ? "claude" : MeetingPage.timed("apple intelligence", t.summaryMs) } ?? (writing ? "writing" : meeting.isDone ? "none" : "waiting")
         rows.append(RailFact(key: "summary", value: summary, waiting: meeting.summary == nil))
         rows.append(RailFact(key: "title", value: MeetingPage.titleSource(meeting.titleSource)))
         return rows
@@ -944,7 +966,7 @@ private struct MeetingTranscript: View {
                         .foregroundStyle(question.result == .asked ? DesignTokens.Colors.ink : DesignTokens.Colors.ink3)
                 }
                 if question.result == .asked, let answer = question.answer {
-                    ClaudeRunOutput(id: question.runID ?? UUID(), kept: .init(prompt: question.text, answer: answer, failed: false, sessionID: question.sessionID, calls: question.calls), meeting: meeting.id)
+                    ClaudeRunOutput(id: question.runID ?? UUID(), kept: .init(prompt: question.text, answer: answer, failed: question.failed == true, sessionID: question.sessionID, calls: question.calls), meeting: meeting.id)
                 } else if let runID = question.runID, ClaudeLive.shared.running.contains(runID) {
                     ClaudeRunOutput(id: runID, meeting: meeting.id)
                 } else {
@@ -976,6 +998,7 @@ private struct MeetingTranscript: View {
             .padding(.horizontal, 4)
             .background(open ? DesignTokens.Colors.slab : unknown ? DesignTokens.Colors.inkA08 : .clear)
             .padding(.horizontal, -4)
+            .help(meeting.speakerName(id))
     }
 
     private func isBackground(_ id: String) -> Bool {

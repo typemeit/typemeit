@@ -145,7 +145,7 @@ struct SettingsTests {
                 "meetingAskBeforeTranscribing": "false",
                 "meetingLimit": "0",
                 "askClaude": String(describing: Updates.isDevBuild),
-                "meetingHooks": "[]",
+                "meetingHooks": String(describing: [MeetingHook.starter]),
                 "askClaudeSystemPrompt": "",
                 "askClaudePermissionMode": "auto",
                 "askClaudeFolder": FileManager.default.homeDirectoryForCurrentUser.path,

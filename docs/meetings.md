@@ -336,7 +336,7 @@ Sources: the macOS 27.0 SDK headers, `insidegui/AudioCap`,
   collides with other static-library xcframeworks under `xcodebuild`.
   TranscribeCpp, which shipped framework slices, is gone; the collision
   re-arms if a static-library xcframework is ever added.
-  Pinned at 0.18.2 since 4 November 2026 (0.17.6 from 22 October, 0.17.5 from 12 October, the
+  Pinned at 0.18.5 since 29 November 2026 (0.18.2 from 4 November, 0.17.6 from 22 October, 0.17.5 from 12 October, the
   release that added Parakeet Ultra; 0.17.4 from 30 September). 0.17.6
   leaves digitally silent frames out of the FBank mean (FluidAudio #988)
   and tiles short spans in `embedSpan` (#982), which the app never calls;
@@ -1795,9 +1795,18 @@ a small source list rather than a copy:
   string against the current MCP spec when it is built, not from memory),
   `tools/list`, `tools/call`, and the matching notifications. Roughly 200
   lines of framing; no SDK dependency.
-- **Read-only, and it never writes anywhere.** No delete, no rename, no
-  re-transcribe. Writes would need the app running to keep the UI honest;
-  section 10 has them.
+- **It reads, and writes only through the app.** No delete, no
+  re-transcribe. The one meeting write, `edit_meeting`, never touches
+  `meeting.json`: the app is its only writer, and a hook that calls the tool
+  ends by saving its own result from the app's copy, which would undo a
+  change made to the file underneath. The server leaves the edit as a hidden
+  `.edit-<ms>-<uuid>.json` (`MeetingEdit`) in the published folder; the
+  store's folder watch sees it, applies it with the page's own rename and
+  summary paths, and deletes it. With the app closed it waits for the next
+  launch. A title from an edit counts as the user's (`titleSource` `user`,
+  kept by transcribe again); a summary sets `summaryFromClaude`, so the rail
+  says `claude` where it would say `apple intelligence`, and transcribe
+  again drops it with the rest.
 - **Off unless the user turns it on.** The binary cannot be stopped from
   being launched, so the switch lives in the binary: it reads
   `UserDefaults(suiteName:)` for the bundle id of the `.app` it is inside
@@ -1818,6 +1827,7 @@ Tools:
 | `get_meeting` | `id`, `part` (default 1) | `transcript.md`, whole when it fits `Fixed.meetingMCPBudgetBytes` (24 KB), else that part and a count of the rest |
 | `search_meetings` | `query`, `limit` (default 20) | Case- and diacritic-insensitive literal matches, each with the meeting, the speaker, the timestamp and the paragraph it sits in |
 | `meeting_stats` | `from`, `to` | Count, total duration, talk time by speaker |
+| `edit_meeting` | `id`, `title`, `summary` (one at least) | That the edit is saved for the app; the meeting changes when the app applies it |
 
 `list_meetings` reads front matter only, so a library of a few hundred
 meetings lists without touching the text; `search_meetings` reads the bodies
@@ -1869,19 +1879,37 @@ a request and response pair; `list_meetings` filters by date, app and
 speaker; `get_meeting` budget split and reassembly; `search_meetings` finds a
 word across two meetings with the right speaker and timestamp; a path
 argument pointing outside the folder is refused; every tool with the setting
-off returns the same error.
+off returns the same error; `edit_meeting` leaves an edit file in order and
+leaves `meeting.json` alone, and refuses a bad id or an empty edit.
 
 ### 7.16 Sharing a meeting as a `.tmi` file
 
 A meeting leaves the Mac only as a file the user sends; type me it runs no
-server. The share button (`akar-share-box`, help `share`), on a done meeting
-with words, writes `<folder name>.tmi` into `$TMPDIR/Shared Meetings/<id>/`
-and opens the system share menu under itself: AirDrop, Mail, Messages.
-Dragged, the same button drops the file into a message or a folder.
+server. The share button (`akar-share-box`, help `share`) shows on a done
+meeting with words once nothing is still being added to it: no transcription
+pass running or queued (the pass learns the voices before it marks the
+meeting done), no summary or title being written, no hooks running. It
+writes `<folder name>.tmi` into `$TMPDIR/Shared Meetings/<id>/` and opens the
+system share menu under itself: AirDrop, Mail, Messages. Dragged, the same
+button drops the transcript-only file into a message or a folder.
+
+A meeting with an answered Ask Claude question or a hook result asks first,
+on a popup under the button: `include claude's part?`, the counts
+(`2 hook results · 1 answer`), and `transcript only` or `include`. Those
+can hold what Claude read from the user's own tools, so they never go
+unasked. Included, they follow the transcript under the headings
+`transcript.md` uses (`## Questions for Claude`, `## Hooks`), each opened by
+a hidden `<!-- tmi ask {…} -->` or `<!-- tmi hook {…} -->` line that holds
+the question and its time, or the hook's id, name, prompt and run time, as
+JSON with `>` escaped. Answers and hook output are Markdown with headings of
+their own, so only these lines can say where one ends. Questions the user
+turned down or let pass, questions that got no answer, failed runs, Claude's tool calls and session ids
+stay out.
 
 The file is `transcript.md`'s Markdown (7.9) with `echo` left out and three
 keys added: `from` (`NSFullUserName()`), `id` (the meeting's) and `format`
-(1). Under the front matter, `typeme.it` (`Fixed.websiteURL`'s host)
+(1, or 2 with Claude's part, which earlier builds refuse rather than read
+as the last speaker's words). Under the front matter, `typeme.it` (`Fixed.websiteURL`'s host)
 sits on its own line for anyone who opens the file without the app; reading
 skips everything before the first heading. Strings are written in JSON's
 string syntax, which YAML reads as double-quoted strings, so a title with a
@@ -1922,7 +1950,8 @@ set, no tracks, transcribed and published. Speakers are numbered `s1…` in the
 order the file lists them, none `isYou`; a paragraph ends where the next
 starts. A meeting whose id is already in the store is shown, not added
 again. The settings window opens on it unless onboarding or the gate is up.
-A file that is not a meeting, or has a `format` above 1, gets an alert.
+A file that is not a meeting, or has a `format` above 2, gets an alert.
+Claude's part reads back as asked questions and hook runs that did not fail.
 
 A shared meeting's row says `from <name>`. It has no player or add
 speakers, since it has no audio. The insights and the MCP's
@@ -1936,7 +1965,10 @@ paragraph ends, `sharedBy`); a name the user gave themselves is kept; quotes
 and line breaks in a title and a speaker's name; a paragraph past an hour; a
 line that only looks like a heading stays words; CRLF line endings; a
 forwarded meeting names who forwarded it; plain Markdown, and front matter
-without an id, are not meetings; `format: 2` is refused. `MeetingInsightsTests`
+without an id, are not meetings; a format above the newest is refused.
+`MeetingShareClaudeTests`: Claude's part stays out unless asked; only
+answered questions and hook results count; the whole file with them; they
+read back; a `-->` in a question stays inside its line. `MeetingInsightsTests`
 and `MCPTests`: a shared meeting is not counted.
 
 ## 8. Phase 2: the room, and speakers

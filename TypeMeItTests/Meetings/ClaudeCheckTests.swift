@@ -70,4 +70,11 @@ struct ClaudeCheckTests {
         #expect(ClaudeCheck.caption(.failed(version: "2.1.281", problems: [], error: "Log in to Claude Code: run claude in a terminal and type /login.\nexit 1"), lastPassed: nil)
             == "Log in to Claude Code: run claude in a terminal and type /login")
     }
+
+    @Test func eachCauseNamesWhatStopsClaudeCode() {
+        let causes: [ClaudeRun.Cause] = [.notInstalled, .storeBuild, .didNotStart, .loggedOut, .usageLimit(resets: "3pm"), .usageLimit(resets: nil), .noAnswer]
+        #expect(causes.map { ClaudeCheck.caption(.failed(version: "2.1.281", problems: [], error: "exit 1", cause: $0), lastPassed: nil) } == [
+            "not installed", "needs the direct download", "didn't start", "not logged in", "usage limit · resets 3pm", "usage limit", "no answer · offline?",
+        ])
+    }
 }

@@ -11,7 +11,8 @@ struct HooksPage: View {
     @State private var claudeCheck = ClaudeCheck.shared
     /// The hook open for editing; first the one a meeting asked for.
     @State private var editing: UUID? = AppState.shared.editHook
-    @State private var deleting: UUID?
+    /// How far a hold on the open hook's delete has got.
+    @State private var deleting = 0.0
     /// A hook being written: kept out of the list until it has a name.
     @State private var draft: MeetingHook?
 
@@ -33,11 +34,11 @@ struct HooksPage: View {
             .padding(.horizontal, 20)
             .frame(height: 52)
             .overlay(alignment: .bottom) { SquareRule() }
-            if !ready, !Sandbox.isActive {
+            if let setup {
                 HStack(spacing: 12) {
-                    Text("hooks run in claude code").font(Square.mono(12)).foregroundStyle(DesignTokens.Colors.ink2)
+                    Text(setup).font(Square.mono(12)).foregroundStyle(DesignTokens.Colors.ink2)
                     Spacer()
-                    Button("install") { NSWorkspace.shared.open(ClaudeRun.installPage) }.buttonStyle(SquareButtonStyle(kind: .primary))
+                    ClaudeFixButton()
                 }
                 .padding(.horizontal, 20)
                 .frame(height: 52)
@@ -51,7 +52,7 @@ struct HooksPage: View {
             if settings.meetingHooks.isEmpty, draft == nil {
                 Text("no hooks yet")
                     .font(Square.mono(12))
-                    .foregroundStyle(DesignTokens.Colors.ink3)
+                    .foregroundStyle(DesignTokens.Colors.ink2)
                     .padding(20)
             } else {
                 ScrollViewReader { reader in
@@ -64,18 +65,27 @@ struct HooksPage: View {
                     .task { if let editing { reader.scrollTo(editing, anchor: .center) } }
                 }
                 .disabled(!ready)
-                .opacity(ready ? 1 : 0.45)
             }
             Spacer(minLength: 0)
         }
         .toggleStyle(SquareSwitchStyle())
         .labelsHidden()
         .onAppear {
+            // Learns whether Claude Code is logged in and working before a hook is switched on.
+            if ClaudeCheck.unavailable == nil, claudeCheck.status == .unchecked { claudeCheck.run() }
             AppState.shared.editHook = nil
             guard AppState.shared.startNewHook else { return }
             AppState.shared.startNewHook = false
             if ready { add() }
         }
+    }
+
+    /// What stops hooks running, while something does: what Claude Code
+    /// needs, beside the button that fixes it.
+    private var setup: String? {
+        let status = ClaudeCheck.unavailable.map { ClaudeCheck.Status.failed(version: nil, problems: [], error: nil, cause: $0) } ?? claudeCheck.status
+        guard case .failed = status else { return nil }
+        return ["hooks run in claude code", ClaudeCheck.caption(status, lastPassed: claudeCheck.lastPassed)].compactMap { $0 }.joined(separator: " · ")
     }
 
     private var status: String {
@@ -89,7 +99,7 @@ struct HooksPage: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 16) {
                 Toggle(hook.wrappedValue.name, isOn: hookSwitch(id))
-                Button { editing = open ? nil : id } label: {
+                Button { if open { editing = nil } else { edit(id) } } label: {
                     HStack(spacing: 16) {
                         Text(hook.wrappedValue.name)
                             .font(Square.mono(13))
@@ -116,10 +126,11 @@ struct HooksPage: View {
                     SquarePromptEditor(text: hook.prompt, placeholder: "what claude should do with the meeting")
                     HStack {
                         Spacer()
-                        Button("delete") { deleting = id }
+                        Button("delete") {}
                             .buttonStyle(SquareButtonStyle(kind: .quiet, small: true))
-                            .squareConfirmDelete(isPresented: Binding(get: { deleting == id }, set: { if !$0 { deleting = nil } }),
-                                                 title: "delete \(hook.wrappedValue.name)?") { remove(id) }
+                            .squareHold(progress: $deleting, name: "delete \(hook.wrappedValue.name)") { remove(id) }
+                            .squareHoldFill(deleting)
+                            .help("hold to delete")
                     }
                 }
                 .padding(.leading, 46)
@@ -152,9 +163,16 @@ struct HooksPage: View {
         .overlay(alignment: .bottom) { SquareRule() }
     }
 
+    /// One hook is open at a time, the draft or one of the list's: opening
+    /// one closes the other, as cancel would.
     private func add() {
         editing = nil
         draft = MeetingHook(name: "")
+    }
+
+    private func edit(_ id: UUID) {
+        draft = nil
+        editing = id
     }
 
     private func save(_ hook: MeetingHook) {

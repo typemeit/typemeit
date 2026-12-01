@@ -66,7 +66,7 @@ word that sounds like a term ("whisper", wispr) is still the model's call.
 On real dictations (`run.sh replace`):
 
 - Custom words: 4 hints settled in code across 1,200 dictations, all correct
-  (a misheard "wispr flow" three times, a misheard lottie.org once).
+  (a misheard "wispr flow" three times, a misheard example.org once).
 - Screen terms, unrelated app-sized screens: 1 dictation changed, "Prisma" written
   as the screen's lowercase "prisma".
 
@@ -74,7 +74,7 @@ On real dictations (`run.sh replace`):
 
 `WritingStyle.capitaliseSentences` runs on every output when the filler-word
 style is on, and treated any ".", "?" or "!" as a sentence end, including the dot
-inside a word. On `main`: "claude.md" → "claude.Md", "lottie.org" → "lottie.Org",
+inside a word. On `main`: "claude.md" → "claude.Md", "example.org" → "example.Org",
 "history.json" → "history.Json", "e.g. the" → "e.G. The". G5 ends a sentence only
 where a space follows the mark. Replayed through the code path, this changed 15 of
 1,177 real dictations, each one a file name, domain or "e.g." put back. The word

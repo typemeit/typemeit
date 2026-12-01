@@ -171,12 +171,14 @@ struct SquareGallery: View {
             ("layouts", "grid page split", AnyView(SquareLayoutsSpecimen())),
             ("list head", "table header column", AnyView(SquareListHeadSpecimen())),
             ("status", "state progress badge", AnyView(SquareStatusSpecimen())),
+            ("puff loader", "loading progress spinner cloud colour", AnyView(SquarePuffLoaderSpecimen())),
             ("sidebar", "navigation nav", AnyView(SquareSidebarSpecimen())),
             ("page header", "title toolbar", AnyView(SquarePageHeaderSpecimen())),
             ("prompt", "input ask composer", AnyView(SquarePromptSpecimen())),
             ("tabs", "navigation segmented", AnyView(SquareTabsSpecimen())),
             ("claude output", "markdown thread ai stream", AnyView(SquareClaudeThreadSpecimen())),
             ("confirm and help", "alert dialog popover tooltip", AnyView(SquareConfirmSpecimen())),
+            ("hold", "delete confirm press long", AnyView(SquareHoldSpecimen())),
         ]
     }
 

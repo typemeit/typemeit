@@ -170,6 +170,8 @@ struct Meeting: Codable, Equatable, Sendable, Identifiable {
         var text: String
         /// Claude Code's answer, or why there was none. Nil when it was not asked.
         var answer: String?
+        /// True when `answer` says why Claude Code gave none; nil for a real answer.
+        var failed: Bool?
         /// Nil on a question kept when only asked ones were.
         var outcome: Outcome?
         /// The run in `ClaudeLive`, and Claude Code's session for `claude --resume`.
@@ -251,6 +253,9 @@ struct Meeting: Codable, Equatable, Sendable, Identifiable {
     /// A few sentences from the on-device model, for the meeting's page.
     /// Not rendered into `transcript.md` and never returned by the MCP.
     var summary: String? = nil
+    /// True when `summary` came over MCP (`MeetingEdit`), such as from a
+    /// hook, not from the on-device model.
+    var summaryFromClaude: Bool? = nil
     /// The meeting this recording is a rejoin of: it is joined onto that
     /// one before transcription and then deleted (`MeetingMerge`).
     var continues: UUID? = nil

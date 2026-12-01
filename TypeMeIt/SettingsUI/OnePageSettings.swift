@@ -163,7 +163,7 @@ struct OnePageSettings: View {
             } below: {
                 if settings.mcpEnabled, !MCPSetup.translocated {
                     VStack(alignment: .leading, spacing: 10) {
-                        if ClaudeRun.isAvailable { MCPAddToClaudeCode() }
+                        if !Sandbox.isActive { MCPAddToClaudeCode() }
                         MCPToolList()
                     }
                 }
@@ -201,13 +201,7 @@ struct OnePageSettings: View {
     private var claudeCheckRow: some View {
         SquareSettingsRow(label: "claude code", help: "checks claude code runs the way ask and hooks need · runs when you turn either on, change these settings or claude code updates · if it fails, what you turned on goes back off · use installs the last version that worked, and claude code updates itself again unless DISABLE_AUTOUPDATER is 1 under env in ~/.claude/settings.json",
                           caption: ClaudeCheck.caption(claudeCheck.status, lastPassed: claudeCheck.lastPassed)) {
-            if let rollback = claudeCheck.rollback {
-                Button("use \(rollback)") { claudeCheck.rollBack(to: rollback) }.buttonStyle(SquareButtonStyle(kind: .primary))
-            } else {
-                Button("check") { claudeCheck.run() }
-                    .buttonStyle(SquareButtonStyle())
-                    .disabled(checkBusy)
-            }
+            ClaudeFixButton()
         } below: {
             if case .failed = claudeCheck.status, !claudeCheck.runs.isEmpty { checkDetails }
         }
@@ -216,31 +210,24 @@ struct OnePageSettings: View {
         }
     }
 
-    private var checkBusy: Bool {
-        switch claudeCheck.status {
-        case .checking, .installing: true
-        default: false
-        }
-    }
-
-    /// Where a failed check's runs went other than asked, and the runs themselves, folded.
+    /// Where a failed check's runs went other than asked, then the runs themselves, folded.
     private var checkDetails: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if case .failed(_, let problems, _, _) = claudeCheck.status {
+                ForEach(problems, id: \.self) { problem in
+                    Text(problem).font(Square.mono(12)).foregroundStyle(DesignTokens.Colors.ink2)
+                }
+            }
             Button { checkDetailsOpen.toggle() } label: {
                 HStack(spacing: 6) {
                     SquareIcon("akar-chevron-down", size: 9).rotationEffect(.degrees(checkDetailsOpen ? 0 : -90))
-                    Text("details").font(Square.mono(12))
+                    Text("output").font(Square.mono(12))
                 }
                 .foregroundStyle(DesignTokens.Colors.ink3)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             if checkDetailsOpen {
-                if case .failed(_, let problems, _) = claudeCheck.status {
-                    ForEach(problems, id: \.self) { problem in
-                        Text(problem).font(Square.mono(12)).foregroundStyle(DesignTokens.Colors.ink2)
-                    }
-                }
                 ForEach(claudeCheck.runs, id: \.id) { run in
                     ClaudeRunOutput(id: run.id, kept: run.answer.map { .init(prompt: run.prompt, answer: $0.text, failed: $0.failed, sessionID: $0.sessionID) })
                 }
@@ -292,7 +279,7 @@ struct OnePageSettings: View {
                 }
             }
             SquareSettingsRow(label: "check audio", help: "tests your mic and speakers · writes the results to the debug log and your clipboard · plays a short tone · includes device and app names") {
-                Button(checkingAudio ? "running" : "run") {
+                Button(checkingAudio ? "running…" : "run") {
                     checkingAudio = true
                     Task {
                         await AudioCheck.run()

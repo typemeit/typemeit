@@ -2072,6 +2072,3969 @@
       "date": "2026-11-21",
       "role": "speech recognition",
       "why": "ONNX port of Omi Med STT v1, a medical model behind Parakeet on Voice Arena (3.09% vs 3.01%)"
+    },
+    {
+      "id": "ishiki-labs/ishiki-asr-1.0",
+      "date": "2026-11-22",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "transformers checkpoint with trust_remote_code, run on an H100; no Core ML, MLX, GGUF or ONNX build"
+        },
+        "english": {
+          "pass": true,
+          "why": "English only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "13.31B parameters, one 24.79 GiB bf16 safetensors file; over the 1.5 GB file budget and 24 GB of memory"
+        },
+        "number": {
+          "pass": true,
+          "why": "card: Open ASR Leaderboard 8 short-form sets 4.39% average WER; not a leaderboard row"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "new weight-space-programmed multi-stream architecture, not a rejected one"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "card lists hf-audio/esb-datasets-test-only-sorted and hf-audio/open-asr-leaderboard among its datasets"
+        }
+      },
+      "verdict": "near miss: fits (13.31B, 24.79 GiB); its numbers use the leaderboard test sets"
+    },
+    {
+      "id": "Olicorne/parakeet-tdt-0.6b-v3-ultra-UltiMed-v2-onnx",
+      "date": "2026-11-22",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": false,
+          "why": "French only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "Parakeet 0.6B"
+        },
+        "number": {
+          "pass": null,
+          "why": "release in progress; numbers are French medical only"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Parakeet TDT v3 architecture, Parakeet Ultra ships it"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no English benchmark"
+        }
+      },
+      "verdict": "near miss: english (French medical fine-tune of Parakeet Ultra)"
+    },
+    {
+      "id": "Maximilian228/Geode-STT packs",
+      "date": "2026-11-22",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "sherpa-onnx int8 ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "the parakeet-v3 pack includes English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0 for the Parakeet pack"
+        },
+        "fits": {
+          "pass": true,
+          "why": "Parakeet 0.6B int8"
+        },
+        "number": {
+          "pass": false,
+          "why": "only 30-utterance FLEURS WER per language (en 5.4%), no comparison against Parakeet TDT v2 or Ultra"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Parakeet TDT v3 architecture, Parakeet Ultra ships it"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "FLEURS, 30 utterances"
+        }
+      },
+      "verdict": "near miss: number (int8 repacks of Parakeet v3, Whisper and others for an Android app)"
+    },
+    {
+      "id": "nik12114d/remark-parakeet-tdt-0.6b-v3-mlx",
+      "date": "2026-11-22",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English among 25 languages"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "755 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "no numbers; 8-bit encoder export of mlx-community Parakeet TDT v3"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Parakeet TDT v3 architecture, Parakeet Ultra ships it"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: number (an unmodified MLX export of Parakeet TDT v3)"
+    },
+    {
+      "id": "Scrya/parakeet-tdt-0.6b-v3-nsc5 nemo-speech-cpp ports",
+      "date": "2026-11-22",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF q8_0 and f16"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0, as the source"
+        },
+        "fits": {
+          "pass": true,
+          "why": "Parakeet 0.6B"
+        },
+        "number": {
+          "pass": false,
+          "why": "no numbers beyond the source model (seen 2026-11-21)"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Parakeet TDT v3 architecture, Parakeet Ultra ships it"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: number (ports of Scrya/parakeet-tdt-0.6b-v3-nsc5, seen 2026-11-21)"
+    },
+    {
+      "id": "nicolamanzini/Rumble-2-Flash-transcribe-cpp-GGUF",
+      "date": "2026-11-22",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF for transcribe.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0, as the source"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.51B"
+        },
+        "number": {
+          "pass": false,
+          "why": "no numbers beyond the source model"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Rumble-2-Flash is a Qwen3-ASR architecture (seen 2026-11-19); Qwen3-ASR rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: notRejected (GGUF port of Rumble-2-Flash, Qwen3-ASR architecture)"
+    },
+    {
+      "id": "PraxySante/Nemo-EN-delib-T5Gemma2",
+      "date": "2026-11-22",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "card is gated or private"
+        },
+        "english": {
+          "pass": true,
+          "why": "English per its id"
+        },
+        "licence": {
+          "pass": null,
+          "why": "card not readable"
+        },
+        "fits": {
+          "pass": null,
+          "why": "card not readable"
+        },
+        "number": {
+          "pass": false,
+          "why": "no published number readable"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "architecture unknown"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: number (card not readable)"
+    },
+    {
+      "id": "China Telecom AI Xing-Audio4.0-ASR-Preview (eval reference)",
+      "date": "2026-11-23",
+      "role": "eval reference",
+      "checks": {
+        "api": {
+          "pass": null,
+          "why": "no public API documentation found; Artificial Analysis lists it at $1.51 per 1,000 minutes, speed factor 17.3, with no model id, speaker labels or word timestamps stated"
+        },
+        "number": {
+          "pass": null,
+          "why": "Artificial Analysis AA-WER 2.0% vs Universal-3.5 Pro 3.0% and AssemblyAI-STT-3.7 2.5%, level with MAI-Transcribe-2 (2.0%); no AMI or conversational number, and not on Voice Arena or the Open ASR Leaderboard"
+        }
+      },
+      "verdict": "near miss: api (no public API documentation; a preview)"
+    },
+    {
+      "id": "babybirdprd/Underdog-Bark-3.0 copies",
+      "date": "2026-11-23",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML and MLX builds"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B, 1.25 GB bf16 for Pro"
+        },
+        "number": {
+          "pass": false,
+          "why": "the same card and numbers as conwayresearch/Underdog-Bark-3.0 (7-set mean 4.29% for Pro)"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "copies of Underdog Bark 3.0, 3.0 Clean, Plus and Pro; Pro and Plus rejected 2026-10-22"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no new benchmark"
+        }
+      },
+      "verdict": "near miss: notRejected (copies of Underdog Bark 3.0, rejected 2026-10-22)"
+    },
+    {
+      "id": "Straylight-dev/fluid-speech-pro-gguf",
+      "date": "2026-11-23",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF for transcribe.cpp, Q8_0"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B"
+        },
+        "number": {
+          "pass": false,
+          "why": "no numbers beyond the source model"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "GGUF port of Fluid Speech Pro, rejected 2026-11-14"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: notRejected (GGUF port of Fluid Speech Pro)"
+    },
+    {
+      "id": "onlyTheOnionNews/phonon-2-onnx",
+      "date": "2026-11-23",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX, built for ONNX Runtime Web; encoder about 610 MB"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B"
+        },
+        "number": {
+          "pass": false,
+          "why": "no numbers beyond the source model"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "ONNX port of Phonon-2, rejected 2026-10-11"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: notRejected (ONNX port of Phonon-2)"
+    },
+    {
+      "id": "otter-app GGUF mirrors",
+      "date": "2026-11-23",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF"
+        },
+        "english": {
+          "pass": true,
+          "why": "English among others; two repos are Hebrew and one Slovak"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0 for Parakeet, OpenMDW-1.1 for Nemotron"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B and under"
+        },
+        "number": {
+          "pass": false,
+          "why": "unchanged copies of other GGUF conversions (Parakeet TDT v3, Nemotron 3.5 ASR streaming, Nemotron 3 Diarization, Breeze ASR 25, Zipformer2) for the Otter app"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Nemotron 3 Diarization is the shipped diarizer; Nemotron streaming ASR rejected 2026-09-30"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: number (app mirrors of models already shipped, seen or tried)"
+    },
+    {
+      "id": "nyamkhuu/Nemotron-Labs-Unified-ASR-0.6B-hf",
+      "date": "2026-11-23",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "Transformers format; no Apple Silicon build in this repo"
+        },
+        "english": {
+          "pass": true,
+          "why": "English among 25 European languages"
+        },
+        "licence": {
+          "pass": true,
+          "why": "OpenMDW-1.1"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B"
+        },
+        "number": {
+          "pass": false,
+          "why": "tensor values unchanged from nvidia/nemotron-labs-unified-asr-0.6b; no new numbers"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Parakeet Unified rejected 2026-09-26 and 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: notRejected (format conversion of Nemotron Labs Unified ASR)"
+    },
+    {
+      "id": "bingokingooo/shruti-coreml",
+      "date": "2026-11-23",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML, 49.5-54.1 MB per language pack"
+        },
+        "english": {
+          "pass": null,
+          "why": "22 Indian languages; each pack also accepts English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "about 50 MB a pack"
+        },
+        "number": {
+          "pass": false,
+          "why": "LibriSpeech test-clean 7.48% from the Hindi pack; Parakeet TDT v3 is 1.52% on that set per the Underdog Bark card"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Udgam Labs Shruti, not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "training data not read"
+        }
+      },
+      "verdict": "near miss: number (LibriSpeech test-clean 7.48%, far behind Parakeet)"
+    },
+    {
+      "id": "labhamlet/speech-jepa-base-asr-960h",
+      "date": "2026-11-23",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "Transformers CTC checkpoint; no Apple Silicon build"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "BSD-3-Clause"
+        },
+        "fits": {
+          "pass": true,
+          "why": "base-size encoder"
+        },
+        "number": {
+          "pass": false,
+          "why": "LibriSpeech-only, character-level CTC with no punctuation; no comparison against Parakeet"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "new self-supervised encoder"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "trained and tested on LibriSpeech"
+        }
+      },
+      "verdict": "near miss: number (LibriSpeech-only research checkpoint)"
+    },
+    {
+      "id": "fihriaLab/fihrIA-ASR (0.6B and 1.7B)",
+      "date": "2026-11-23",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF Q4_K_M builds"
+        },
+        "english": {
+          "pass": false,
+          "why": "Moroccan Darija with French and English code-switching, Arabic script output"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B and 1.7B"
+        },
+        "number": {
+          "pass": false,
+          "why": "no English number"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR fine-tune; Qwen3-ASR 0.6B rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not read"
+        }
+      },
+      "verdict": "near miss: english (Moroccan Darija)"
+    },
+    {
+      "id": "espnet/frontia_vad_v2_3",
+      "date": "2026-11-23",
+      "role": "voice activity detection",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "ESPnet checkpoint; no Core ML or ONNX build"
+        },
+        "english": {
+          "pass": true,
+          "why": "language-independent"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "small TCN: 5 blocks x 2 repeats, hidden 128"
+        },
+        "number": {
+          "pass": false,
+          "why": "card says it is not yet scored on the v1 evaluation sets; no comparison against Silero VAD"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "decision rule tuned on an AMI dev set; no test number"
+        }
+      },
+      "verdict": "near miss: number (not yet scored)"
+    },
+    {
+      "id": "matthiastl/sava-telephony",
+      "date": "2026-11-23",
+      "role": "turn-taking / VAD",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "small streaming model"
+        },
+        "number": {
+          "pass": false,
+          "why": "end-of-turn accuracy on simulated phone lines (93.0% landline, 92.4% GSM); the app has no end-of-turn role and no phone audio"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "fine-tune of inworld/sava, not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "tested on simulated lines"
+        }
+      },
+      "verdict": "near miss: number (end-of-turn model for phone audio; no role in the app)"
+    },
+    {
+      "id": "arXiv 2611.26796 (multi-talker ASR on two speaker-agnostic activity streams)",
+      "date": "2026-11-23",
+      "role": "meetings speech and diarization",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "paper only; the abstract names no released weights"
+        },
+        "english": {
+          "pass": true,
+          "why": "conversational English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "no release"
+        },
+        "fits": {
+          "pass": null,
+          "why": "no release"
+        },
+        "number": {
+          "pass": null,
+          "why": "abstract gives no number against Nemotron or pyannote"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "new method"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not read"
+        }
+      },
+      "verdict": "near miss: onDevice (no released weights)"
+    },
+    {
+      "id": "clouddevaakash/murmur-cleanup-2b",
+      "date": "2026-11-24",
+      "role": "clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX 4-bit"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "1.18 GB file, inside the size budget; p95 1.42 s on an M3 is over the 500 ms clean-up budget"
+        },
+        "number": {
+          "pass": null,
+          "why": "card: 3.8% hard failures on its own 290-row test set, p50/p95 0.53/1.42 s; no comparison with Apple's model or another clean-up model"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "fine-tune of Qwen3.5 2B, rejected 2026-09-05"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "card says the 290 rows are held out"
+        }
+      },
+      "verdict": "near miss: notRejected (Qwen3.5 2B fine-tune; p95 1.42 s is also over the 500 ms budget)"
+    },
+    {
+      "id": "herald-dictation/herald-cleanup-1.7B-GGUF",
+      "date": "2026-11-24",
+      "role": "clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, llama.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "English only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "1.83 GB Q8_0 file, over the 1.5 GB budget"
+        },
+        "number": {
+          "pass": false,
+          "why": "card gives no score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "Qwen3 1.7B fine-tune; that size is untried, Qwen3-4B-Instruct-2507 was rejected 2026-09-25"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark; trained on AMI, VoxPopuli and LibriSpeech transcripts"
+        }
+      },
+      "verdict": "near miss: number (no clean-up score)"
+    },
+    {
+      "id": "0xemanuelel/rambleflow-cleanup-1.7b-gguf",
+      "date": "2026-11-24",
+      "role": "clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, llama.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "English only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0; training data includes CC BY 4.0 material"
+        },
+        "fits": {
+          "pass": true,
+          "why": "1.05 GB Q4 file; median 308 ms on an Apple silicon Mac, p95 not given"
+        },
+        "number": {
+          "pass": false,
+          "why": "card: 37 of 40 transcripts match the unquantized model and a similar error count to an unnamed reference on 648 development cases; no score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "Qwen3 1.7B fine-tune; that size is untried, Qwen3-4B-Instruct-2507 was rejected 2026-09-25"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "card says it was measured during development, not on a held-out set"
+        }
+      },
+      "verdict": "near miss: number (no clean-up score)"
+    },
+    {
+      "id": "satoshiNakomoroReal/murmur-cleanup",
+      "date": "2026-11-24",
+      "role": "clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "card says no weights are published"
+        },
+        "english": {
+          "pass": true,
+          "why": "English and Russian planned"
+        },
+        "licence": {
+          "pass": null,
+          "why": "licence of each base model, once published"
+        },
+        "fits": {
+          "pass": null,
+          "why": "0.87B to 2.27B planned"
+        },
+        "number": {
+          "pass": false,
+          "why": "no numbers"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "planned on Qwen3.5 0.8B, Qwen3.5 2B and LFM3 1.7B; Qwen3.5 2B was rejected 2026-09-05"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: onDevice (no weights published yet)"
+    },
+    {
+      "id": "Lucasgitguy-co/Turbo-Kev-Dictate-1.4B",
+      "date": "2026-11-24",
+      "role": "speech recognition and clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, llama.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "1.33 GB GGUF bundle, inside the size budget; memory and latency not given"
+        },
+        "number": {
+          "pass": false,
+          "why": "card: FLEURS 8.81% vs Whisper-turbo 5.74%, 75 to 81 s recordings 30.85% vs 11.64%, 64.95% of dictated questions transcribed rather than answered"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Whisper-turbo encoder with Kev-0.8B; not tried"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "card says the tests are held out; FLEURS is named in its training datasets"
+        }
+      },
+      "verdict": "near miss: number (fails its own release gate: FLEURS 8.81% against Whisper-turbo 5.74%)"
+    },
+    {
+      "id": "Hansda/tiny-dictation-en",
+      "date": "2026-11-24",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "17.9 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "FLEURS en 9.97%, LibriSpeech test-clean 3.41%; no Open ASR row; Parakeet Ultra is 4.70% on an English and French FLEURS subset (aufklarer card)"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Citrinet and Conformer CTC small; not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "FLEURS and LibriSpeech are in its training datasets; card says the full test splits were not used"
+        }
+      },
+      "verdict": "near miss: number (FLEURS 9.97%, LibriSpeech test-clean 3.41%; far behind Parakeet)"
+    },
+    {
+      "id": "aufklarer/Parakeet-Ultra-CoreML-INT8-30s",
+      "date": "2026-11-24",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML, 30 s encoder window"
+        },
+        "english": {
+          "pass": true,
+          "why": "25 European languages"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "640 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "80 English and 80 French FLEURS clips: 4.70% vs 5.22% for v3; no number against the Ultra build the app ships"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "the shipped model's weights, for the speech-swift runtime"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "FLEURS subset"
+        }
+      },
+      "verdict": "near miss: notRejected (Core ML export of Parakeet Ultra, the shipped model)"
+    },
+    {
+      "id": "doanhlt/cabin-asr-en-parakeet-tdt-offline-p3",
+      "date": "2026-11-24",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX int8, sherpa-onnx"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "licence \"other\"; base Parakeet TDT v2 is CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "661 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "card gives only pass or fail against its int8 Parakeet TDT v2 baseline, no WER"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "fine-tune of Parakeet TDT v2; that fine-tune is untried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "Common Voice, VoxPopuli and FLEURS train splits are in training"
+        }
+      },
+      "verdict": "near miss: number (gate results are pass/fail only)"
+    },
+    {
+      "id": "doanhlt/cabin-asr-eu and -ja Parakeet packages",
+      "date": "2026-11-24",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX int8, sherpa-onnx"
+        },
+        "english": {
+          "pass": null,
+          "why": "the eu package trains on French, German, Spanish and Italian, the ja package is Japanese"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not read"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not read"
+        },
+        "number": {
+          "pass": false,
+          "why": "siblings of cabin-asr-en, whose card gives only pass or fail"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "Parakeet TDT fine-tunes"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not read"
+        }
+      },
+      "verdict": "near miss: number (no WER published)"
+    },
+    {
+      "id": "lionellee/Qwen3-ASR-CoreML",
+      "date": "2026-11-24",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML"
+        },
+        "english": {
+          "pass": true,
+          "why": "multilingual, includes English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "repo holds 1.6 GB of weights, over the 1.5 GB budget as published"
+        },
+        "number": {
+          "pass": null,
+          "why": "port of Qwen3-ASR-0.6B: Open ASR average 7.07% vs Parakeet TDT v2 6.93%"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR 0.6B was tried 2026-10-12 and rejected"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: notRejected (Core ML port of Qwen3-ASR 0.6B, rejected)"
+    },
+    {
+      "id": "goodpixelltd/qwen3-asr-1.7b-coreml",
+      "date": "2026-11-24",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML, Neural Engine, 8 s windows"
+        },
+        "english": {
+          "pass": true,
+          "why": "multilingual, includes English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "4-bit decoder; total size not checked"
+        },
+        "number": {
+          "pass": null,
+          "why": "port of Qwen3-ASR-1.7B: Open ASR average 6.15% vs Parakeet TDT v2 6.93%; no number for the port"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR architecture, rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: notRejected (Core ML port of Qwen3-ASR 1.7B, same architecture as the rejected 0.6B)"
+    },
+    {
+      "id": "phathat/parakeet-tdt-0.6b-v3-fp16-coreml",
+      "date": "2026-11-24",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML, Neural Engine"
+        },
+        "english": {
+          "pass": true,
+          "why": "25 European languages"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "1.23 GB encoder, plus the original decoder and joint"
+        },
+        "number": {
+          "pass": false,
+          "why": "no WER; same weights as Parakeet TDT v3 (Open ASR 7.04%)"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Parakeet TDT v3 weights, not rejected in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: number (fp16 encoder export of Parakeet TDT v3, no score)"
+    },
+    {
+      "id": "CrazyDipole/parakeet-tdt-0.6b-v3-coreai",
+      "date": "2026-11-24",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core AI on macOS 27 and iOS 27"
+        },
+        "english": {
+          "pass": true,
+          "why": "25 European languages"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "484 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "speed only in the part of the card read: 123 times realtime on an A16 iPad"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Parakeet TDT v3 weights, not rejected in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark read"
+        }
+      },
+      "verdict": "near miss: number (6-bit Core AI build of Parakeet TDT v3, no WER checked)"
+    },
+    {
+      "id": "GiovanniManzoni/nemotron-unified-asr-0.6b-sherpa-onnx",
+      "date": "2026-11-24",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX int8, sherpa-onnx"
+        },
+        "english": {
+          "pass": true,
+          "why": "multilingual, includes English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "OpenMDW-1.1"
+        },
+        "fits": {
+          "pass": true,
+          "why": "672 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "no numbers"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "port of nvidia/nemotron-labs-unified-asr-0.6b, seen 2026-11-03"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: number (byte-for-byte copy of an ONNX port of Nemotron Labs Unified ASR, seen 2026-11-03)"
+    },
+    {
+      "id": "cstr/musci-asr-qwen-1019-GGUF",
+      "date": "2026-11-24",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF"
+        },
+        "english": {
+          "pass": true,
+          "why": "52 languages, includes English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "2.04B parameters; file sizes not checked"
+        },
+        "number": {
+          "pass": null,
+          "why": "the original has an Open ASR average of 5.70% vs Parakeet TDT v2 6.93%; no number for the port"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR architecture, rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "leaderboard lists its training data; not checked"
+        }
+      },
+      "verdict": "near miss: notRejected (GGUF port of Musci-ASR-qwen-1019, Qwen3-ASR architecture)"
+    },
+    {
+      "id": "Parakeet and Whisper mirrors, 2026-11-17 to 2026-11-24",
+      "date": "2026-11-24",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX, GGUF or GGML"
+        },
+        "english": {
+          "pass": true,
+          "why": "includes English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked one by one"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked one by one"
+        },
+        "number": {
+          "pass": false,
+          "why": "names only: mrsoundmind, warlockzero, moonbox-dev, kaptionai, Koptev, JoaoZaokk, onemira, fyychs and similar repos; no numbers seen in the listing"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "conversions of Parakeet v2, v3, Ultra and Unified, Whisper and Qwen3-ASR"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: number (copies and format conversions of seen models)"
+    },
+    {
+      "id": "MUC-HeTong/HeTong-Omni-ASR-300M",
+      "date": "2026-11-24",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "PyTorch checkpoint only"
+        },
+        "english": {
+          "pass": null,
+          "why": "multilingual; the card example is Tibetan"
+        },
+        "licence": {
+          "pass": null,
+          "why": "no licence on the card"
+        },
+        "fits": {
+          "pass": true,
+          "why": "300M class model, 6.5 GB of checkpoints as published"
+        },
+        "number": {
+          "pass": false,
+          "why": "no WER on the card"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "omniASR LLM architecture, not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: number (no score)"
+    },
+    {
+      "id": "SpeechTek/speechllm_fama_meusli_villanova_asr_en_v1",
+      "date": "2026-11-24",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "PyTorch and SLAM-LLM only"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "FAMA medium encoder with a 2B LLM"
+        },
+        "number": {
+          "pass": false,
+          "why": "no Open ASR row; trained on VoxPopuli"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "FAMA encoder with Villanova-2B, not tried"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "VoxPopuli, an Open ASR set, is its training dataset"
+        }
+      },
+      "verdict": "near miss: number (no Open ASR row)"
+    },
+    {
+      "id": "mshwiesner/longform-multitalker-alignment",
+      "date": "2026-11-24",
+      "role": "meetings speech and diarization",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "needs a custom CUDA loss extension and an icefall recipe"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": false,
+          "why": "CC-BY-SA-3.0: share-alike would carry to a Core ML build"
+        },
+        "fits": {
+          "pass": true,
+          "why": "1.28 GB"
+        },
+        "number": {
+          "pass": null,
+          "why": "the part of the card read has no DER or wrong-speaker rate"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "WavLM Large with eight speaker slots, not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "trained on LibriSpeech mixtures and YODAS"
+        }
+      },
+      "verdict": "near miss: onDevice (icefall research checkpoint)"
+    },
+    {
+      "id": "diarizers-community/DiarizationLM-Gemma-4-E4B-v2",
+      "date": "2026-11-24",
+      "role": "diarization correction",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, llama.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "multilingual, includes English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "5.30 GB Q4_K_M file and about 7.6 GiB of memory on the card, over the 1.5 GB and 6 GB meeting budgets"
+        },
+        "number": {
+          "pass": null,
+          "why": "AMI word error attributed to the wrong speaker 9.48% to 8.45% over an ECAPA baseline; no number on top of Nemotron or pyannote turns"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Gemma 4 E4B was rejected for clean-up; this is a different role"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "card says the 211 recordings are held out"
+        }
+      },
+      "verdict": "near miss: fits (5.3 GB Q4 file, over the 1.5 GB size budget; about 7.6 GiB of memory)"
+    },
+    {
+      "id": "diarizers-community/DiarizationLM-Gemma-4-12B-v1",
+      "date": "2026-11-24",
+      "role": "diarization correction",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, llama.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "multilingual, includes English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "7.38 GB Q4_K_M file, over the 1.5 GB size and 6 GB memory budgets"
+        },
+        "number": {
+          "pass": null,
+          "why": "AMI word error attributed to the wrong speaker 9.48% to 8.11% over an ECAPA baseline; no number on top of Nemotron or pyannote turns"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Gemma 4 12B, not tried"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "card says the 211 recordings are held out"
+        }
+      },
+      "verdict": "near miss: fits (7.38 GB Q4 file, over the 1.5 GB size budget)"
+    },
+    {
+      "id": "lionellee/Nemotron-3-Diarization-100M-CoreML-INT8",
+      "date": "2026-11-24",
+      "role": "diarization",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML INT8, 30.4 s chunks"
+        },
+        "english": {
+          "pass": true,
+          "why": "language independent"
+        },
+        "licence": {
+          "pass": true,
+          "why": "OpenMDW-1.1"
+        },
+        "fits": {
+          "pass": true,
+          "why": "107 MB"
+        },
+        "number": {
+          "pass": null,
+          "why": "11.20% pooled DER on 132 internal recordings; 0.03 to 0.06% of speaker decisions differ from the source checkpoint; no number against the Core ML build the app ships"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "the shipped model's weights"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "internal recordings"
+        }
+      },
+      "verdict": "near miss: notRejected (INT8 Core ML export of the shipped Nemotron 3 Diarization)"
+    },
+    {
+      "id": "canersamut/nemotron-3-diarization-coreml-low-w8",
+      "date": "2026-11-24",
+      "role": "diarization",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML, loads in FluidAudio as Nemotron3Config.low"
+        },
+        "english": {
+          "pass": true,
+          "why": "language independent"
+        },
+        "licence": {
+          "pass": true,
+          "why": "OpenMDW-1.1"
+        },
+        "fits": {
+          "pass": true,
+          "why": "99.9 MB against 198.6 MB at 16 bits"
+        },
+        "number": {
+          "pass": null,
+          "why": "card: 44.03% DER vs 43.84% for the 16-bit low preset; not compared with the offline preset the app ships"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "the shipped model's weights in the streaming preset; the app uses the offline one"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark read"
+        }
+      },
+      "verdict": "near miss: notRejected (8-bit weights of the shipped Nemotron 3 Diarization, streaming low preset)"
+    },
+    {
+      "id": "Nemotron 3 Diarization ONNX copies (Dazarang, ooobo, jparedesDS)",
+      "date": "2026-11-24",
+      "role": "diarization",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "language independent"
+        },
+        "licence": {
+          "pass": true,
+          "why": "OpenMDW-1.1 on the Dazarang copy"
+        },
+        "fits": {
+          "pass": true,
+          "why": "400 MB on the Dazarang copy"
+        },
+        "number": {
+          "pass": false,
+          "why": "no numbers on the Dazarang card; the other two were not read"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "the shipped model's weights"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: notRejected (ONNX exports of the shipped model)"
+    },
+    {
+      "id": "kayal75/eres2net-sv-voxceleb-16k",
+      "date": "2026-11-24",
+      "role": "speaker embeddings",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "VoxCeleb, mostly English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "26 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "no EER on the card"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "ERes2Net, not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "VoxCeleb trained; no benchmark"
+        }
+      },
+      "verdict": "near miss: number (unmodified copy of 3D-Speaker ERes2Net, no EER on the card)"
+    },
+    {
+      "id": "nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B on DeepInfra (eval reference)",
+      "date": "2026-11-25",
+      "role": "eval reference",
+      "pick": true,
+      "checks": {
+        "api": {
+          "pass": true,
+          "why": "DeepInfra, $0.12 per hour; diarize=true and chunk_level=word return speaker and word times; recordings up to 1 hour; no file size limit published"
+        },
+        "number": {
+          "pass": true,
+          "why": "Artificial Analysis Diarization Index 3.3% vs STT-3.7 8.0% and Universal-3.5 Pro 8.9%; Voice Arena cpWER 32.43% vs Universal-3.6 Pro 47.81%. Words: AA-WER 3.42% vs 2.99%, private conversational 13.01 vs 12.62, behind"
+        }
+      },
+      "verdict": "pick: number (speaker labels); its speaker encoder is the shipped Nemotron 3 Diarization, so its errors are not independent of ours"
+    },
+    {
+      "id": "wq2012/univ_full_eres2conformer_xl (FlaxSpeaker family, 2026-11-20 to 2026-11-24)",
+      "date": "2026-11-25",
+      "role": "speaker embeddings",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "JAX weights; TFLite with a fixed 1.8 s window only; no Core ML, MLX, GGUF or ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "VoxCeleb and LibriSpeech, with CN-Celeb"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "64.4M parameters, 258 MB fp32"
+        },
+        "number": {
+          "pass": true,
+          "why": "VoxCeleb1-O EER 0.44% on whole clips vs WeSpeaker ResNet34 about 0.72%; 1.67% in the TFLite build"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "ERes2Net-Conformer, not tried"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "VoxCeleb1-O speakers held out of VoxCeleb1-dev and VoxCeleb2"
+        }
+      },
+      "verdict": "near miss: onDevice (JAX and 1.8 s TFLite only; EER 0.44% vs about 0.72% shipped)"
+    },
+    {
+      "id": "wq2012/univ_full_eres2conformer_xl_diar (and v2_diar, xl_diar_pfas, xl_diar_adapt)",
+      "date": "2026-11-25",
+      "role": "speaker embeddings",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "JAX and 1.8 s TFLite only"
+        },
+        "english": {
+          "pass": true,
+          "why": "VoxCeleb, LibriSpeech, Fisher, AMI, ICSI and CALLHOME, with CN-Celeb"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "64.4M parameters"
+        },
+        "number": {
+          "pass": true,
+          "why": "VoxCeleb1-O EER 0.57% vs about 0.72%; AMI test within-session 8.69%, no WeSpeaker number beside it"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "VoxCeleb1-O held out; AMI test is speaker-disjoint but AMI is in training"
+        }
+      },
+      "verdict": "near miss: onDevice (JAX and 1.8 s TFLite only)"
+    },
+    {
+      "id": "alkove-ai/alkove-timbre-1",
+      "date": "2026-11-25",
+      "role": "speaker embeddings",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "runs on Apple Silicon only through the Alkove engine; no Core ML, MLX, GGUF or ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "11 languages"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.97 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "Common Voice EER 2.07% vs CAM++ 1.54% on the same test; no VoxCeleb1-O"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not tried"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "2,325 speakers not in training"
+        }
+      },
+      "verdict": "near miss: number (behind CAM++ on its own test)"
+    },
+    {
+      "id": "SOTAagi2030/quillmere-spk-embed-xb9cc7",
+      "date": "2026-11-25",
+      "role": "speaker embeddings",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": null,
+          "why": "not stated"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "size not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "mean EER 2.44% on unnamed trial lists"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "ResNet, not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "trial lists unnamed"
+        }
+      },
+      "verdict": "near miss: number (unnamed trial lists)"
+    },
+    {
+      "id": "ECAPA and CAM++ copies (Ransom070/cheta-ecapa-onnx, SixStones233 CAM++ zh, ivrit-ai ECAPA ggml)",
+      "date": "2026-11-25",
+      "role": "speaker embeddings",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX and ggml"
+        },
+        "english": {
+          "pass": null,
+          "why": "ECAPA yes; the CAM++ copy is Chinese"
+        },
+        "licence": {
+          "pass": null,
+          "why": "Apache-2.0 on cheta-ecapa; the others not checked"
+        },
+        "fits": {
+          "pass": true,
+          "why": "under 100 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "no scores"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: number (unmodified exports)"
+    },
+    {
+      "id": "Streaming Sortformer v2 copies (Bragi-GmbH ONNX, Mappyzza GGUF, altalt-org Core ML)",
+      "date": "2026-11-25",
+      "role": "diarization",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX, GGUF and Core ML"
+        },
+        "english": {
+          "pass": true,
+          "why": "English upstream"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0 on Bragi and Mappyzza; altalt-org has no card"
+        },
+        "fits": {
+          "pass": true,
+          "why": "182 to 492 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "Mappyzza DER 6.2% on two French meetings; no English number against Nemotron 3 Diarization"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "Sortformer streaming, seen 2026-10-14"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not stated"
+        }
+      },
+      "verdict": "near miss: number (format conversions)"
+    },
+    {
+      "id": "Nemotron 3 Diarization ports, 2026-11-23 to 2026-11-25 (otter-app, Dazarang, investguy, WillisBack, Infinix-io, dcharlot65-openie)",
+      "date": "2026-11-25",
+      "role": "diarization",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF and ONNX; LittleBit needs JouleDB"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "OpenMDW-1.1 upstream"
+        },
+        "fits": {
+          "pass": true,
+          "why": "about 100M parameters"
+        },
+        "number": {
+          "pass": false,
+          "why": "no new scores"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "the shipped model"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: notRejected (ports of the shipped model)"
+    },
+    {
+      "id": "Thuul/swiss-parakeet-ultra",
+      "date": "2026-11-25",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML and ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English among five languages"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B"
+        },
+        "number": {
+          "pass": false,
+          "why": "English VoxPopuli 5.5 vs Ultra 5.4, FLEURS 3.8 vs Ultra 3.5, its own test"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "fine-tune of the shipped Parakeet Ultra"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "test sets not in training, says the card"
+        }
+      },
+      "verdict": "near miss: number (behind Ultra on English)"
+    },
+    {
+      "id": "BuilderHelm/Cadence-Masubi-Multilingual (Core ML and GGUF)",
+      "date": "2026-11-25",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML and GGUF"
+        },
+        "english": {
+          "pass": true,
+          "why": "one of 25 languages"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "1.27 GB"
+        },
+        "number": {
+          "pass": false,
+          "why": "FLEURS mean 12.61% over 25 languages; no Open ASR row"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Parakeet TDT v3 fine-tune, as Orukeet"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (FLEURS only)"
+    },
+    {
+      "id": "turintech/Qwen3-ASR-1.7B-Artemis-GGUF",
+      "date": "2026-11-25",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, transcribe.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "1.51 GB Q5_K_M, at the 1.5 GB budget"
+        },
+        "number": {
+          "pass": false,
+          "why": "7.91% on its own 8-domain test; no Parakeet number"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR architecture, rejected"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "test splits held out, says the card"
+        }
+      },
+      "verdict": "near miss: notRejected (Qwen3-ASR architecture)"
+    },
+    {
+      "id": "investguy/oruk-fourier-2b ONNX int4",
+      "date": "2026-11-25",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": false,
+          "why": "CC-BY-NC-4.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "size not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "no scores of its own"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR architecture, rejected"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: licence (CC-BY-NC)"
+    },
+    {
+      "id": "TalkMate/rumble-2-flash-gguf",
+      "date": "2026-11-25",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, transcribe.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "size not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "no new scores"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR architecture, rejected"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: notRejected (port of Rumble-2-Flash)"
+    },
+    {
+      "id": "Moonshine, Granite and Parakeet v3 mirrors, 2026-11-23 to 2026-11-25 (milkrice, russotlaw, onemira, moonbox-dev, dcharlot65-openie)",
+      "date": "2026-11-25",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX for most; TensorRT and JouleDB for two"
+        },
+        "english": {
+          "pass": true,
+          "why": "English upstream"
+        },
+        "licence": {
+          "pass": null,
+          "why": "MIT on milkrice, CC-BY-4.0 on LittleBit; the others not checked"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B or smaller"
+        },
+        "number": {
+          "pass": false,
+          "why": "no scores"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "Parakeet v3, Moonshine and Granite TurboCTC, seen earlier"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: number (copies of seen models)"
+    },
+    {
+      "id": "isseninc/issen-vad",
+      "date": "2026-11-25",
+      "role": "voice activity detection",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English among others"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "18.6 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "VAD AUC only; no role in the app to compare against"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "SAVA-based, not tried"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "held-out benchmarks, says the card"
+        }
+      },
+      "verdict": "near miss: number (no VAD role in the app)"
+    },
+    {
+      "id": "aufklarer/Inworld-Voice-Isolator-v1-CoreML",
+      "date": "2026-11-25",
+      "role": "voice isolation",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML"
+        },
+        "english": {
+          "pass": true,
+          "why": "multilingual"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "258 MB, 1.24 GB peak"
+        },
+        "number": {
+          "pass": false,
+          "why": "waveform match only"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: number (no voice isolation role in the app)"
+    },
+    {
+      "id": "MimicScribe/action-item-detector-coreml",
+      "date": "2026-11-25",
+      "role": "meeting action items",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML"
+        },
+        "english": {
+          "pass": null,
+          "why": "not stated"
+        },
+        "licence": {
+          "pass": true,
+          "why": "MIT"
+        },
+        "fits": {
+          "pass": true,
+          "why": "125 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "no score"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "XLM-R classifier, not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: number (no score, and no such role)"
+    },
+    {
+      "id": "KRAFTON/Raon-1-mini",
+      "date": "2026-11-25",
+      "role": "clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "safetensors; a GGUF exists"
+        },
+        "english": {
+          "pass": true,
+          "why": "English and Korean"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "30B MoE, 32.7 GB"
+        },
+        "number": {
+          "pass": false,
+          "why": "no clean-up score"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: fits (32.7 GB)"
+    },
+    {
+      "id": "Aleph-Alpha/Kolibri-1.1",
+      "date": "2026-11-25",
+      "role": "clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF"
+        },
+        "english": {
+          "pass": true,
+          "why": "German and English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "75B parameters, 77.5 GB"
+        },
+        "number": {
+          "pass": false,
+          "why": "no clean-up score"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: fits (77.5 GB)"
+    },
+    {
+      "id": "baidu/ERNIE-5.5-Flash-Preview",
+      "date": "2026-11-25",
+      "role": "clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "no clean-up score found"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: number (no clean-up score)"
+    },
+    {
+      "id": "Deepgram Nova-3 English batch update 2026-11-24 (eval reference)",
+      "date": "2026-11-25",
+      "role": "eval reference",
+      "checks": {
+        "api": {
+          "pass": true,
+          "why": "self-serve API with diarization and word timestamps; not rechecked"
+        },
+        "number": {
+          "pass": false,
+          "why": "no numbers published; Nova-3 AA-WER 5.18%, Voice Arena cpWER 71.89%"
+        }
+      },
+      "verdict": "near miss: number (none published for the update)"
+    },
+    {
+      "id": "Azure LLM Speech 11-2026 (eval reference)",
+      "date": "2026-11-25",
+      "role": "eval reference",
+      "checks": {
+        "api": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "speed release, no accuracy numbers"
+        }
+      },
+      "verdict": "near miss: number (speed release only)"
+    },
+    {
+      "id": "p99lab/audrey-1 (eval reference)",
+      "date": "2026-11-26",
+      "role": "eval reference",
+      "checks": {
+        "api": {
+          "pass": false,
+          "why": "self-serve, files up to 2 h and 100 MB; diarize=true adds segments and speakers, but no word timestamps are documented (p99lab.com/docs/api/transcribe)"
+        },
+        "number": {
+          "pass": true,
+          "why": "Open ASR Leaderboard 25-11-2026: average 5.37, AMI-Cleaned 6.31, private conversational 12.01, against Universal-3.5 Pro 6.21, 10.63, 12.62; not on Artificial Analysis or Voice Arena; who ran it not checked"
+        }
+      },
+      "verdict": "near miss: api (no word timestamps)"
+    },
+    {
+      "id": "modulate/velma-2-stt-batch (eval reference)",
+      "date": "2026-11-26",
+      "role": "eval reference",
+      "checks": {
+        "api": {
+          "pass": true,
+          "why": "self-serve; the English VFast endpoint returns word times and speaker turns, with no length ceiling when diarization is on; 100 MB upload limit"
+        },
+        "number": {
+          "pass": false,
+          "why": "Artificial Analysis (independent) has Modulate STT Batch English VFast at 4.23% WER, behind Universal-3.5 Pro 2.99% and STT-3.7 2.51%; Open ASR Leaderboard 25-11-2026 row 5.57 average, AMI-Cleaned 6.58, private conversational 12.02"
+        }
+      },
+      "verdict": "near miss: number (behind the current reference on Artificial Analysis)"
+    },
+    {
+      "id": "efficient-speech/MOSS-Transcribe-Diarize-MLX-INT8",
+      "date": "2026-11-26",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX, ONNX or GGUF conversion"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "conversion of a seen model, no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversion of a seen or shipped model)"
+    },
+    {
+      "id": "efficient-speech/VibeVoice-ASR-MLX-INT8",
+      "date": "2026-11-26",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX, ONNX or GGUF conversion"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "conversion of a seen model, no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversion of a seen or shipped model)"
+    },
+    {
+      "id": "efficient-speech/Voxtral-Mini-3B-2507-MLX-INT8",
+      "date": "2026-11-26",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX, ONNX or GGUF conversion"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "conversion of a seen model, no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversion of a seen or shipped model)"
+    },
+    {
+      "id": "moonbox-dev/nemotron-3.5-asr-streaming-0.6b-ONNX",
+      "date": "2026-11-26",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX, ONNX or GGUF conversion"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "conversion of a seen model, no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversion of a seen or shipped model)"
+    },
+    {
+      "id": "moonbox-dev/MOSS-Transcribe-Diarize-ONNX",
+      "date": "2026-11-26",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX, ONNX or GGUF conversion"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "conversion of a seen model, no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversion of a seen or shipped model)"
+    },
+    {
+      "id": "GhaythMahadin/parakeet-tdt-1.1b-gguf",
+      "date": "2026-11-26",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX, ONNX or GGUF conversion"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "conversion of a seen model, no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversion of a seen or shipped model)"
+    },
+    {
+      "id": "Thuul/parakeet-ultra-onnx",
+      "date": "2026-11-26",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX, ONNX or GGUF conversion"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "conversion of a seen model, no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversion of a seen or shipped model)"
+    },
+    {
+      "id": "prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
+      "date": "2026-11-26",
+      "role": "clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "no dictation clean-up or text-normalisation score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (no clean-up score)"
+    },
+    {
+      "id": "inclusionAI/LingSante-3.1-flash",
+      "date": "2026-11-26",
+      "role": "clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "no dictation clean-up or text-normalisation score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (no clean-up score)"
+    },
+    {
+      "id": "MemTensor/MemT-1.0-Pro",
+      "date": "2026-11-26",
+      "role": "clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "no dictation clean-up or text-normalisation score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (no clean-up score)"
+    },
+    {
+      "id": "handy-computer/smart-turn-v3.2-gguf and sava-gguf",
+      "date": "2026-11-26",
+      "role": "turn detection",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, transcribe.cpp 0.5.0 TURN role"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "the app has no end-of-turn role"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: no role"
+    },
+    {
+      "id": "ai-sage/GigaAM-v4",
+      "date": "2026-11-27",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "238M RNN-T/CTC, the card documents an ONNX export (full-context and streaming)"
+        },
+        "english": {
+          "pass": true,
+          "why": "Russian and English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "MIT"
+        },
+        "fits": {
+          "pass": true,
+          "why": "238M params, one model.safetensors"
+        },
+        "number": {
+          "pass": false,
+          "why": "self-reported Open ASR public-subset average 7.28% (RNN-T) against 6.56% for moondream/parakeet-ultra on the leaderboard; AMI-Cleaned 7.47% against 8.42%. Not on the leaderboard itself"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Zapformer encoder, no rejected trial of this family"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "58,000 supervised hours, corpora not listed, so the AMI lead may not be held out"
+        }
+      },
+      "verdict": "near miss: number (average 0.72 points behind Ultra, outside the 0.2 tie; AMI lead unverified for held-out)"
+    },
+    {
+      "id": "Infatoshi/phonon-2.0",
+      "date": "2026-11-27",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "safetensors only, decoder in NVFP4 (an NVIDIA format); no Core ML, MLX, GGUF or ONNX build"
+        },
+        "english": {
+          "pass": true,
+          "why": "English plus four languages"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "13 GB decoder + 606 MB audio tower, over the 1.5 GB file budget"
+        },
+        "number": {
+          "pass": false,
+          "why": "only private sets (80-clip personal holdout 8.17%, hard500 9.15%); no Open ASR Leaderboard number"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR encoder; Qwen3-ASR-0.6B was rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "own holdouts only"
+        }
+      },
+      "verdict": "near miss: fits (13 GB NVFP4 decoder) and number"
+    },
+    {
+      "id": "Sonaflow/bessel-consensus3-r1 (eval reference)",
+      "date": "2026-11-27",
+      "role": "eval reference",
+      "checks": {
+        "api": {
+          "pass": false,
+          "why": "no public docs or sign-up found; the leaderboard provider (huggingface/open_asr_leaderboard#255, 2026-11-26) reads a private BESSEL_API_URL, rejects files over 24 MiB and prompts, and returns text only, so no 1-hour file, speaker labels or word timestamps shown"
+        },
+        "number": {
+          "pass": true,
+          "why": "Open ASR Leaderboard 26-11-2026: average 5.40% (rank 6), AMI-Cleaned 8.19%, private conversational 12.14% against 12.62% for Universal-3.5 Pro; added by a contributor PR, not maintainer-run"
+        }
+      },
+      "verdict": "near miss: api (24 MiB limit, no self-serve docs, no speaker labels)"
+    },
+    {
+      "id": "moondream/parakeet-ultra",
+      "date": "2026-11-27",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "FastConformer TDT, the family the app ships through FluidAudio"
+        },
+        "english": {
+          "pass": true,
+          "why": "25 languages incl. English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "cc-by-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.63B, 1.255 GB checkpoint"
+        },
+        "number": {
+          "pass": null,
+          "why": "new leaderboard row 26-11-2026: average 6.56%, AMI-Cleaned 8.42%, private conversational 13.03%, against 6.93 / 9.09 / 13.70 for parakeet-tdt-0.6b-v2; this is Parakeet Ultra, the shipped model"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "shipped"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "training data disclosure NA"
+        }
+      },
+      "verdict": "seen: the shipped model's first leaderboard row; numbers recorded as the baseline for later rows"
+    },
+    {
+      "id": "Vathivis/canary-1b-v2-fp16",
+      "date": "2026-11-27",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "fp16 conversion of NVIDIA Canary 1B v2, no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversion or copy with no new score)"
+    },
+    {
+      "id": "SIXlabdesign/cctype-qwen3-asr-0.6b and -1.7b",
+      "date": "2026-11-27",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "Qwen3-ASR copies; same architecture as the rejected 0.6B"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversion or copy with no new score)"
+    },
+    {
+      "id": "enconvo/thewhisper-large-v3-turbo-coreml and -8bit-mlx",
+      "date": "2026-11-27",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "Whisper large-v3 turbo conversions, no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversion or copy with no new score)"
+    },
+    {
+      "id": "corygong/stt_en_conformer_ctc_small",
+      "date": "2026-11-27",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "re-upload of NVIDIA's 2021 Conformer-CTC small, LibriSpeech-other 8.1%"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversion or copy with no new score)"
+    },
+    {
+      "id": "efficient-speech MLX INT4/BF16 builds (Voxtral, VibeVoice, MOSS-Transcribe-Diarize)",
+      "date": "2026-11-27",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "other quantisations of the INT8 builds seen 2026-11-26"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversion or copy with no new score)"
+    },
+    {
+      "id": "crxssrazr93/Nemotron-3.5-Transcribe-Lite-ASR",
+      "date": "2026-11-28",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "NeMo PyTorch build for CUDA or CPU; no Core ML, MLX, GGUF or ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English only"
+        },
+        "licence": {
+          "pass": null,
+          "why": "openmdw-1.1, inherited from NVIDIA Nemotron 3.5 Transcribe; not read"
+        },
+        "fits": {
+          "pass": true,
+          "why": "3 GB at fp16 per the card"
+        },
+        "number": {
+          "pass": false,
+          "why": "card publishes no WER; community extraction of the encoder and CTC head of Nemotron 3.5 Transcribe 30B-A4B"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "no trial of this encoder on its own"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: onDevice (PyTorch CUDA or CPU only) and number (no WER)"
+    },
+    {
+      "id": "Banafo/KrokoMusci",
+      "date": "2026-11-28",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "pipeline builds a TensorRT engine and runs on one NVIDIA GPU"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": null,
+          "why": "no score on the card"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "combines Kroko ASR XL (seen) with Musci, a Qwen3-ASR fine-tune"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: onDevice (TensorRT on an NVIDIA GPU)"
+    },
+    {
+      "id": "stateofmaryland/parakeet-tdt-0.6b-v2-maryland-bill-hearings",
+      "date": "2026-11-28",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "int8 ONNX for sherpa-onnx"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B"
+        },
+        "number": {
+          "pass": false,
+          "why": "3.06% WER on its own Maryland hearings test set; no Open ASR row or general score"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Parakeet TDT v2 fine-tune"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "tested on its own training domain"
+        }
+      },
+      "verdict": "near miss: number (in-domain score only)"
+    },
+    {
+      "id": "talkxo/sangam-coreml",
+      "date": "2026-11-28",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML, Neural Engine"
+        },
+        "english": {
+          "pass": false,
+          "why": "Hindi and Hinglish model; 8.85% WER on the leaderboard's Hindi set"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": true,
+          "why": "234 MB"
+        },
+        "number": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: english (Hindi and Hinglish)"
+    },
+    {
+      "id": "GigaAM-v4 and GigaAM Multilingual v2 ports, 2026-11-27 to 2026-11-28 (TypeWhisper, 70sh1, aystream, zvasil, ilsvls, ai-babai, Altushkins, guest363, CaptainBlt, SpruAgent, DonYin, infosave)",
+      "date": "2026-11-28",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX, MLX, Core ML and GGUF builds"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "format conversions; GigaAM-v4 averaged 0.72 points behind Ultra (seen 2026-11-27)"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversions of GigaAM-v4, seen 2026-11-27, with no new score)"
+    },
+    {
+      "id": "Parakeet Ultra conversions, 2026-11-27 to 2026-11-28 (timmyboy26 LiteRT NPU, kkrishnan90/whispr-asr ONNX INT4, wothers ONNX int8, twmht fp16)",
+      "date": "2026-11-28",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "LiteRT for Android NPUs and ONNX builds"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "format conversions of Parakeet Ultra with no new score"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "same weights as the shipped model"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversions of the shipped model)"
+    },
+    {
+      "id": "AirCaps Live 1 (eval reference)",
+      "date": "2026-11-28",
+      "role": "eval reference",
+      "checks": {
+        "api": {
+          "pass": false,
+          "why": "streaming voice-agent endpoint; AirCaps's batch model with speaker labels is A5S Async v1, seen 2026-11-15"
+        },
+        "number": {
+          "pass": null,
+          "why": "announced on r/speechtech 2026-11-27; benchmark post not readable"
+        }
+      },
+      "verdict": "near miss: api (streaming speech-to-text for voice agents, not a 1-hour batch request)"
+    },
+    {
+      "id": "ai-launchpad/whispy-cleanup-v2-gguf",
+      "date": "2026-11-29",
+      "role": "clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF Q8_0 for llama.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "English only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "639 MB file, 1.09 GB peak on an M4 Pro"
+        },
+        "number": {
+          "pass": null,
+          "why": "878/963 automatic checks vs Spokenly Cleanup 1's 762; median/max 0.169/1.460 s; no comparison with Apple's model"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-0.6B fine-tune, the base of S1-mini, rejected 2026-09-25 at 270/335; also leaves misheard names as transcribed"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "frozen split of its own training sources"
+        }
+      },
+      "verdict": "near miss: notRejected (Qwen3-0.6B fine-tune like the rejected S1-mini)"
+    },
+    {
+      "id": "woahdae/s1-mini-minidictate-01-GGUF",
+      "date": "2026-11-29",
+      "role": "clean-up",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF Q4_K_M"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0 with an S1-mini naming term"
+        },
+        "fits": {
+          "pass": true,
+          "why": "397 MB"
+        },
+        "number": {
+          "pass": null,
+          "why": "judge win rates vs S1-mini v076/v080; LibriSpeech-PC WER after clean-up 1.46 vs 1.85"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "fine-tune of S1-mini, rejected 2026-09-25"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: notRejected (fine-tune of S1-mini)"
+    },
+    {
+      "id": "KhawajaAfnan/voicecode-asr",
+      "date": "2026-11-29",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "1.7B, size not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "VoiceCodeBench entity match only; no WER against Parakeet"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR architecture, 0.6B rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: notRejected (Qwen3-ASR-1.7B LoRA)"
+    },
+    {
+      "id": "yours-research/Verba-1",
+      "date": "2026-11-29",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "int8 ONNX, 157 MiB"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "MIT"
+        },
+        "fits": {
+          "pass": true,
+          "why": "157 MiB"
+        },
+        "number": {
+          "pass": false,
+          "why": "4.35% on its own YVI-STT-v1 suite; no Parakeet comparison"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Moonshine v2 not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (own suite only)"
+    },
+    {
+      "id": "SOTAagi2030/AuroraSpeech-ASR-Release",
+      "date": "2026-11-29",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "transformers weights only"
+        },
+        "english": {
+          "pass": true,
+          "why": "English and Mandarin"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "LibriSpeech clean 5.2%, far behind Parakeet"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (LibriSpeech clean 5.2%)"
+    },
+    {
+      "id": "SOTAagi2030/Lumen-Transcribe-3B",
+      "date": "2026-11-29",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": false,
+          "why": "CC-BY-NC-4.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "no numbers"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: licence (CC-BY-NC-4.0)"
+    },
+    {
+      "id": "diarizeapp/ishiki-asr-1.0-ventral-onnx",
+      "date": "2026-11-29",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": null,
+          "why": "no card"
+        },
+        "licence": {
+          "pass": null,
+          "why": "no card"
+        },
+        "fits": {
+          "pass": false,
+          "why": "15.7 GB of files"
+        },
+        "number": {
+          "pass": false,
+          "why": "no card; ishiki-asr-1.0 seen 2026-11-22"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: fits (15.7 GB) and number (no card)"
+    },
+    {
+      "id": "diarizeapp/redimnet2-b6-onnx-qnn and -multi-onnx-qnn",
+      "date": "2026-11-29",
+      "role": "speaker embeddings",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "precompiled for the Qualcomm Hexagon NPU only"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": true,
+          "why": "MIT"
+        },
+        "fits": {
+          "pass": true,
+          "why": "68 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "cosine parity with FP32 only; no EER"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: onDevice (Qualcomm NPU build)"
+    },
+    {
+      "id": "evanslur/nemotron-labs-unified-asr-0.6b-gguf",
+      "date": "2026-11-29",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF for transcribe.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "multilingual incl. English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "OpenMDW-1.1"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B"
+        },
+        "number": {
+          "pass": false,
+          "why": "conversion of nvidia/nemotron-labs-unified-asr-0.6b, seen 2026-11-03; no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversion of a seen model)"
+    },
+    {
+      "id": "Conversions 2026-11-28 to 2026-11-29 (Valeriy-P/fluid-speech-pro-onnx, MigoXV/Nemotron-3-Diarization, wangxp9527/alisonscribe-whisper and -diarization, ipsilondev/sherpa-onnx-streaming-zipformer-en-20M, BuboAI/whisper-large-v3-turbo-coreml, GigaAM-v4 ports by vadimsuhanov, Tdhdcd, mercxry, amx-community, AigizK, Dmitriy-yiu)",
+      "date": "2026-11-29",
+      "role": "speech recognition",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "copies or conversions of seen or shipped models with no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (conversions with no new score)"
+    },
+    {
+      "id": "arXiv 2611.36848 (Parakeet TDT 0.6B H100 inference engine)",
+      "date": "2026-11-30",
+      "role": "Speech recognition (runtime)",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "FP8 encoder and persistent megakernel decoder for an NVIDIA H100; no Apple Silicon path"
+        },
+        "english": {
+          "pass": null,
+          "why": "Parakeet TDT 0.6B, not stated for English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "no weights released"
+        },
+        "fits": {
+          "pass": null,
+          "why": "serving engine, not a model"
+        },
+        "number": {
+          "pass": true,
+          "why": "50,058 s of audio per second, 14x the TensorRT baseline, lower mean WER; H100 only"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not a model"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not applicable"
+        }
+      },
+      "verdict": "onDevice: CUDA serving engine, nothing the app can load",
+      "tldr": "A paper (arXiv, submitted 2026-11-27) on a serving engine that runs Parakeet TDT 0.6B on an NVIDIA H100. It runs the encoder in FP8, the decoder as one persistent GPU kernel, and merges similar audio frames, reaching about 50,000 s of audio per second: 14x the TensorRT baseline, a slightly lower mean WER, and 8.9x less GPU energy.",
+      "effect": "Nothing. It needs CUDA and an H100, while the app runs Parakeet Ultra on the Neural Engine, and no code or weights are released. At most it is ideas for the TDT decoder, which FluidAudio 0.18.5 already speeds up."
+    },
+    {
+      "id": "k2-fsa/sherpa-onnx v2.0.3 forced alignment models",
+      "date": "2026-11-30",
+      "role": "Runtime",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "forced alignment, no WER/DER against what we ship"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not applicable"
+        }
+      },
+      "verdict": "number: alignment models, not ASR or diarization",
+      "tldr": "sherpa-onnx v2.0.3 (2026-11-30) adds forced-alignment models: they take a transcript and audio and return word timings.",
+      "effect": "Nothing today. The app gets word timings from Parakeet Ultra and the diarizer, and alignment models publish no WER or DER against them. Worth a look only if word timestamps become a problem."
+    },
+    {
+      "id": "OpenWhispr/openwhispr-cleanup-2b-GGUF (also 0.8b, 4b)",
+      "date": "2026-12-01",
+      "role": "Clean-up",
+      "tldr": "Qwen3.5 2B LoRA fine-tune for the OpenWhispr dictation app, published 2026-11-25, 1.27 GB Q4_K_M. Removes fillers, applies spoken corrections, writes numbers and lists.",
+      "effect": "Would replace the Apple Foundation Models clean-up call in TypeMeIt/PostProcessor.swift. A Qwen3.5 2B fine-tune loads through llama.cpp or MLX, runs after the gate that already skips the model on ~93% of dictations, and does not touch recognition.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF / MLX build for Apple Silicon"
+        },
+        "english": {
+          "pass": true,
+          "why": "English clean-up"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "Qwen3.5 2B at Q4_K_M is 1.27 GB on disk; the base measured 1.9 s per case against the 500 ms p95 budget (2026-09-05)"
+        },
+        "number": {
+          "pass": false,
+          "why": "Card scores against its own app's bench, not against Apple's model or `make eval`"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Same base as Qwen3.5 2B, rejected 2026-09-05"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "Training data is the author's own synthetic set"
+        }
+      },
+      "verdict": "Fails notRejected and fits: Qwen3.5 2B base, 1.9 s per case in our 2026-09-05 trial."
+    },
+    {
+      "id": "Muesli-HQ/qwen35-2b-muesli-cleanup-v15 (MLX 8-bit, bf16; also 0.8B, LFM3 1.7B)",
+      "date": "2026-12-01",
+      "role": "Clean-up",
+      "tldr": "Qwen3.5 2B fine-tune for the Muesli dictation app, published 2026-11-27, 1.9 GB at 8-bit. Scored by a Claude Opus judge on its own bench.",
+      "effect": "Would replace the Apple Foundation Models clean-up call in TypeMeIt/PostProcessor.swift. A Qwen3.5 2B fine-tune loads through llama.cpp or MLX, runs after the gate that already skips the model on ~93% of dictations, and does not touch recognition.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF / MLX build for Apple Silicon"
+        },
+        "english": {
+          "pass": true,
+          "why": "English clean-up"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "Qwen3.5 2B at Q4_K_M is 1.27 GB on disk; the base measured 1.9 s per case against the 500 ms p95 budget (2026-09-05)"
+        },
+        "number": {
+          "pass": false,
+          "why": "Card scores against its own app's bench, not against Apple's model or `make eval`"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Same base as Qwen3.5 2B, rejected 2026-09-05"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "Training data is the author's own synthetic set"
+        }
+      },
+      "verdict": "Fails notRejected, fits (1.9 GB) and number: its judge bench is not our eval."
+    },
+    {
+      "id": "clouddevaakash/murmur-cleanup-2b-gguf (also 1.2b)",
+      "date": "2026-12-01",
+      "role": "Clean-up",
+      "tldr": "Qwen3.5 2B LoRA fine-tune for the Murmur Windows app, published 2026-11-28.",
+      "effect": "Would replace the Apple Foundation Models clean-up call in TypeMeIt/PostProcessor.swift. A Qwen3.5 2B fine-tune loads through llama.cpp or MLX, runs after the gate that already skips the model on ~93% of dictations, and does not touch recognition.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF / MLX build for Apple Silicon"
+        },
+        "english": {
+          "pass": true,
+          "why": "English clean-up"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "Qwen3.5 2B at Q4_K_M is 1.27 GB on disk; the base measured 1.9 s per case against the 500 ms p95 budget (2026-09-05)"
+        },
+        "number": {
+          "pass": false,
+          "why": "Card scores against its own app's bench, not against Apple's model or `make eval`"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Same base as Qwen3.5 2B, rejected 2026-09-05"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "Training data is the author's own synthetic set"
+        }
+      },
+      "verdict": "Fails notRejected and number: Qwen3.5 2B base, no comparison with Apple's model."
+    },
+    {
+      "id": "Stelath/glide-cleanup-qwen3.5-0.8b-coreml",
+      "date": "2026-12-01",
+      "role": "Clean-up",
+      "tldr": "Core ML build of a Qwen3.5 0.8B clean-up fine-tune, published 2026-11-29. Card not available (404).",
+      "effect": "Would replace the Apple clean-up call in PostProcessor.swift if it matched Apple's accuracy; nothing published to judge that.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML"
+        },
+        "english": {
+          "pass": null,
+          "why": "No card"
+        },
+        "licence": {
+          "pass": null,
+          "why": "No card"
+        },
+        "fits": {
+          "pass": null,
+          "why": "No card"
+        },
+        "number": {
+          "pass": false,
+          "why": "No card, no numbers"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3.5 base, 2B rejected 2026-09-05; 0.8B untried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "No card"
+        }
+      },
+      "verdict": "Fails number: no card or score."
+    },
+    {
+      "id": "drmhse/nano-edge-asr-10M",
+      "date": "2026-12-01",
+      "role": "Speech recognition",
+      "tldr": "9.9M-parameter FastConformer CTC for English and Swahili, 12 MB int8 ONNX, published 2026-12-01. LibriSpeech test-clean 9.8%, test-other 21.6%.",
+      "effect": "Would replace Parakeet Ultra for dictation and meetings; at 9.8% on test-clean it is far less accurate, so it changes nothing.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX int8, sherpa-onnx"
+        },
+        "english": {
+          "pass": true,
+          "why": "English and Swahili"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "12 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "LibriSpeech test-clean 9.8% against Parakeet's ~1.7%; no AMI"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "New architecture"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "Not stated"
+        }
+      },
+      "verdict": "Fails number: accuracy far behind Parakeet."
+    },
+    {
+      "id": "struan-assembly/hark-asr",
+      "date": "2026-12-01",
+      "role": "Speech recognition",
+      "tldr": "sherpa-onnx int8 export of NVIDIA's parakeet-tdt-0.6b-v2 for store two-way radio, 2026-12-01.",
+      "effect": "Nothing: a repackaged Parakeet v2, which the app already outran with Ultra.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "sherpa-onnx"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B int8"
+        },
+        "number": {
+          "pass": false,
+          "why": "No new score"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Parakeet v2 export"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "n/a"
+        }
+      },
+      "verdict": "Fails number: copy of Parakeet v2."
+    },
+    {
+      "id": "Parakeet and Nemotron diarization conversions, 2026-11-28 to 2026-12-01 (inneraudio, smkrv, SOashi, lumesec GGUF, RainKeyApp, predict-woo, GoodnotesLtd, bjnortier, abhishekkaith)",
+      "date": "2026-12-01",
+      "role": "Speech recognition / Diarization",
+      "tldr": "Core ML, GGUF, ONNX and LiteRT repackagings of Parakeet Ultra, v3 and Nemotron 3 Diarization, none with a new score.",
+      "effect": "Nothing: the app already runs Ultra and Nemotron 3 Diarization through FluidAudio.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML/GGUF/ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "Same weights"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Upstream"
+        },
+        "fits": {
+          "pass": true,
+          "why": "Same size"
+        },
+        "number": {
+          "pass": false,
+          "why": "No new score"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Copies of shipped models"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "n/a"
+        }
+      },
+      "verdict": "Fails number: copies."
     }
   ]
 }
