@@ -6035,6 +6035,82 @@
         }
       },
       "verdict": "Fails number: copies."
+    },
+    {
+      "id": "eesi-ai/nur-v1",
+      "date": "2026-12-02",
+      "role": "Eval reference (paid, cloud)",
+      "tldr": "Proprietary row new on the Open ASR Leaderboard 2026-12-02: average WER 5.07, AMI-Cleaned 6.49. No Hugging Face repo, no weights, no public API found.",
+      "effect": "Would touch the eval reference (AssemblyAI STT-3.7) only if it had a self-serve API with speaker labels and word timestamps; none found. Cannot ship in the app: no weights.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "no weights published"
+        },
+        "english": {
+          "pass": null,
+          "why": "not stated"
+        },
+        "licence": {
+          "pass": false,
+          "why": "Proprietary on the leaderboard"
+        },
+        "fits": {
+          "pass": null,
+          "why": "unknown"
+        },
+        "number": {
+          "pass": true,
+          "why": "avg WER 5.07, AMI-Cleaned 6.49 vs parakeet-tdt-0.6b-v2 6.93 / 9.09"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "training data undisclosed"
+        }
+      },
+      "verdict": "No weights and no public API found; revisit if a self-serve API with diarization appears."
+    },
+    {
+      "id": "lokutor/conv-2.0",
+      "date": "2026-12-02",
+      "role": "Speech recognition",
+      "tldr": "Proprietary row new on the Open ASR Leaderboard 2026-12-02: average WER 9.22, AMI-Cleaned 9.7. No Hugging Face repo, no weights, no public API found. Size 0.47 B.",
+      "effect": "Proprietary, no weights; cannot replace Parakeet Ultra on device. Average WER 9.22 is behind Parakeet v2's 6.93 anyway.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "no weights published"
+        },
+        "english": {
+          "pass": null,
+          "why": "not stated"
+        },
+        "licence": {
+          "pass": false,
+          "why": "Proprietary on the leaderboard"
+        },
+        "fits": {
+          "pass": null,
+          "why": "unknown"
+        },
+        "number": {
+          "pass": false,
+          "why": "avg WER 9.22, AMI-Cleaned 9.7 vs parakeet-tdt-0.6b-v2 6.93 / 9.09"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "training data undisclosed"
+        }
+      },
+      "verdict": "Proprietary, weights unavailable, and behind Parakeet on average WER."
     }
   ]
 }
