@@ -6111,6 +6111,82 @@
         }
       },
       "verdict": "Proprietary, weights unavailable, and behind Parakeet on average WER."
+    },
+    {
+      "id": "handy-computer/gigaam-v4-e2e-rnnt-gguf",
+      "date": "2026-12-03",
+      "role": "speech recognition",
+      "tldr": "GigaAM v4 is an end-to-end RNN-T speech recognition model for Russian, converted to GGUF for transcribe.cpp. It appeared on Hugging Face on 2026-12-02.",
+      "effect": "Would touch dictation and meeting speech recognition (Parakeet Ultra in ModelStore.swift), but it is Russian-only and the app is English-only, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, loads in transcribe.cpp"
+        },
+        "english": {
+          "pass": false,
+          "why": "GigaAM targets Russian"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        },
+        "number": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        }
+      },
+      "verdict": "Fails english: Russian-only model."
+    },
+    {
+      "id": "Xing-Audio4.0-ASR",
+      "date": "2026-12-03",
+      "role": "speech recognition / diarization",
+      "tldr": "A speech foundation model (encoder, MoE adapter, CTC branch, LLM) from a telecom-focused group, described in an arXiv report on 2026-12-01. It reports 25.48% WER on GigaSpeechBench and 4.61-5.90% DER on public meeting sets.",
+      "effect": "Would touch speech recognition and diarization, but no weights are released, it is LLM-sized, and it targets Chinese dialects, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "no weights released; LLM-based"
+        },
+        "english": {
+          "pass": null,
+          "why": "13 languages and 60 regional varieties, mostly Chinese dialects"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        },
+        "number": {
+          "pass": false,
+          "why": "25.48% WER on GigaSpeechBench is far behind Parakeet; no AMI number"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        }
+      },
+      "verdict": "Fails onDevice: no weights, LLM-sized."
     }
   ]
 }
