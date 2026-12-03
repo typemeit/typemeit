@@ -35,8 +35,6 @@ struct SquareCloudPalette: View {
     /// resting cloud fills most of the cell and the chosen one, half as big
     /// again, still just fits.
     private static let fill: CGFloat = 1.25
-    /// The width of the ink bar under the chosen cloud.
-    private static let mark: CGFloat = 16
     /// Black and white as the palette draws them, a little off so that each
     /// still shows on paper of its own colour.
     private static let onLight = Color(white: 0.34)
@@ -76,11 +74,6 @@ struct SquareCloudPalette: View {
                             .animation(.easeOut(duration: DesignTokens.Duration.n2), value: scale)
                             .frame(width: SquareCloudPalette.cell, height: SquareCloudPalette.cell)
                             .frame(minWidth: SquareCloudPalette.narrowest, maxWidth: SquareCloudPalette.cell)
-                            .overlay(alignment: .bottom) {
-                                if on {
-                                    Rectangle().fill(DesignTokens.Colors.ink).frame(width: SquareCloudPalette.mark, height: DesignTokens.hairline * 2)
-                                }
-                            }
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
