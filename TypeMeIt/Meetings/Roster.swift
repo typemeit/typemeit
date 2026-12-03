@@ -71,7 +71,8 @@ final class Roster: @unchecked Sendable {
     private var showingOtherCall = false
     private var loggedUnreadCode = false
 
-    /// The last reading was of a call other than this meeting's.
+    /// The last reading was of a call other than this meeting's, or showed
+    /// one in place of the picked call.
     var showsOtherCall: Bool {
         lock.lock()
         defer { lock.unlock() }
@@ -120,6 +121,7 @@ final class Roster: @unchecked Sendable {
     private func poll() {
         guard let ms = now() else { return }
         var reading: RosterReading
+        var movedToOtherCall = false
         if let walked, ContinuousClock.now - walked < .seconds(Fixed.meetingRosterWalkSeconds), !tiles.isEmpty {
             var nodes: [AXNode] = [], elements: [AXUIElement] = []
             for tile in tiles { Roster.walk(tile, depth: 0, maxDepth: Roster.tileDepthLimit, into: &nodes, elements: &elements) }
@@ -143,13 +145,17 @@ final class Roster: @unchecked Sendable {
                 }
             }
             tiles = RosterRules.tileRoots(window.nodes, target: target).map { window.elements[$0] }
+            // A call picked from several: its page showing nobody (left,
+            // closed or behind another tab) while another call's page is on
+            // screen means the user has gone to that call.
+            movedToOtherCall = call != nil && tiles.isEmpty && window.otherCode != nil
             walked = ContinuousClock.now
             walkedCall = whole.call
             walkedName = whole.name
             reading = whole
         }
         lock.lock()
-        showingOtherCall = !accumulator.add(reading, atMs: ms)
+        showingOtherCall = !accumulator.add(reading, atMs: ms) || movedToOtherCall
         lastMs = ms
         readings += 1
         lock.unlock()
@@ -220,26 +226,30 @@ final class Roster: @unchecked Sendable {
     /// meet.google.com; for Slack, every window, since a huddle can sit in
     /// the main window as well as its own, walked no deeper than its tiles.
     /// Each node's element beside it, and the Meet code and path from the
-    /// tab's address, for Meet.
-    static func meetingNodes(pid: pid_t, target: Target, call: RosterRules.Meet.Call? = nil) -> (nodes: [AXNode], elements: [AXUIElement], meetCode: String?, meetPath: String?) {
+    /// tab's address, for Meet. With `call`, only its page is walked, and
+    /// `otherCode` is the code of another call's page on screen.
+    static func meetingNodes(pid: pid_t, target: Target, call: RosterRules.Meet.Call? = nil) -> (nodes: [AXNode], elements: [AXUIElement], meetCode: String?, meetPath: String?, otherCode: String?) {
         let app = AXUIElementCreateApplication(pid)
         var nodes: [AXNode] = [], elements: [AXUIElement] = []
-        var code: String?, path: String?
+        var code: String?, path: String?, otherCode: String?
         for window in children(app, kAXWindowsAttribute) {
             switch target {
             case .slackHuddle:
                 walk(window, depth: 0, maxDepth: slackDepthLimit, into: &nodes, elements: &elements)
             case .meet:
                 for area in webAreas(under: window) {
-                    guard let address = url(of: area), address.host == "meet.google.com",
-                          call?.isShown(address: address.absoluteString, title: string(area, kAXTitleAttribute)) ?? true else { continue }
+                    guard let address = url(of: area), address.host == "meet.google.com" else { continue }
+                    if let call, !call.isShown(address: address.absoluteString, title: string(area, kAXTitleAttribute)) {
+                        otherCode = otherCode ?? RosterRules.Meet.code(in: address.absoluteString)
+                        continue
+                    }
                     code = code ?? RosterRules.Meet.code(in: address.absoluteString)
                     path = path ?? address.path
                     walk(area, depth: 0, maxDepth: depthLimit, into: &nodes, elements: &elements)
                 }
             }
         }
-        return (nodes, elements, code, path)
+        return (nodes, elements, code, path, otherCode)
     }
 
     /// A walk of the meeting window stops after this many elements or this
