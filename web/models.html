@@ -475,7 +475,7 @@
 
 <ul class="in-use" aria-label="In the app now"><li><span class="label">Speech recognition</span><span class="in-use-name">Parakeet Ultra</span><span class="in-use-score">4.09% dictation · 12.55% meetings</span></li><li><span class="label">Clean-up</span><span class="in-use-name">Apple on-device model</span><span class="in-use-score">326 of 335 eval cases</span></li><li><span class="label">Speakers</span><span class="in-use-name">Nemotron 3 Diarization</span><span class="in-use-score">4.8% of words on the wrong speaker</span></li></ul>
 
-<nav class="filters" aria-label="Filter trials" hidden><button type="button" data-filter="" aria-pressed="true">All</button><button type="button" data-filter="speech-recognition">Speech recognition</button><button type="button" data-filter="clean-up">Clean-up</button><button type="button" data-filter="speakers">Speakers</button><button type="button" data-filter="punctuation">Punctuation</button><button type="button" data-filter="meeting-questions">Meeting questions</button><button type="button" data-filter="echo-cancellation">Echo cancellation</button><button type="button" data-filter="shipped">Shipped</button><button type="button" data-filter="kept">Kept</button><button type="button" data-filter="rejected">Rejected</button><button type="button" data-filter="open">Open</button></nav>
+<nav class="filters" aria-label="Filter trials"><button type="button" data-filter="" aria-pressed="true">All</button><button type="button" data-filter="speech-recognition">Speech recognition</button><button type="button" data-filter="clean-up">Clean-up</button><button type="button" data-filter="speakers">Speakers</button><button type="button" data-filter="punctuation">Punctuation</button><button type="button" data-filter="meeting-questions">Meeting questions</button><button type="button" data-filter="echo-cancellation">Echo cancellation</button><button type="button" data-filter="shipped">Shipped</button><button type="button" data-filter="kept">Kept</button><button type="button" data-filter="rejected">Rejected</button><button type="button" data-filter="open">Open</button></nav>
 
 <section id="speech-recognition" data-group="speech-recognition">
 <h2>Speech recognition</h2>
@@ -1176,11 +1176,11 @@
 </main>
 <script>
 "use strict";
-// Filter buttons: one group or one status at a time. Without the script every
-// trial shows, so the page reads the same to search engines.
+// Filter buttons: one group or one status at a time. Without scripting the
+// bar is not drawn (models.css) and every trial shows, so the page reads the
+// same to search engines.
 {
   const nav = document.querySelector(".filters");
-  nav.hidden = false;
   nav.addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (!button) return;
