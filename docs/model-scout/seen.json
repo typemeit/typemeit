@@ -6187,6 +6187,442 @@
         }
       },
       "verdict": "Fails onDevice: no weights, LLM-sized."
+    },
+    {
+      "id": "MAI-Transcribe-2.5 (eval reference)",
+      "date": "2026-12-04",
+      "role": "eval reference",
+      "tldr": "Microsoft AI's cloud speech-to-text model, released 2026-12-03 in public preview on Microsoft Foundry (Azure Speech fast transcription, enhancedMode.model \"MAI-Transcribe-2.5\"), 65 languages, $0.10 per hour until the end of 2026. Artificial Analysis puts it first on words (AA-WER 1.95%, tied with Scribe v3; AssemblyAI-STT-3.7 2.51%, MAI-Transcribe-2 2.04%) but ninth on speaker labels (Diarization Index 10.1% WDER; STT-3.7 8.0%, MAI-Transcribe-2 8.8%).",
+      "effect": "Would replace AssemblyAI STT-3.7 as the eval reference (Scripts/asr-eval/assemblyai.py); the app itself is untouched. Its words score better on Artificial Analysis, but its speaker labels score worse than the current reference, it has no Open ASR Leaderboard row (no AMI or private conversational number), and the docs say diarization takes shorter recordings than the 2-hour limit without saying how short, so a 1-hour meeting track may not go in one request with speaker labels.",
+      "checks": {
+        "api": {
+          "pass": null,
+          "why": "self-serve with an Azure subscription; REST fast transcription takes files under 2 hours and 250 MB and returns speaker-labelled segments and word timestamps (modelOptions.timestamps \"word\"); the docs say diarization supports shorter recordings than transcription without it, with no length given"
+        },
+        "number": {
+          "pass": false,
+          "why": "Artificial Analysis (independent): AA-WER 1.95% vs STT-3.7 2.51%, but Diarization Index 10.1% vs 8.0%; no AMI-Cleaned or private conversational number. Microsoft's own claim of a 66% lower word diarization error rate than MAI-Transcribe-2 names no dataset"
+        }
+      },
+      "verdict": "near miss: number (speaker labels behind STT-3.7 on Artificial Analysis, no leaderboard row) and api (diarization length limit unstated)"
+    },
+    {
+      "id": "HojoAI/Hojo-ASR-V1.5",
+      "date": "2026-12-04",
+      "role": "speech recognition",
+      "tldr": "HojoAI's Mandarin and English speech recognition model, uploaded 2026-11-26 and on the Open ASR Leaderboard from version 03-12-2026. A Qwen3-Omni audio encoder feeds a Qwen3-4B decoder (4.79B parameters, Apache-2.0). Leaderboard average WER 5.97 and AMI-Cleaned 7.26, against Parakeet Ultra's 6.56 and 8.42; private conversational 13.09 against 13.03.",
+      "effect": "Would touch dictation and meeting speech recognition (Parakeet Ultra, TypeMeIt/ModelStore.swift). It runs only on Linux with an NVIDIA GPU and flash-attn, its bf16 weights (about 9.6 GB) are over the 1.5 GB file budget, and an LLM decoder with 4-beam search is unlikely to meet the 300 ms dictation p95, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "card requires Linux, an NVIDIA Ampere or newer GPU and flash-attn; one merged_full_model.safetensors, no Core ML, MLX, GGUF or ONNX build"
+        },
+        "english": {
+          "pass": true,
+          "why": "Mandarin, English, Cantonese and Sichuan dialect; English leaderboard row"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "4.79B parameters, about 9.6 GB in bf16; over the 1.5 GB file and dictation memory budgets"
+        },
+        "number": {
+          "pass": true,
+          "why": "Open ASR Leaderboard average 5.97 vs Parakeet Ultra 6.56 and parakeet-tdt-0.6b-v2 6.93; AMI-Cleaned 7.26 vs 8.42 and 9.09; private conversational 13.09 vs 13.03"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "Qwen3-Omni audio encoder, the family Qwen3-ASR (0.6B rejected 2026-10-12) builds on, with a Qwen3-4B decoder"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "training data undisclosed"
+        }
+      },
+      "verdict": "near miss: onDevice (CUDA and flash-attn only) and fits (4.79B, about 9.6 GB)"
+    },
+    {
+      "id": "GoodnotesLtd/multitalker-parakeet-streaming-0.6b-v1-coreml",
+      "date": "2026-12-04",
+      "role": "speech recognition (meetings)",
+      "tldr": "A Core ML build (8-bit encoder, 0.61 GB) of NVIDIA's multitalker-parakeet-streaming-0.6b-v1 (October 2025), published 2026-12-03 by Goodnotes for its meeting app. The model writes one speaker's words at a time, conditioned on a diarizer's activity for that speaker, so it runs one instance per speaker. In single-speaker mode NVIDIA reports an Open ASR average of 7.44.",
+      "effect": "Would touch meeting transcription (Parakeet Ultra per track, then Nemotron 3 Diarization in TypeMeIt/Meetings/Diarizer.swift) by giving per-speaker words through overlapping speech. docs/meetings.md D7 already ruled the multitalker bundle out (four-speaker cap from its Sortformer, NVIDIA licence, a second model); this build changes only the runtime, and its words are behind Parakeet.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML .mlmodelc, 8-bit encoder weights"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "NVIDIA Open Model License; commercial use allowed"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.61 GB on Hugging Face"
+        },
+        "number": {
+          "pass": false,
+          "why": "single-speaker Open ASR average 7.44 vs parakeet-tdt-0.6b-v2 6.93 and Parakeet Ultra 6.56; its cpWER is only against its own Sortformer pipeline"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "the multitalker bundle was ruled out in docs/meetings.md D7"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "AMI and NOTSOFAR-1 are in its training data"
+        }
+      },
+      "verdict": "near miss: number (words behind Parakeet) and notRejected (ruled out in docs/meetings.md D7)"
+    },
+    {
+      "id": "SonoJot/sonojot-ultra-en-v2 and sonojot-micro-en-v2 (also sonojot-parakeet-v2, sonojot-ultra-multi-v1)",
+      "date": "2026-12-04",
+      "role": "speech recognition",
+      "tldr": "English speech recognition bundles uploaded by SonoJot on 2026-12-03. ultra-en-v2 is Qwen3-ASR-1.7B quantised to 4-bit GPTQ with a trimmed English vocabulary (1.40 GB), measured on an RTX 5070; micro-en-v2 is a 71 MB ONNX bundle of NVIDIA's parakeet-tdt_ctc-110m plus a punctuation formatter. Scores are on SonoJot's own aggregates (ultra: dictation 1.41%, meeting 3.24%, AMI-SDM-500 24.2%); micro reports LibriSpeech clean 2.41%.",
+      "effect": "Would touch dictation and meeting speech recognition (Parakeet Ultra, TypeMeIt/ModelStore.swift). ultra is the Qwen3-ASR family already rejected at 0.6B and has no number against Parakeet; micro is far behind Parakeet on LibriSpeech clean, so neither applies.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "ultra: packed safetensors run in PyTorch on an RTX 5070; micro: ONNX int8 for sherpa-onnx"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "ultra Apache-2.0; micro CC-BY-4.0 and Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "1.40 GB and 71 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "own aggregates and AMI-SDM-500 only; micro LibriSpeech clean 2.41% vs parakeet-tdt-0.6b-v2 1.69%"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "ultra is Qwen3-ASR-1.7B; Qwen3-ASR-0.6B was rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "ultra calibrated on LibriSpeech and AMI train_mini clips"
+        }
+      },
+      "verdict": "near miss: number (own suite; micro behind Parakeet) and notRejected (ultra is Qwen3-ASR)"
+    },
+    {
+      "id": "Qwen/Qwen4-35B-A3B",
+      "date": "2026-12-04",
+      "role": "clean-up / meeting summaries",
+      "tldr": "Alibaba Qwen's first Qwen4 model, released 2026-12-03 under Apache-2.0: a mixture-of-experts language and vision model with 3B active parameters (113.7 GB of bf16 weights). llama.cpp added it in v1.1.1 on 2026-12-04, and mlx-community published 3- to 8-bit MLX builds the same day; the smallest, 3-bit text-only, is 24.3 GB.",
+      "effect": "Would touch clean-up and meeting summaries (Apple Foundation Models in TypeMeIt/PostProcessor.swift and TypeMeIt/Meetings/MeetingSummary.swift), but even the 3-bit build is over 24 GB, far past the 1.5 GB memory budget. No small Qwen4 size is out yet.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX 3- to 8-bit builds; GGUF via llama.cpp v1.1.1"
+        },
+        "english": {
+          "pass": true,
+          "why": "multilingual, English included"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "smallest build (MLX 3-bit, text only) is 24.3 GB; over 24 GB beside the app and the 1.5 GB budget"
+        },
+        "number": {
+          "pass": null,
+          "why": "no clean-up or text-normalisation score against Apple's model"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "no Qwen4 trial in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        }
+      },
+      "verdict": "near miss: fits (24.3 GB at 3-bit)"
+    },
+    {
+      "id": "llama.cpp v1.1.1 new architectures (Amazon-FMR/Ergo, clef-omni, Apertus v1.5, MiniCPM5 MoE)",
+      "date": "2026-12-04",
+      "role": "clean-up / meeting summaries",
+      "tldr": "llama.cpp v1.1.1 (2026-12-04) added support for Amazon-FMR's Ergo (a 1.1T-parameter mixture-of-experts), clef-omni (a decision model on the Qwen3-Omni MoE backbone), Apertus v1.5 8B and 70B, and the MiniCPM5 mixture-of-experts, alongside Qwen4-35B-A3B.",
+      "effect": "Would touch clean-up and meeting summaries (Apple Foundation Models), but the smallest of these is 8B parameters, over the 1.5 GB memory budget, so none applies.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF via llama.cpp v1.1.1"
+        },
+        "english": {
+          "pass": true,
+          "why": "English included"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked; failed fits"
+        },
+        "fits": {
+          "pass": false,
+          "why": "smallest is Apertus v1.5 8B; Ergo is 1.1T, MiniCPM5 MoE 15B"
+        },
+        "number": {
+          "pass": null,
+          "why": "no clean-up score against Apple's model"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked; failed fits"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        }
+      },
+      "verdict": "near miss: fits (8B and larger)"
+    },
+    {
+      "id": "kesamot11/wav2vec2-robust-ami",
+      "date": "2026-12-04",
+      "role": "speech recognition",
+      "tldr": "facebook/wav2vec2-large-robust fine-tuned with CTC on 10 hours of LibriSpeech and about 20 hours of AMI headset audio, uploaded 2026-12-03 (Apache-2.0, 315M parameters). Its card reports AMI test 25.0% WER (beam, no LM) and LibriSpeech test-clean 7.78% with a 4-gram LM.",
+      "effect": "Would touch speech recognition (Parakeet Ultra), but it is far behind Parakeet and its AMI number is on data it trained on, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "transformers safetensors only"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "315M parameters"
+        },
+        "number": {
+          "pass": false,
+          "why": "AMI test 25.0% and LibriSpeech test-clean 7.78% vs parakeet-tdt-0.6b-v2's AMI 9.09 and test-clean 1.69"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "no wav2vec2 trial in model-trials.md"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "trained on AMI"
+        }
+      },
+      "verdict": "near miss: number (far behind Parakeet)"
+    },
+    {
+      "id": "Kalarislabs/Radha-STT",
+      "date": "2026-12-04",
+      "role": "speech recognition",
+      "tldr": "An English speech-to-text model uploaded 2026-12-03, fine-tuned from LoyalAI/Underdog-Bark-3.0-Pro, under CC-BY-NC-4.0.",
+      "effect": "Would touch speech recognition (Parakeet Ultra), but its non-commercial licence rules it out of a paid app.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked; failed licence"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": false,
+          "why": "CC-BY-NC-4.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        },
+        "number": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        }
+      },
+      "verdict": "near miss: licence (CC-BY-NC-4.0)"
+    },
+    {
+      "id": "TIESresearch/TIES-Voice-1.24B",
+      "date": "2026-12-04",
+      "role": "speech recognition",
+      "tldr": "A 1.24B-parameter speech recognition model for English and 22 Indian languages, uploaded 2026-11-30. The repository is gated, with an 'other' licence and no public card.",
+      "effect": "Would touch speech recognition (Parakeet Ultra), but with no public card, licence text or score there is nothing to compare, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "gated; files not visible"
+        },
+        "english": {
+          "pass": true,
+          "why": "English among 23 languages"
+        },
+        "licence": {
+          "pass": null,
+          "why": "'other', terms not visible"
+        },
+        "fits": {
+          "pass": true,
+          "why": "1.24B parameters"
+        },
+        "number": {
+          "pass": false,
+          "why": "no public score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "architecture not stated"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "training data not stated"
+        }
+      },
+      "verdict": "near miss: number (gated, no public score)"
+    },
+    {
+      "id": "hackacharya/cue-mynah-asr",
+      "date": "2026-12-04",
+      "role": "speech recognition",
+      "tldr": "An int8 ONNX streaming copy of NVIDIA's stt_en_fastconformer_hybrid_large_streaming_multi with an 80 ms look-ahead, made for sherpa-onnx in an Android line-rehearsal app and uploaded 2026-12-03 (CC-BY-4.0).",
+      "effect": "Would touch speech recognition (Parakeet Ultra), but it is a conversion of an older, smaller NVIDIA model with no new score, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX int8 for sherpa-onnx"
+        },
+        "english": {
+          "pass": true,
+          "why": "English, lowercase without punctuation"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "about 137 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "no score; the card points to the original model and warns int8 lowers accuracy"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not stated"
+        }
+      },
+      "verdict": "near miss: number (conversion with no new score)"
+    },
+    {
+      "id": "Pratham804/Pratham-LFM2.5-350M-V35-Polisher",
+      "date": "2026-12-04",
+      "role": "clean-up",
+      "tldr": "A LoRA fine-tune of LiquidAI's LFM2.5-350M for polishing dictated text, uploaded 2026-12-04 as a 0.33 GB Q4_K_M GGUF, with no model card or licence.",
+      "effect": "Would touch clean-up (Apple Foundation Models in TypeMeIt/PostProcessor.swift), but it has no card, licence or score against Apple's model, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF Q4_K_M"
+        },
+        "english": {
+          "pass": null,
+          "why": "no card"
+        },
+        "licence": {
+          "pass": null,
+          "why": "none stated"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.33 GB"
+        },
+        "number": {
+          "pass": false,
+          "why": "no card or clean-up score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "LFM2.5-350M base; not in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no card"
+        }
+      },
+      "verdict": "near miss: number (no card or score)"
+    },
+    {
+      "id": "Copies and conversions, 2026-12-02 to 2026-12-04 (DimQ1/parakeet-ultra-onnx, drdanielbender/sherpa-onnx-nemo-parakeet-ultra-4bit, avion23/parakeet-tdt-0.6b-v3-ane, lrq3000/parakeet-redux-GGUF, handy-computer/nemotron-labs-unified-asr-0.6b-gguf and gigaam-multilingual-v2-e2e-rnnt-gguf, moonbox-dev MLX, ONNX and TensorRT builds, luoji12103/MOSS-Transcribe-Diarize-MLX-4bit, maternion/Nemotron-3.5-Transcribe-30B-A4B-NVFP4-GGUF, igyo/gigaam-v4-coreml, Sh1man GigaAM ONNX, amx-community Whisper GGUFs, patimweb/phonon-2.5)",
+      "date": "2026-12-04",
+      "role": "speech recognition",
+      "tldr": "Re-uploads and format conversions (ONNX, Core ML, GGUF, MLX, TensorRT) of models already seen: Parakeet Ultra, Parakeet v3, parakeet-redux, nemotron-labs-unified-asr, GigaAM, MOSS-Transcribe-Diarize, Nemotron 3.5 Transcribe, Whisper large-v3-turbo and Phonon-2.5.",
+      "effect": "Would touch speech recognition, but none carries a new score, and the Parakeet Ultra copies are the shipped model, so none applies.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed: Core ML, ONNX, GGUF and MLX builds; TensorRT ones are NVIDIA only"
+        },
+        "english": {
+          "pass": null,
+          "why": "mixed; GigaAM is Russian"
+        },
+        "licence": {
+          "pass": null,
+          "why": "inherited from each base"
+        },
+        "fits": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "number": {
+          "pass": false,
+          "why": "no new score on any of them"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "bases already in seen.json"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        }
+      },
+      "verdict": "near miss: number (copies and conversions with no new score)"
     }
   ]
 }
