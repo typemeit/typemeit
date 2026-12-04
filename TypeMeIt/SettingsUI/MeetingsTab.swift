@@ -475,11 +475,15 @@ private struct MeetingRow: View {
         switch MeetingState.phase(meeting, coordinator: coordinator, store: store, diarizer: diarizer) {
         case .transcribing(let run):
             HStack(spacing: 10) {
-                Text(run.stopRequested ? "pausing…" : run.progress.label)
-                    .font(Square.mono(11))
-                    .monospacedDigit()
-                    .foregroundStyle(DesignTokens.Colors.ink2)
-                    .allowsHitTesting(false)
+                // As wide as at 100%, so the pause holds still as the percentage grows.
+                ZStack(alignment: .leading) {
+                    Text(MeetingTranscriber.Progress.transcribing(1).label).hidden()
+                    Text(run.stopRequested ? "pausing…" : run.progress.label)
+                }
+                .font(Square.mono(11))
+                .monospacedDigit()
+                .foregroundStyle(DesignTokens.Colors.ink2)
+                .allowsHitTesting(false)
                 // A pause takes effect between chunks, so only while there are chunks left.
                 if case .transcribing = run.progress, !run.stopRequested { stopButton }
             }
