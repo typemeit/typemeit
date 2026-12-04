@@ -30,10 +30,11 @@ struct SquarePuffProgress: View {
 /// with a fraction it fills clockwise from twelve o'clock like
 /// `SquarePuffProgress`, each stretch of the outline in the next of the
 /// seven hues; without one, a comet of those hues circles it, its tail
-/// fading. Unlit cells show faintly.
+/// fading, and holds still under Reduce Motion. Unlit cells show faintly.
 struct SquarePuffLoader: View {
     var fraction: Double?
     var side: CGFloat = 112
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// One trip round the puff.
     static let period = 1.6
@@ -41,7 +42,7 @@ struct SquarePuffLoader: View {
     static let tail = 0.35
 
     var body: some View {
-        TimelineView(.animation(paused: fraction != nil)) { timeline in
+        TimelineView(.animation(paused: fraction != nil || reduceMotion)) { timeline in
             Canvas { context, size in
                 let cells = PuffPixels.cells
                 let cell = min(size.width, size.height) / CGFloat(PuffPixels.size)

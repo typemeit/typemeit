@@ -26,9 +26,6 @@
     border-radius: var(--radius-sm);
   }
   ::selection { background: var(--color-ink); color: var(--color-paper); }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -170,6 +167,10 @@
   .toggle[aria-checked='true']::after { transform: translateX(16px); background: var(--color-on-slab); }
   .toggle:disabled, .toggle:disabled:hover { border-color: var(--color-rule); background: transparent; cursor: not-allowed; }
   .toggle:disabled::after { background: var(--color-ink-3); }
+  /* Under Reduce Motion the knob jumps; its colour still fades. */
+  @media (prefers-reduced-motion: reduce) {
+    .toggle::after { transition-property: background-color; }
+  }
 
   /* --- Select: the native element with the chrome removed and our chevron. */
   .select { position: relative; display: inline-block; }

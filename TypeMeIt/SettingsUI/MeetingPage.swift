@@ -220,7 +220,7 @@ struct MeetingPage: View {
         guard all.indices.contains(hit) else { return }
         // A hit in an aside scrolls to the turn it is shown in.
         let turn = TranscriptRender.rows(meeting.paragraphs).first { $0.contains(all[hit].paragraph) }?[0] ?? all[hit].paragraph
-        withAnimation(.easeOut(duration: DesignTokens.Duration.n2)) { proxy.scrollTo(turn, anchor: .center) }
+        proxy.scrollTo(turn, anchor: .center)
     }
 
     /// While the audio is kept, it can go on its own and the transcript stay.
