@@ -1,0 +1,177 @@
+[
+  {
+    "name": "standup-export-job",
+    "about": "Engineering standup about a failing nightly export.",
+    "utterances": [
+      {"speaker": "You", "text": "Morning all, can everyone hear me okay?", "label": "question"},
+      {"speaker": "Priya", "text": "Yep, loud and clear."},
+      {"speaker": "Tom", "text": "Same here."},
+      {"speaker": "You", "text": "Cool, let's go round."},
+      {"speaker": "You", "text": "Priya, what are you on today?", "label": "question"},
+      {"speaker": "Priya", "text": "Still the export job."},
+      {"speaker": "Priya", "text": "It failed again overnight."},
+      {"speaker": "Tom", "text": "Do we know which step it's failing on?", "label": "ask"},
+      {"speaker": "Priya", "text": "Not yet, the logs are a bit of a mess."},
+      {"speaker": "You", "text": "What's the error rate on that job over the last week?", "label": "ask"},
+      {"speaker": "Priya", "text": "I think it's maybe one run in five but I haven't checked."},
+      {"speaker": "Tom", "text": "Is the retry limit still set to three in the worker config", "label": "ask"},
+      {"speaker": "Priya", "text": "I'd have to look."},
+      {"speaker": "You", "text": "How does the export decide which accounts to include?", "label": "ask"},
+      {"speaker": "Tom", "text": "That's a good question."},
+      {"speaker": "Tom", "text": "I think it reads a flag on the account table but don't quote me."},
+      {"speaker": "You", "text": "Tom, can you pair with Priya on this after lunch?", "label": "question"},
+      {"speaker": "Tom", "text": "Sure, happy to."},
+      {"speaker": "You", "text": "What I'd like is a fix before Friday."},
+      {"speaker": "Priya", "text": "Should be doable, right?", "label": "question"},
+      {"speaker": "You", "text": "Do you know what, let's just ship the logging change first."},
+      {"speaker": "You", "text": "Anything else blocking anyone?", "label": "question"},
+      {"speaker": "Tom", "text": "Nope."}
+    ]
+  },
+  {
+    "name": "pipeline-review",
+    "about": "Sales pipeline review.",
+    "utterances": [
+      {"speaker": "Dana", "text": "Okay so the pipeline looks healthier than last month."},
+      {"speaker": "You", "text": "How many deals did we close in November?", "label": "ask"},
+      {"speaker": "Dana", "text": "I want to say eleven, but let me double check."},
+      {"speaker": "Marcus", "text": "And what was the average deal size across those", "label": "ask"},
+      {"speaker": "You", "text": "Which region had the highest win rate this quarter?", "label": "ask"},
+      {"speaker": "Dana", "text": "Honestly it's probably the north, it usually is."},
+      {"speaker": "Marcus", "text": "How are you feeling about the Halden renewal?", "label": "question"},
+      {"speaker": "Dana", "text": "Nervous, to be honest."},
+      {"speaker": "You", "text": "When did we last hear from their procurement team?", "label": "ask"},
+      {"speaker": "Dana", "text": "I think two weeks ago, I sent a follow-up on Monday."},
+      {"speaker": "Marcus", "text": "Did they ever sign the updated order form?", "label": "ask"},
+      {"speaker": "You", "text": "How we price the add-ons is something we should revisit."},
+      {"speaker": "Marcus", "text": "Do you think we should discount them?", "label": "question"},
+      {"speaker": "You", "text": "Maybe, let's see."},
+      {"speaker": "Dana", "text": "Can you send me the deck after this?", "label": "question"},
+      {"speaker": "You", "text": "Will do."},
+      {"speaker": "Marcus", "text": "Um, is there a dashboard for churn by plan type?", "label": "ask"},
+      {"speaker": "Dana", "text": "There was one, not sure it's still maintained."}
+    ]
+  },
+  {
+    "name": "support-login-spike",
+    "about": "Support escalation after a release.",
+    "utterances": [
+      {"speaker": "Leah", "text": "So we've had a spike in tickets about login failures since yesterday."},
+      {"speaker": "You", "text": "How many tickets came in since the release went out?", "label": "ask"},
+      {"speaker": "Sam", "text": "Are they all on the mobile app or web too?", "label": "ask"},
+      {"speaker": "Leah", "text": "Mostly mobile from what I've seen."},
+      {"speaker": "You", "text": "I'm wondering whether the session timeout changed in that release.", "label": "ask"},
+      {"speaker": "Sam", "text": "Who shipped that change, do you know?", "label": "ask"},
+      {"speaker": "Leah", "text": "I can't remember off the top of my head."},
+      {"speaker": "You", "text": "Can you hear that echo or is it just me?", "label": "question"},
+      {"speaker": "Sam", "text": "It's just you, I think."},
+      {"speaker": "You", "text": "Okay, sorry."},
+      {"speaker": "Leah", "text": "What do we tell customers in the meantime?", "label": "question"},
+      {"speaker": "Sam", "text": "Is there a known issue article for this already?", "label": "ask"},
+      {"speaker": "You", "text": "Who wouldn't want a quiet Friday, honestly?", "label": "question"},
+      {"speaker": "Leah", "text": "Ha, fair."},
+      {"speaker": "Sam", "text": "What's the average first response time this week compared to last week?", "label": "ask"},
+      {"speaker": "You", "text": "Let's get a holding reply out today."}
+    ]
+  },
+  {
+    "name": "one-to-one",
+    "about": "A one-to-one: mostly questions for a person.",
+    "utterances": [
+      {"speaker": "You", "text": "How was your weekend?", "label": "question"},
+      {"speaker": "Jordan", "text": "Good thanks, we went walking up in the hills."},
+      {"speaker": "You", "text": "Oh nice, where did you go?", "label": "question"},
+      {"speaker": "Jordan", "text": "Just near the reservoir, nothing fancy."},
+      {"speaker": "You", "text": "How are you finding the new project?", "label": "question"},
+      {"speaker": "Jordan", "text": "It's good, a bit overwhelming at times."},
+      {"speaker": "You", "text": "What would make it easier?", "label": "question"},
+      {"speaker": "Jordan", "text": "Probably clearer priorities, if I'm honest."},
+      {"speaker": "Jordan", "text": "Do you know if the design review is still on Thursday?", "label": "question"},
+      {"speaker": "You", "text": "I think so, I'll check."},
+      {"speaker": "You", "text": "Is there anything you need from me this week?", "label": "question"},
+      {"speaker": "Jordan", "text": "No, I think I'm good."},
+      {"speaker": "Jordan", "text": "Actually, how many people are on the on-call rota now?", "label": "ask"},
+      {"speaker": "You", "text": "Not sure, maybe six?"}
+    ]
+  },
+  {
+    "name": "campaign-analytics",
+    "about": "Marketing review of a new campaign.",
+    "utterances": [
+      {"speaker": "Chris", "text": "The campaign went live on Tuesday."},
+      {"speaker": "You", "text": "What's the conversion rate on the landing page so far?", "label": "ask"},
+      {"speaker": "Anna", "text": "Last I looked it was around three percent."},
+      {"speaker": "Chris", "text": "How does that compare to the spring campaign?", "label": "ask"},
+      {"speaker": "You", "text": "do we track sign ups by referral source", "label": "ask"},
+      {"speaker": "Anna", "text": "We do, it's in the attribution table."},
+      {"speaker": "Chris", "text": "Which channel brought in the most trials last month", "label": "ask"},
+      {"speaker": "You", "text": "What do you all think of the new headline?", "label": "question"},
+      {"speaker": "Anna", "text": "I like it, it's punchier."},
+      {"speaker": "Chris", "text": "Could we try a version with the price in it?", "label": "question"},
+      {"speaker": "You", "text": "Why not, let's test it."},
+      {"speaker": "Anna", "text": "How much did we spend on paid social in October?", "label": "ask"},
+      {"speaker": "Chris", "text": "I'd have to ask finance."},
+      {"speaker": "You", "text": "TMI, what was our cost per trial last month?", "label": "ask"},
+      {"speaker": "Anna", "text": "Right, shall we wrap up?", "label": "question"},
+      {"speaker": "Chris", "text": "Sounds good."}
+    ]
+  },
+  {
+    "name": "incident-review",
+    "about": "Review of a gateway outage.",
+    "utterances": [
+      {"speaker": "Ravi", "text": "So the outage started at about two in the afternoon."},
+      {"speaker": "You", "text": "Which service threw the first errors?", "label": "ask"},
+      {"speaker": "Ellie", "text": "The gateway, then everything downstream."},
+      {"speaker": "Ravi", "text": "Was the database CPU spiking before that?", "label": "ask"},
+      {"speaker": "You", "text": "Where is the rate limit for the gateway configured?", "label": "ask"},
+      {"speaker": "Ellie", "text": "It's in the shared config repo, I think."},
+      {"speaker": "Ravi", "text": "How long did it take us to roll back?", "label": "ask"},
+      {"speaker": "Ellie", "text": "About forty minutes, which isn't great."},
+      {"speaker": "You", "text": "Why did nobody get paged sooner?", "label": "question"},
+      {"speaker": "Ravi", "text": "Good question, the alert went to the old channel."},
+      {"speaker": "You", "text": "Right, does that make sense to everyone?", "label": "question"},
+      {"speaker": "Ellie", "text": "Yeah."},
+      {"speaker": "Ravi", "text": "Have we had an outage like this before?", "label": "ask"},
+      {"speaker": "You", "text": "What we need is a proper runbook."},
+      {"speaker": "Ellie", "text": "Who's going to write it?", "label": "question"},
+      {"speaker": "You", "text": "I'll take it."}
+    ]
+  },
+  {
+    "name": "hiring-sync",
+    "about": "Hiring sync for a backend role.",
+    "utterances": [
+      {"speaker": "Grace", "text": "We've got three candidates for the backend role."},
+      {"speaker": "You", "text": "What did you think of the second one?", "label": "question"},
+      {"speaker": "Ben", "text": "Strong on systems, a bit quiet in the pairing session."},
+      {"speaker": "Grace", "text": "Would you hire her?", "label": "question"},
+      {"speaker": "Ben", "text": "Probably, yes."},
+      {"speaker": "You", "text": "How many applications have we had for the role in total?", "label": "ask"},
+      {"speaker": "Grace", "text": "Somewhere around ninety I think."},
+      {"speaker": "Ben", "text": "Is the take home test still the one with the payments API?", "label": "ask"},
+      {"speaker": "You", "text": "Can we move the final interviews to next week?", "label": "question"},
+      {"speaker": "Grace", "text": "Should be fine, I'll check with the panel."},
+      {"speaker": "Ben", "text": "Okay, anything else?", "label": "question"},
+      {"speaker": "You", "text": "No, that's it, thanks both."}
+    ]
+  },
+  {
+    "name": "budget-unpunctuated",
+    "about": "Budget planning, written as a speech model with no punctuation gives it.",
+    "utterances": [
+      {"speaker": "Nina", "text": "so the budget for next year is due by the end of the month"},
+      {"speaker": "You", "text": "how much did we spend on cloud hosting last quarter", "label": "ask"},
+      {"speaker": "Olu", "text": "it was a bit over plan i know that much"},
+      {"speaker": "Nina", "text": "what's driving the increase is it storage or compute", "label": "ask"},
+      {"speaker": "You", "text": "um so how do we usually split the hosting cost between teams", "label": "ask"},
+      {"speaker": "Olu", "text": "by headcount mostly which nobody likes"},
+      {"speaker": "Nina", "text": "are we okay to go over by ten percent", "label": "question"},
+      {"speaker": "You", "text": "i'd rather not if we can help it"},
+      {"speaker": "Olu", "text": "do you want me to pull together some options", "label": "question"},
+      {"speaker": "You", "text": "yes please that would be great"},
+      {"speaker": "Nina", "text": "how many open purchase orders do we have right now", "label": "ask"},
+      {"speaker": "Olu", "text": "a few i think"}
+    ]
+  }
+]

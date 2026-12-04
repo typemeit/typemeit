@@ -12,6 +12,8 @@
 #   make meeting-eval       score meeting summaries and titles on Apple Intelligence
 #   make asr-eval ARGS=...  score speech models and diarizers against AssemblyAI (Scripts/asr-eval/README.md)
 #   make asr-eval-test      unit tests for the asr-eval scoring
+#   make question-eval ARGS=...  score question spotting for the meeting pill (Scripts/question-eval/README.md)
+#   make question-eval-test unit tests for the question-eval scoring
 #   make site-shots         build the dev app and retake the website's app shots (web/shots)
 #   make model-trials      build docs/model-trials.md and typeme.it/models from docs/model-trials.json
 #   make diarizer-model     fetch both speaker models' files and tar them
@@ -55,7 +57,7 @@ DIARIZER_PINNED_SHA := $(shell sed -n 's/.*let sha256 = "\([0-9a-f]*\)".*/\1/p' 
 DIARIZER_PINNED_BYTES := $(shell sed -n 's/.*let expectedBytes: Int64 = \([0-9_]*\).*/\1/p' $(DIARIZER_STORE) | tr -d _)
 
 .DEFAULT_GOAL := help
-.PHONY: help site-shots fresh-install fresh-install-restore asr-model asr-model-sums asr-model-verify asr-model-publish asr-model-verify-url eval meeting-eval asr-eval asr-eval-test model-trials bench \
+.PHONY: help site-shots fresh-install fresh-install-restore asr-model asr-model-sums asr-model-verify asr-model-publish asr-model-verify-url eval meeting-eval asr-eval asr-eval-test question-eval question-eval-test model-trials bench \
 	diarizer-model diarizer-model-sums diarizer-model-verify diarizer-model-publish diarizer-model-verify-url
 
 help:
@@ -139,6 +141,14 @@ asr-eval:
 
 asr-eval-test:
 	cd Scripts/asr-eval && python3 -m unittest discover -s tests
+
+# Question spotting for the meeting pill on written meetings, whole and word by word,
+# e.g. make question-eval ARGS="run rule --prefixes".
+question-eval:
+	python3 Scripts/question-eval/qeval.py $(ARGS)
+
+question-eval-test:
+	cd Scripts/question-eval && python3 -m unittest discover -s tests
 
 # docs/model-trials.json is the trial log; this writes the Markdown table and
 # the web page from it.
