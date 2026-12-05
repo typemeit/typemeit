@@ -326,6 +326,9 @@ a { color: inherit; }
 
 .end { border-top: 1px solid var(--tmi-rule); padding-block: 96px 120px; }
 .end h2 { max-width: 30ch; }
+/* The puff's noise again as a dot screen, closing the page the way the cloud opens it. */
+.screen { display: block; width: 100%; margin-top: -96px; height: clamp(300px, 44vw, 560px); color: var(--tmi-ink); pointer-events: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 65%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 65%, transparent); }
 
 /* Copy the scroll has not typed yet, in a text field's placeholder grey. */
 .w { color: var(--tmi-ink-a48); transition: color var(--duration-2) var(--ease-out); }
@@ -509,6 +512,8 @@ Sam said he'd send the revised numbers on Friday. That was in this morning's "La
   </section>
 </main>
 
+<canvas class="screen" aria-hidden="true"></canvas>
+
 <footer class="wrap"><div class="foot">
   <span>type me it</span>
   <ul><li><a href="/models">Models</a></li><li><a href="/shop">Shop</a></li><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="https://github.com/typemeit/typemeit">GitHub</a></li><li><a href="mailto:hello@typeme.it">hello@typeme.it</a></li></ul>
@@ -517,8 +522,10 @@ Sam said he'd send the revised numbers on Friday. That was in this morning's "La
 <script src="puff.glsl.js"></script>
 <script src="puff-hero.js"></script>
 <script src="scenes.js"></script>
+<script src="dots.js"></script>
 <script>
 "use strict";
+mountDots(document.querySelector(".screen"), { pitch: 9, period: 40, seed: 3 });
 // The first screen's puff and the bar's, in white smoke on the dark page;
 // a click on a cloud sends lightning.
 {
