@@ -83,7 +83,8 @@ struct MeetingsTab: View {
             if let live = coordinator.recording { MeetingsLiveBand(live: live) }
             modelStatus
             if store.meetings.isEmpty {
-                message { Text("nothing yet") }
+                // No words: the dot screen says the list is empty.
+                Spacer(minLength: 0).frame(maxWidth: .infinity).dotScreenFloor(seed: 9)
             } else if rows.isEmpty {
                 message {
                     HStack(spacing: 6) {

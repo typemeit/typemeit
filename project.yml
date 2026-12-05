@@ -294,6 +294,7 @@ targets:
       # What SquareFingerprint draws.
       - TypeMeIt/Meetings/MeetingFingerprint.swift
       - TypeMeIt/Overlay/PuffView.swift
+      - TypeMeIt/Overlay/DotScreenView.swift
       - TypeMeIt/Overlay/Puff.metal
       - TypeMeIt/Resources/Assets.xcassets
     dependencies:
