@@ -212,7 +212,7 @@ def page(data):
 
 <ul class="in-use" aria-label="In the app now">{in_use}</ul>
 
-<nav class="filters" aria-label="Filter trials" hidden><button type="button" data-filter="" aria-pressed="true">All</button>{filters}</nav>
+<nav class="filters" aria-label="Filter trials"><button type="button" data-filter="" aria-pressed="true">All</button>{filters}</nav>
 
 {chr(10).join(sections)}
 
@@ -224,11 +224,11 @@ def page(data):
 </main>
 <script>
 "use strict";
-// Filter buttons: one group or one status at a time. Without the script every
-// trial shows, so the page reads the same to search engines.
+// Filter buttons: one group or one status at a time. Without scripting the
+// bar is not drawn (models.css) and every trial shows, so the page reads the
+// same to search engines.
 {{
   const nav = document.querySelector(".filters");
-  nav.hidden = false;
   nav.addEventListener("click", (event) => {{
     const button = event.target.closest("button");
     if (!button) return;
