@@ -68,6 +68,8 @@ struct MeetingPage: View {
     private static let titleSize: CGFloat = 30
     /// Above the puff that stands in for the transcript while it is read.
     private static let readingPuffInset: CGFloat = 64
+    /// The side of one of its pixels.
+    private static let readingPuffCell: CGFloat = 8
     private static let dateSize: CGFloat = 12
     /// Between the title and the date line under it.
     private static let dateGap: CGFloat = 10
@@ -282,8 +284,11 @@ struct MeetingPage: View {
             asking
             hooks
             // The first track is read before any line can show who said it.
+            // The tracks are as long as each other, so all but the last are
+            // this share of the chunks, and the puff is full as lines arrive.
             if let run = coordinator.transcribing, run.id == meeting.id, meeting.paragraphs.isEmpty {
-                SquarePuffLoader(fraction: run.fraction)
+                let reading = Double(max(meeting.tracks.count - 1, 1)) / Double(max(meeting.tracks.count, 1))
+                SquarePuffLoader(fraction: min(1, run.fraction / reading), side: MeetingPage.readingPuffCell * CGFloat(PuffPixels.size))
                     .frame(maxWidth: .infinity)
                     .padding(.top, MeetingPage.readingPuffInset)
             } else {
