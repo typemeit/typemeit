@@ -129,30 +129,36 @@ struct MeetingPage: View {
                         onSubmit: step, onCancel: { if find.isEmpty { back() } else { find = "" } })
                 .frame(width: 200)
                 .padding(.trailing, 4)
-            if ClaudeDesktop.installed, meeting.isDone, !meeting.paragraphs.isEmpty, !live {
+            // Each action keeps its place while the meeting records,
+            // transcribes and summarises, disabled until it applies, so the
+            // find field beside them never moves.
+            if ClaudeDesktop.installed {
                 SquareClaudeButton(title: "open in claude", iconOnly: true) {
                     if let prompt = ClaudeDesktop.prompt(meeting: meeting.id) { ClaudeDesktop.open(prompt: prompt) }
                 }
+                .disabled(!meeting.isDone || meeting.paragraphs.isEmpty || live)
             }
             PageCopyButton(help: "copy the transcript") { Output.copyToClipboard(meeting.transcriptText) }
                 .disabled(meeting.paragraphs.isEmpty)
-            if shareReady {
-                // The share menu under the button, after asking whether
-                // Claude's part goes too; the button can also be dragged,
-                // which drops the transcript-only `.tmi` file into a message
-                // or a folder (docs/meetings.md 7.16).
-                Button {
-                    if MeetingShare.hasClaude(meeting) { askingShare = true } else { share(includingClaude: false) }
-                } label: {
-                    SquareIcon("akar-share-box", size: 14)
-                }
-                .buttonStyle(SquareIconButtonStyle())
-                .help("share")
-                .accessibilityLabel("share")
-                .background(SharePicker(file: sharing) { sharing = nil })
-                .squarePopover(isPresented: $askingShare) { shareConfirm }
-                .onDrag { store.shareFile(meeting.id).flatMap(NSItemProvider.init(contentsOf:)) ?? NSItemProvider() }
+            // The share menu under the button, after asking whether
+            // Claude's part goes too; the button can also be dragged,
+            // which drops the transcript-only `.tmi` file into a message
+            // or a folder (docs/meetings.md 7.16).
+            Button {
+                if MeetingShare.hasClaude(meeting) { askingShare = true } else { share(includingClaude: false) }
+            } label: {
+                SquareIcon("akar-share-box", size: 14)
             }
+            .buttonStyle(SquareIconButtonStyle())
+            .help("share")
+            .accessibilityLabel("share")
+            .background(SharePicker(file: sharing) { sharing = nil })
+            .squarePopover(isPresented: $askingShare) { shareConfirm }
+            .onDrag {
+                guard shareReady else { return NSItemProvider() }
+                return store.shareFile(meeting.id).flatMap(NSItemProvider.init(contentsOf:)) ?? NSItemProvider()
+            }
+            .disabled(!shareReady)
             // Edits the title and every speaker's name, those the meeting gave too.
             Button {
                 if renaming {
@@ -170,13 +176,12 @@ struct MeetingPage: View {
             .buttonStyle(SquareIconButtonStyle())
             .help(renaming ? "done" : "edit")
             .accessibilityLabel(renaming ? "done" : "edit")
-            if !live {
-                Button { deleting.toggle() } label: { SquareIcon("akar-trash-can", size: 14) }
-                    .buttonStyle(SquareIconButtonStyle())
-                    .help("delete")
-                    .accessibilityLabel("delete")
-                    .squarePopover(isPresented: $deleting) { deleteConfirm }
-            }
+            Button { deleting.toggle() } label: { SquareIcon("akar-trash-can", size: 14) }
+                .buttonStyle(SquareIconButtonStyle())
+                .help("delete")
+                .accessibilityLabel("delete")
+                .squarePopover(isPresented: $deleting) { deleteConfirm }
+                .disabled(live)
         }
     }
 
@@ -495,10 +500,14 @@ struct MeetingPage: View {
         switch MeetingState.phase(meeting, coordinator: coordinator, store: store, diarizer: DiarizerModelStore.shared) {
         case .transcribing(let run):
             HStack(spacing: 12) {
-                Text(run.stopRequested ? "pausing…" : run.progress.label)
-                    .font(Square.mono(12))
-                    .monospacedDigit()
-                    .foregroundStyle(DesignTokens.Colors.ink2)
+                // As wide as at 100%, so the bar and pause hold still as the percentage grows.
+                ZStack(alignment: .leading) {
+                    Text(MeetingTranscriber.Progress.transcribing(1).label).hidden()
+                    Text(run.stopRequested ? "pausing…" : run.progress.label)
+                }
+                .font(Square.mono(12))
+                .monospacedDigit()
+                .foregroundStyle(DesignTokens.Colors.ink2)
                 // A pause takes effect between chunks, so only while there are chunks left.
                 if case .transcribing = run.progress {
                     SquareBar(fraction: run.fraction, width: 220)
