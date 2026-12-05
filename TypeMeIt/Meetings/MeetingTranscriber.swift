@@ -67,6 +67,11 @@ enum MeetingTranscriber {
                 // tracks' loudness alone, known before the words are.
                 let showing = trackWords.count == meeting.tracks.count - 1
                 let echoOnMic = showing && meeting.kind == .call && rms[.mic].flatMap { mic in rms[.others].map { echo(mic: mic, others: $0) } } == .affected
+                let lag = echoOnMic ? rms[.mic].flatMap { mic in rms[.others].map { EchoLag.read(micEnvelope: mic, othersEnvelope: $0, envelopeHz: rmsEnvelopeHz) } } : nil
+                // Folded once each: the words before `settledTo`, which the
+                // chunks still to come no longer change.
+                var settled = meeting.tracks.map { TrackWords(role: speakerID(for: $0.role), words: []) }
+                var settledTo = Duration.zero
                 let cuts = ChunkCutter.cuts(peaks: envelopes.peaks, frameMs: peakEnvelopeMs, maxChunkMs: Fixed.meetingChunkSeconds * 1000,
                                             overlapMs: Fixed.meetingChunkOverlapSeconds * 1000, searchMs: Fixed.meetingChunkSearchSeconds * 1000)
                 let scratch = folder.appendingPathComponent("words-\(track.role.rawValue).json")
@@ -92,17 +97,26 @@ enum MeetingTranscriber {
                     meeting.transcription.done[track.role.rawValue] = index + 1
                     if showing {
                         // Under each track's speaker, down to the end of this
-                        // chunk, without the far end's voice the mic picked up.
-                        var shown = trackWords + [words]
-                        if echoOnMic, let mic = rms[.mic], let others = rms[.others],
-                           let m = shown.firstIndex(where: { $0.role == Meeting.Speaker.you }), let o = shown.firstIndex(where: { $0.role == Meeting.Speaker.them }) {
-                            let folded = EchoFold.fold(mic: shown[m].words, others: shown[o].words, micEnvelope: mic, othersEnvelope: others, envelopeHz: rmsEnvelopeHz)
-                            shown[m].words = folded.mic
-                            shown[o].words = folded.others
-                        }
+                        // chunk, without the far end's voice the mic picked
+                        // up. Only the stretch since `settledTo` is folded, so
+                        // a chunk costs the same late in a long meeting as early.
                         let readTo = Duration.milliseconds(range.upperBound)
-                        for i in shown.indices { shown[i].words.removeAll { $0.start >= readTo } }
+                        var stretch = (trackWords + [words]).map { track in
+                            TrackWords(role: track.role, words: track.words.filter { $0.start >= settledTo && $0.start < readTo })
+                        }
+                        if let lag, let mic = rms[.mic], let others = rms[.others],
+                           let m = stretch.firstIndex(where: { $0.role == Meeting.Speaker.you }), let o = stretch.firstIndex(where: { $0.role == Meeting.Speaker.them }) {
+                            let folded = EchoFold.fold(mic: stretch[m].words, others: stretch[o].words, micEnvelope: mic, othersEnvelope: others,
+                                                       envelopeHz: rmsEnvelopeHz, lag: lag)
+                            stretch[m].words = folded.mic
+                            stretch[o].words = folded.others
+                        }
+                        let shown = zip(settled, stretch).map { TrackWords(role: $1.role, words: $0.words + $1.words) }
                         meeting.paragraphs = TranscriptMerge.paragraphs(tracks: shown, segments: nil, dictations: dictationSpans, gap: gap)
+                        // The next chunk overlaps this one and may change the words it overlaps.
+                        let nextFrom = cuts.indices.contains(index + 1) ? Duration.milliseconds(cuts[index + 1].lowerBound) : readTo
+                        settled = zip(settled, stretch).map { TrackWords(role: $1.role, words: $0.words + $1.words.filter { $0.start < nextFrom }) }
+                        settledTo = nextFrom
                     }
                     doneChunks += 1
                     progress(.transcribing(Double(doneChunks) / Double(max(totalChunks, 1))))

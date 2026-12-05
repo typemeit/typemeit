@@ -66,7 +66,8 @@ struct MeetingPage: View {
     /// Between the fingerprint and the title beside it.
     private static let fingerprintGap: CGFloat = 24
     private static let titleSize: CGFloat = 30
-    private static let readingPuffSide: CGFloat = 56
+    /// Above the puff that stands in for the transcript while it is read.
+    private static let readingPuffInset: CGFloat = 64
     private static let dateSize: CGFloat = 12
     /// Between the title and the date line under it.
     private static let dateGap: CGFloat = 10
@@ -280,28 +281,30 @@ struct MeetingPage: View {
             state.padding(.top, 20)
             asking
             hooks
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .lastTextBaseline) {
-                    SquareSubhead(text: "transcript", first: true)
-                    Spacer()
-                    if recording {
-                        Button(coordinator.transcribingSoFar ? "transcribing…" : "transcribe now") {
-                            Task { await coordinator.transcribeSoFar() }
+            // The first track is read before any line can show who said it.
+            if let run = coordinator.transcribing, run.id == meeting.id, meeting.paragraphs.isEmpty {
+                SquarePuffLoader(fraction: run.fraction)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, MeetingPage.readingPuffInset)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .lastTextBaseline) {
+                        SquareSubhead(text: "transcript", first: true)
+                        Spacer()
+                        if recording {
+                            Button(coordinator.transcribingSoFar ? "transcribing…" : "transcribe now") {
+                                Task { await coordinator.transcribeSoFar() }
+                            }
+                            .buttonStyle(SquareButtonStyle(kind: .quiet))
+                            .disabled(coordinator.transcribingSoFar)
                         }
-                        .buttonStyle(SquareButtonStyle(kind: .quiet))
-                        .disabled(coordinator.transcribingSoFar)
                     }
-                }
-                // The first track is read before any line can show who said it.
-                if let run = coordinator.transcribing, run.id == meeting.id, meeting.paragraphs.isEmpty {
-                    SquarePuffLoader(fraction: run.fraction, side: MeetingPage.readingPuffSide)
-                } else {
                     MeetingTranscript(meeting: meeting, audio: audioURLs, find: query,
                                       current: hits.indices.contains(hit) ? hits[hit] : nil,
                                       naming: naming)
                 }
+                .padding(.top, 26)
             }
-            .padding(.top, 26)
         }
         .padding(.top, 26)
         .padding(.leading, 44)
