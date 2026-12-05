@@ -173,11 +173,17 @@ enum RosterRules {
             }
         }
 
+        /// What Chrome's tab strip puts between a tab's page title and the
+        /// tab's state: `Meet – Design review - Camera or microphone recording`.
+        static let tabStateSeparator = " - "
+
         /// The calls open across a browser's windows. A window's visible tab
         /// is its web area, with an address (`areas`); a tab behind it is
         /// only its title in the tab strip (`tabTitles`), which names the call
-        /// or shows its code. A tab already read from its area is skipped, and
-        /// a tab that is not a call (Meet's home page, "Google Meet") too.
+        /// or shows its code. The visible tab is in the tab strip too, under
+        /// its page title with any state after it, and is skipped there. So
+        /// is a tab already read, and one that is not a call (Meet's home
+        /// page, "Google Meet").
         static func calls(areas: [(address: String, title: String?)], tabTitles: [String]) -> [Call] {
             var calls: [Call] = []
             func add(_ call: Call) {
@@ -189,7 +195,10 @@ enum RosterRules {
                 guard let code = code(in: area.address) else { continue }
                 add(Call(code: code, name: area.title.flatMap(name(inTitle:))))
             }
-            for title in tabTitles { add(Call(code: code(inTitle: title), name: name(inTitle: title))) }
+            let pageTitles = areas.compactMap(\.title)
+            for title in tabTitles where !pageTitles.contains(where: { title == $0 || title.hasPrefix($0 + tabStateSeparator) }) {
+                add(Call(code: code(inTitle: title), name: name(inTitle: title)))
+            }
             return calls
         }
     }

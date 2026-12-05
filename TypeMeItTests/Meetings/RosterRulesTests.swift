@@ -171,6 +171,16 @@ struct RosterRulesTests {
         #expect(calls.map(\.label) == ["meet.google.com/abc-defg-hij", "meet.google.com/xyz-wxyz-xyz", "Weekly sync"])
     }
 
+    @Test func theVisibleTabInTheTabStripIsTheSameCall() {
+        let calls = RosterRules.Meet.calls(
+            areas: [("https://meet.google.com/meet/abc-defg-hij", "Meet – Design review")],
+            tabTitles: ["Meet – Design review - Camera or microphone recording", "Meet – Design review 2"])
+        #expect(calls == [
+            .init(code: "abc-defg-hij", name: "Design review"),
+            .init(code: nil, name: "Design review 2"),
+        ])
+    }
+
     @Test func meetsHomePageIsNotACall() {
         #expect(RosterRules.Meet.calls(areas: [("https://meet.google.com/landing", "Google Meet")], tabTitles: ["Google Meet"]).isEmpty)
     }
