@@ -226,6 +226,16 @@ enum MeetingTranscriber {
             if await MainActor.run(body: { Settings.shared.meetingLearnVoices }) {
                 await VoiceLibrary.shared.learn(meeting, folder: folder)
                 await VoiceLibrary.shared.refreshMap()
+                // Before the summary and the hooks, so they have the names too.
+                let meetings = await MainActor.run { MeetingStore.shared.meetings }
+                let sure = (await VoiceLibrary.shared.suggestions(for: meeting, among: meetings) ?? [:]).filter(\.value.sure).mapValues(\.name)
+                let named = SpeakerAssign.nameByVoice(sure, in: meeting)
+                let newlyNamed = zip(meeting.speakers, named.speakers).filter { $0 != $1 }.count
+                if newlyNamed > 0 {
+                    meeting = named
+                    await save(meeting)
+                    DebugLog.write("Meeting speakers named by voice: \(counted(newlyNamed, "speaker"))")
+                }
             }
             if Task.isCancelled { throw Failure.cancelled }
             if !meeting.paragraphs.isEmpty {
@@ -376,7 +386,7 @@ enum MeetingTranscriber {
                 let echo = RoomVoices.echoVoices(segments, farEnd: farEnd, echoShare: Fixed.meetingEchoVoiceShare)
                 let micVoicePrints = try await Diarizer.shared.voices(of: segments.filter { !echo.contains($0.speaker) }, in: url)
                 let posteriors = await VoiceLibrary.shared.posteriors(of: micVoicePrints, among: otherMeetings) ?? [:]
-                let userVoices = RoomVoices.heardAsUser(posteriors, user: VoiceNames.youName, sure: Fixed.meetingVoiceSuggestPosterior)
+                let userVoices = RoomVoices.heardAsUser(posteriors, user: VoiceNames.youName, sure: Fixed.meetingVoiceUserPosterior)
                 if !userVoices.isEmpty {
                     let split = RoomVoices.split(segments, echo: echo, loudness: loudness(segments), heardAsUser: userVoices)
                     DebugLog.write("Meeting room voices: \(counted(Set(segments.map(\.speaker)).count, "voice")) on the mic, \(echo.count) echo, \(userVoices.values.filter { $0 }.count) heard as the user, \(counted(split?.others.count ?? 0, "person")) beside the user")

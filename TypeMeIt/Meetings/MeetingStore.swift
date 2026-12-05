@@ -175,6 +175,21 @@ final class MeetingStore {
         return assigned
     }
 
+    /// Several speakers' choices at once, saved once.
+    func assign(_ choices: [String: SpeakerAssign.Choice], in id: UUID) {
+        guard var meeting = meeting(id) else { return }
+        for (speaker, choice) in choices.sorted(by: { $0.key < $1.key }) { meeting = SpeakerAssign.apply(choice, to: speaker, in: meeting) }
+        save(meeting)
+    }
+
+    /// Names the speakers the voice model is sure of (`SpeakerAssign.nameByVoice`),
+    /// saving only when one was still unknown.
+    func nameByVoice(_ names: [String: String], in id: UUID) {
+        guard let meeting = meeting(id) else { return }
+        let named = SpeakerAssign.nameByVoice(names, in: meeting)
+        if named != meeting { save(named) }
+    }
+
     /// Moves the folders to the Trash. A meeting being recorded or
     /// transcribed is left alone: its files are still being written.
     /// Deletes a meeting's kept audio and keeps its transcript, leaving it as
