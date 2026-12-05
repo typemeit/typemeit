@@ -59,6 +59,9 @@ struct SettingsView: View {
             .background(DesignTokens.Colors.paper)
         }
         .tint(DesignTokens.Colors.ink)
+        #if DEBUG
+        .overlay(alignment: .bottom) { DebugDataBar() }
+        #endif
         .frame(minWidth: 900, minHeight: 640)
         .onAppear { takeRequestedTab(); Updates.shared.checkNow(); appState.visibleTab = tab }
         .onDisappear { appState.visibleTab = nil }

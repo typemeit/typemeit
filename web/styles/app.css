@@ -206,6 +206,9 @@
     font: inherit; font-size: var(--text-ui); line-height: 1;
     cursor: pointer;
     transition: background-color var(--duration-1) var(--ease-out);
+    /* As wide as its longest option; in a row too narrow for that, it
+       shrinks and the chosen option ends in an ellipsis. */
+    width: 100%; text-overflow: ellipsis;
   }
   .select select:hover { background: var(--color-ink-a04); }
   .select .icon {

@@ -491,7 +491,8 @@ struct MeetingPage: View {
         let time = Date.FormatStyle.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
         if recording { return "\(day) · \(meeting.started.formatted(time))– · live" }
         let end = meeting.ended ?? meeting.started.addingTimeInterval(Double(meeting.durationMs) / 1000)
-        return "\(day) · \(meeting.started.formatted(time))–\(end.formatted(time)) · \(Meeting.durationLabel(meeting.duration))"
+        // A word joiner after the dash keeps the two times on one line.
+        return "\(day) · \(meeting.started.formatted(time))–\u{2060}\(end.formatted(time)) · \(Meeting.durationLabel(meeting.duration))"
     }
 
     /// How far its transcription has got, what it still needs, or its summary.

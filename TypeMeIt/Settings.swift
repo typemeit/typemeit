@@ -32,7 +32,7 @@ enum Appearance: String, Codable, CaseIterable, Sendable {
 final class Settings {
     static let shared = Settings(defaults: .standard)
 
-    private let defaults: UserDefaults
+    private var defaults: UserDefaults
     /// Hooks `typemeit-mcp` writes from its own process: UserDefaults tells
     /// key-value observers of changes made by other processes.
     @ObservationIgnored private var hooksObservation: NSKeyValueObservation?
@@ -270,6 +270,29 @@ final class Settings {
         customWords.removeAll { $0.caseInsensitiveCompare(word) == .orderedSame }
     }
 }
+
+#if DEBUG
+extension Settings {
+    /// A throwaway suite that takes every setting saved while a fixture shows.
+    private static let fixtureSuite = "it.typeme.typemeit.dev.fixture"
+
+    /// Shows a fixture's custom words and hooks in place of the stored ones
+    /// (`DebugData`), saving any change meanwhile to a throwaway suite
+    /// until `hideFixture` reads the stored ones back.
+    func showFixture(words: [String], hooks: [MeetingHook]) {
+        UserDefaults.standard.removePersistentDomain(forName: Settings.fixtureSuite)
+        defaults = UserDefaults(suiteName: Settings.fixtureSuite) ?? defaults
+        customWords = words
+        meetingHooks = hooks
+    }
+
+    func hideFixture() {
+        defaults = .standard
+        customWords = Stored.customWords.load(defaults)
+        meetingHooks = Stored.meetingHooks.load(defaults)
+    }
+}
+#endif
 
 extension Settings {
     /// Every setting's UserDefaults key and its value when nothing is stored.

@@ -365,6 +365,9 @@ a { color: inherit; }
 }
 @media (max-width: 480px) {
   .prompt { min-width: 0; width: 100%; }
+  /* Where the message and both buttons don't fit on one line, the message
+     takes two, so the buttons stay on screen. */
+  .prompt .msg { min-width: 0; white-space: normal; line-height: 1.2; }
 }
 
 @media (prefers-reduced-motion: reduce) {
