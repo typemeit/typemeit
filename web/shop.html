@@ -248,9 +248,11 @@ main { padding-top: var(--bar); }
 .buy a .price { color: var(--tmi-ink-3); white-space: nowrap; }
 .buy a:hover .price { color: inherit; }
 
-/* The puff's noise as a dot screen, the shop's print look, full width above the footer. */
-.screen { display: block; width: 100vw; margin-left: calc(50% - 50vw); height: clamp(240px, 36vw, 460px); color: var(--tmi-ink); pointer-events: none;
-  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 65%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 65%, transparent); }
+/* The dot screen behind the panels, drawn by dots.js across the window's full width in its color. */
+html { overflow-x: clip; }
+.dotted { position: relative; isolation: isolate; }
+.dots { position: absolute; z-index: -1; top: 0; display: block; color: var(--tmi-ink-a08); opacity: 0.8; pointer-events: none; animation: dots-in 600ms var(--ease-out); }
+@keyframes dots-in { from { opacity: 0; } }
 .foot { border-top: 1px solid var(--tmi-rule); padding: 28px 0 40px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; font: 400 12px/1.35 var(--font-mono); letter-spacing: 0; color: var(--tmi-ink-3); }
 .foot ul { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; list-style: none; }
 .foot a { text-decoration: none; transition: color var(--duration-1) var(--ease-out); }
@@ -306,8 +308,6 @@ main { padding-top: var(--bar); }
     </div></div>
   </div></section>
 
-  <canvas class="screen" aria-hidden="true"></canvas>
-
   <footer class="foot">
     <span>type me it</span>
     <ul><li><a href="/shop">Shop</a></li><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="https://github.com/typemeit/typemeit">GitHub</a></li><li><a href="mailto:hello@typeme.it">hello@typeme.it</a></li></ul>
@@ -320,7 +320,7 @@ main { padding-top: var(--bar); }
 <script src="dots.js"></script>
 <script>
 "use strict";
-mountDots(document.querySelector(".screen"), { pitch: 8, period: 40, seed: 11 });
+paintDots(".head, .band", { clear: ".head h1, .band .cap, .stickers", seed: 11 });
 // The bar's cloud, at rest, in the theme's smoke: white on dark paper,
 // near-black on light.
 {
