@@ -47,23 +47,23 @@ struct VoiceInsights: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let map {
                 let colours = VoiceInsights.colours(map)
-                VStack(alignment: .leading, spacing: 14) {
-                    key
-                    HStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        key.padding([.horizontal, .top], 14)
                         canvas(map, colours: colours)
-                        Rectangle().fill(DesignTokens.Colors.inkA20).frame(width: DesignTokens.hairline)
-                        Group {
-                            if let source = heard?.source {
-                                ScrollView { VoiceClipPanel(source: source, close: { heard = nil }) }
-                            } else {
-                                ScrollView { list(map, colours: colours) }
-                            }
-                        }
-                        .scrollBounceBehavior(.basedOnSize)
-                        .frame(width: VoiceInsights.listWidth)
                     }
-                    .overlay(Rectangle().strokeBorder(DesignTokens.Colors.ink, lineWidth: DesignTokens.hairline))
+                    Rectangle().fill(DesignTokens.Colors.inkA20).frame(width: DesignTokens.hairline)
+                    Group {
+                        if let source = heard?.source {
+                            ScrollView { VoiceClipPanel(source: source, close: { heard = nil }) }
+                        } else {
+                            ScrollView { list(map, colours: colours) }
+                        }
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(width: VoiceInsights.listWidth)
                 }
+                .overlay(Rectangle().strokeBorder(DesignTokens.Colors.ink, lineWidth: DesignTokens.hairline))
                 .padding([.horizontal, .bottom], 20)
             } else {
                 note("name people in two meetings to see their voices")
@@ -100,7 +100,7 @@ struct VoiceInsights: View {
 
     /// What the map's dots and the list's percentages mean.
     private static let legend: [(term: String, meaning: String)] = [
-        ("dot", "voices that sound alike sit close · click to hear it"),
+        ("dot", "voices that sound alike sit close"),
         ("%", "share of each clip's \(Fixed.voiceMapNeighbours) nearest clips that are the same person's · low means easy to mistake for someone else"),
     ]
 
