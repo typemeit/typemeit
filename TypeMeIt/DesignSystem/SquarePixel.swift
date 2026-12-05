@@ -50,6 +50,16 @@ enum SquarePixel {
     static func inked(column: Int, row: Int, level: Int) -> Bool {
         bayer[(row % 4) * 4 + column % 4] < level
     }
+
+    /// A pick out of `count` for `slot` that looks random and changes with
+    /// `frame`: what a shuffling cell, block or character shows.
+    static func pick(_ slot: Int, frame: Int, of count: Int) -> Int {
+        var mixed = UInt64(truncatingIfNeeded: slot) &* 0x9E37_79B9_7F4A_7C15 &+ UInt64(truncatingIfNeeded: frame) &* 0xBF58_476D_1CE4_E5B9
+        mixed ^= mixed >> 31
+        mixed &*= 0x94D0_49BB_1331_11EB
+        mixed ^= mixed >> 29
+        return Int(mixed % UInt64(max(count, 1)))
+    }
 }
 
 /// A 2 pt ordered dither: `level` of every 16 cells in a 4 × 4 Bayer block

@@ -5,13 +5,34 @@ import SwiftUI
 /// in ink, everyone else in a cloud hue, quiet cells faint.
 /// Before there is a transcript it shows where the meeting has got to: an
 /// empty frame while recording, faint cells lit top-down while
-/// transcribing, faint cells when transcription failed.
+/// transcribing, faint cells when transcription failed. While the words
+/// come in it shows where they landed, you in ink and the call in ink-3.
+/// While the speakers are found the call's cells shuffle the cloud hues,
+/// until each settles on its speaker's.
 struct SquareFingerprint: View {
     enum Content: Equatable {
         case recording
         case transcribing(Double)
+        /// The words so far, `Double` of the way through transcribing.
+        case heard(MeetingFingerprint, Double)
+        /// Every word, while the speakers are found.
+        case finding(MeetingFingerprint)
         case failed
         case done(MeetingFingerprint)
+    }
+
+    /// How long a shuffled hue holds before the next.
+    static let shuffleTime: TimeInterval = 0.2
+
+    /// Which shuffle frame `date` falls in.
+    static func shuffleFrame(at date: Date) -> Int {
+        Int(date.timeIntervalSinceReferenceDate / shuffleTime)
+    }
+
+    /// The cloud hue `slot` shows in shuffle frame `frame`.
+    static func shuffledHue(_ slot: Int, frame: Int) -> Color {
+        let hues = CloudColor.hues
+        return Color(nsColor: hues[SquarePixel.pick(slot, frame: frame, of: hues.count)].color)
     }
 
     let content: Content
@@ -27,14 +48,24 @@ struct SquareFingerprint: View {
 
     @State private var pointing = false
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var cellsPerSide: Int {
-        if case .done(let fingerprint) = content { fingerprint.side } else { side }
+        switch content {
+        case .done(let fingerprint), .heard(let fingerprint, _), .finding(let fingerprint): fingerprint.side
+        default: side
+        }
+    }
+
+    private var shuffling: Bool {
+        if case .finding = content { !reduceMotion } else { false }
     }
 
     var body: some View {
         let length = cell * CGFloat(cellsPerSide)
-        Canvas { context, _ in draw(in: &context) }
+        TimelineView(.animation(minimumInterval: SquareFingerprint.shuffleTime, paused: !shuffling)) { timeline in
+            Canvas { context, _ in draw(in: &context, frame: SquareFingerprint.shuffleFrame(at: timeline.date)) }
+        }
             .frame(width: length, height: length)
             .contentShape(Rectangle())
             .onHover { inside in
@@ -55,7 +86,8 @@ struct SquareFingerprint: View {
     private var spokenValue: String {
         switch content {
         case .recording: "recording"
-        case .transcribing(let fraction): "transcribing \(Int((min(max(fraction, 0), 1) * 100).rounded()))%"
+        case .transcribing(let fraction), .heard(_, let fraction): "transcribing \(Int((min(max(fraction, 0), 1) * 100).rounded()))%"
+        case .finding: "finding speakers"
         case .failed: "transcription failed"
         case .done(let fingerprint): fingerprint.spokenShares
         }
@@ -77,7 +109,7 @@ struct SquareFingerprint: View {
         return CGRect(x: x, y: y, width: snap((column + 1) * cell) - x, height: snap((row + 1) * cell) - y)
     }
 
-    private func draw(in context: inout GraphicsContext) {
+    private func draw(in context: inout GraphicsContext, frame: Int) {
         let count = cellsPerSide * cellsPerSide
         switch content {
         case .recording:
@@ -88,6 +120,24 @@ struct SquareFingerprint: View {
             let lit = Int(min(max(fraction, 0), 1) * Double(count))
             for index in 0..<count {
                 context.fill(Path(rect(index)), with: .color(index < lit ? DesignTokens.Colors.inkA32 : DesignTokens.Colors.inkA08))
+            }
+        case .heard(let fingerprint, _):
+            for index in 0..<count {
+                let colour = switch fingerprint.tone(ofCell: index) {
+                case .quiet: DesignTokens.Colors.inkA08
+                case .you: DesignTokens.Colors.ink
+                case .hue, .rest: DesignTokens.Colors.ink3
+                }
+                context.fill(Path(rect(index)), with: .color(colour))
+            }
+        case .finding(let fingerprint):
+            for index in 0..<count {
+                let colour = switch fingerprint.tone(ofCell: index) {
+                case .quiet: DesignTokens.Colors.inkA08
+                case .you: DesignTokens.Colors.ink
+                case .hue, .rest: reduceMotion ? DesignTokens.Colors.ink3 : SquareFingerprint.shuffledHue(index, frame: frame).opacity(0.7)
+                }
+                context.fill(Path(rect(index)), with: .color(colour))
             }
         case .failed:
             context.fill(Path(CGRect(x: 0, y: 0, width: cell * CGFloat(cellsPerSide), height: cell * CGFloat(cellsPerSide))),
@@ -121,19 +171,28 @@ struct SquareFingerprint: View {
 
 #if DEBUG
 /// One invented meeting: click a cell to play from it, and transcribe to
-/// watch the square fill before the colours arrive.
+/// watch your words fill in, then the call's, then the call's cells shuffle
+/// colours while the speakers are found, before each settles on its own.
 struct SquareFingerprintSpecimen: View {
     private static let durationMs = 42 * 60_000
     private static let names = ["s1": "Robin", "s2": "Sam", "s3": "Alex"]
-    private static let fingerprint = SquareFingerprintSpecimen.invented()
+    private static let call = SquareFingerprintSpecimen.invented()
+    private static let fingerprint = MeetingFingerprint(durationMs: durationMs, voices: call.voices, turns: call.turns)!
     private static let questionsAtMs = [9 * 60_000, 31 * 60_000]
     /// The specimen plays this many times faster than the meeting.
     private static let playbackSpeed = 20
     private static let tick = Duration.milliseconds(100)
     private static let transcribeSteps = 60
+    private static let findSteps = 30
 
     @State private var playingMs: Int?
     @State private var transcribed: Double?
+    @State private var finding: Int?
+
+    private var content: SquareFingerprint.Content {
+        if finding != nil { return .finding(SquareFingerprintSpecimen.heard(at: 1)) }
+        return transcribed.map { .heard(SquareFingerprintSpecimen.heard(at: $0), $0) } ?? .done(SquareFingerprintSpecimen.fingerprint)
+    }
 
     var body: some View {
         let fingerprint = SquareFingerprintSpecimen.fingerprint
@@ -141,7 +200,7 @@ struct SquareFingerprintSpecimen: View {
             SquareSpecimenLine(name: "meeting page") {
                 VStack(alignment: .leading, spacing: 8) {
                     SquareFingerprint(
-                        content: transcribed.map { .transcribing($0) } ?? .done(fingerprint),
+                        content: content,
                         playingCell: playingMs.map(fingerprint.cell(atMs:)),
                         questionCells: Set(SquareFingerprintSpecimen.questionsAtMs.map(fingerprint.cell(atMs:))),
                         click: { playingMs = fingerprint.startMs(ofCell: $0) })
@@ -150,7 +209,7 @@ struct SquareFingerprintSpecimen: View {
                         .foregroundStyle(DesignTokens.Colors.ink2)
                     Button("transcribe") { transcribed = 0 }
                         .buttonStyle(SquareButtonStyle(small: true))
-                        .disabled(transcribed != nil)
+                        .disabled(transcribed != nil || finding != nil)
                 }
             }
             SquareSpecimenLine(name: "meetings list") {
@@ -171,7 +230,18 @@ struct SquareFingerprintSpecimen: View {
             while let fraction = transcribed, !Task.isCancelled {
                 try? await Task.sleep(for: SquareFingerprintSpecimen.tick)
                 let next = fraction + 1 / Double(SquareFingerprintSpecimen.transcribeSteps)
-                transcribed = next < 1 ? next : nil
+                if next < 1 {
+                    transcribed = next
+                } else {
+                    transcribed = nil
+                    finding = 0
+                }
+            }
+        }
+        .task(id: finding == nil) {
+            while let step = finding, !Task.isCancelled {
+                try? await Task.sleep(for: SquareFingerprintSpecimen.tick)
+                finding = step + 1 < SquareFingerprintSpecimen.findSteps ? step + 1 : nil
             }
         }
     }
@@ -179,7 +249,7 @@ struct SquareFingerprintSpecimen: View {
     /// A call of four invented people, built from a fixed seed so the
     /// specimen looks the same every time: turns of a few seconds to a
     /// minute, pauses between them, now and then an aside.
-    private static func invented() -> MeetingFingerprint {
+    private static func invented() -> (voices: [MeetingFingerprint.Voice], turns: [MeetingFingerprint.Turn]) {
         let weights = [("s1", 5), ("you", 3), ("s2", 2), ("s3", 1)]
         var seed: UInt64 = 0x5EED
         func random(_ range: ClosedRange<Int>) -> Int {
@@ -208,7 +278,16 @@ struct SquareFingerprintSpecimen: View {
                                      talkMs: turns.filter { $0.speaker == id }.reduce(0) { $0 + $1.endMs - $1.startMs },
                                      name: id == "you" ? nil : names[id])
         }
-        return MeetingFingerprint(durationMs: durationMs, voices: voices, turns: turns.sorted { $0.startMs < $1.startMs })!
+        return (voices, turns.sorted { $0.startMs < $1.startMs })
+    }
+
+    /// The square `fraction` of the way through transcribing: your words are
+    /// read across the whole call first, then everyone else's.
+    private static func heard(at fraction: Double) -> MeetingFingerprint {
+        let micMs = Int(min(fraction * 2, 1) * Double(durationMs))
+        let othersMs = Int(max(fraction * 2 - 1, 0) * Double(durationMs))
+        let turns = call.turns.filter { $0.endMs <= ($0.speaker == "you" ? micMs : othersMs) }
+        return MeetingFingerprint(durationMs: durationMs, voices: call.voices, turns: turns)!
     }
 }
 

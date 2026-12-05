@@ -244,7 +244,7 @@ struct MeetingsTab: View {
     /// Whether the search finds `query` in the meeting's title, summary,
     /// speakers' names or what was said.
     nonisolated static func matches(_ meeting: Meeting, _ query: String) -> Bool {
-        let fields = [meeting.title, meeting.summary ?? ""] + meeting.speakers.map(\.name) + meeting.paragraphs.map(\.text)
+        let fields = [meeting.shownTitle, meeting.summary ?? ""] + meeting.speakers.map(\.name) + meeting.paragraphs.map(\.text)
         return fields.contains { TextSearch.matches($0, query) }
     }
 
@@ -404,6 +404,31 @@ private struct MeetingsLiveBand: View {
     }
 }
 
+/// The square of the meeting being recorded: the recorder's levels, kept as
+/// a short history so each column of `SquareLevels` is a recent moment. Its
+/// own view, so the levels redraw only the square.
+struct LiveLevelsSquare: View {
+    /// How often a column's worth of level is taken.
+    private static let sample = Duration.milliseconds(100)
+
+    let side: CGFloat
+    @State private var coordinator = MeetingCoordinator.shared
+    @State private var you: [Double] = []
+    @State private var call: [Double]?
+
+    var body: some View {
+        SquareLevels(you: you, call: call, side: side)
+            .task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: LiveLevelsSquare.sample)
+                    let levels = coordinator.levels
+                    you = Array((you + [Double(levels.mic)]).suffix(SquareLevels.columns))
+                    call = levels.others.map { Array(((call ?? []) + [Double($0)]).suffix(SquareLevels.columns)) }
+                }
+            }
+    }
+}
+
 /// A meeting in the list: its select box under the pointer, when, its title
 /// over its summary or how its transcription stands, who was in it, where
 /// and how long. A click on the rest opens its page.
@@ -442,14 +467,18 @@ private struct MeetingRow: View {
                         .monospacedDigit()
                         .foregroundStyle(DesignTokens.Colors.ink2)
                         .frame(width: SquareListColumns.time, alignment: .leading)
-                    SquareFingerprint(content: .of(meeting, square, coordinator: coordinator),
-                                      cell: MeetingColumns.square / CGFloat(MeetingFingerprint.side))
+                    if coordinator.recording?.id == meeting.id {
+                        LiveLevelsSquare(side: MeetingColumns.square)
+                    } else {
+                        SquareFingerprint(content: .of(meeting, square, coordinator: coordinator),
+                                          cell: MeetingColumns.square / CGFloat(MeetingFingerprint.side))
+                    }
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(meeting.title)
+                        Text(meeting.shownTitle)
                             .font(Square.sans(13.5))
                             .foregroundStyle(DesignTokens.Colors.ink)
                             .lineLimit(1)
-                            .help(meeting.title)
+                            .help(meeting.shownTitle)
                         state
                             .hidden()
                             .anchorPreference(key: MeetingStateBounds.self, value: .bounds) { $0 }
@@ -513,18 +542,24 @@ private struct MeetingRow: View {
     @ViewBuilder private var state: some View {
         switch MeetingState.phase(meeting, coordinator: coordinator, store: store, diarizer: diarizer) {
         case .transcribing(let run):
-            HStack(spacing: 10) {
-                // As wide as at 100%, so the pause holds still as the percentage grows.
-                ZStack(alignment: .leading) {
-                    Text(MeetingTranscriber.Progress.transcribing(1).label).hidden()
-                    Text(run.stopRequested ? "pausing…" : run.progress.label)
+            // Finding speakers and summarising show in the square and the
+            // title, not in words. A pause takes effect between chunks, so
+            // it shows only while there are chunks left.
+            if case .transcribing = run.progress {
+                HStack(spacing: 10) {
+                    // As wide as at 100%, so the pause holds still as the percentage grows.
+                    ZStack(alignment: .leading) {
+                        Text(MeetingTranscriber.Progress.transcribing(1).label).hidden()
+                        Text(run.stopRequested ? "pausing…" : run.progress.label)
+                    }
+                    .font(Square.mono(11))
+                    .monospacedDigit()
+                    .foregroundStyle(DesignTokens.Colors.ink2)
+                    .allowsHitTesting(false)
+                    if !run.stopRequested { stopButton }
                 }
-                .font(Square.mono(11))
-                .monospacedDigit()
-                .foregroundStyle(DesignTokens.Colors.ink2)
-                .allowsHitTesting(false)
-                // A pause takes effect between chunks, so only while there are chunks left.
-                if case .transcribing = run.progress, !run.stopRequested { stopButton }
+            } else {
+                heldLine
             }
         case .queued:
             HStack(spacing: 10) {
@@ -532,7 +567,7 @@ private struct MeetingRow: View {
                 stopButton
             }
         case .summarising:
-            Text(MeetingPhase.summarisingLabel).font(Square.mono(11)).foregroundStyle(DesignTokens.Colors.ink2).allowsHitTesting(false)
+            heldLine
         case .needs:
             MeetingChips(meeting: meeting)
         case .unknownSpeakers(let unknown):
@@ -544,9 +579,21 @@ private struct MeetingRow: View {
                 .foregroundStyle(DesignTokens.Colors.ink2)
                 .lineLimit(1)
                 .allowsHitTesting(false)
+        case .live(let call):
+            Text(call)
+                .font(Square.mono(11))
+                .foregroundStyle(DesignTokens.Colors.ink2)
+                .lineLimit(1)
+                .allowsHitTesting(false)
         case .none:
             EmptyView()
         }
+    }
+
+    /// The state line's height with nothing in it, so the row keeps its
+    /// height between transcribing and the summary.
+    private var heldLine: some View {
+        Text(MeetingTranscriber.Progress.transcribing(1).label).font(Square.mono(11)).hidden()
     }
 
     /// A small pause in ink-3 that only shows an edge under the pointer.
@@ -570,19 +617,21 @@ private struct MeetingStateBounds: PreferenceKey {
 
 /// What the list and the page say about a meeting under its title, first
 /// that applies: its transcription running, waiting its turn, its summary
-/// being written, what it needs, speakers left to name, its summary.
+/// being written, what it needs, the call it is recording, speakers left to
+/// name, its summary.
 enum MeetingPhase: Equatable {
     case transcribing(MeetingCoordinator.Transcribing)
     case queued
     case summarising
     /// `MeetingChips` has something to show.
     case needs
+    /// Recording: the Meet code or Slack channel the call's window showed.
+    case live(String)
     case unknownSpeakers(Int)
     case summary(String)
     case none
 
     static let queuedLabel = "waiting to transcribe"
-    static let summarisingLabel = "summarising…"
 }
 
 /// What a finished or stalled meeting still needs, as the list and the page
@@ -592,14 +641,16 @@ enum MeetingState {
     @MainActor
     static func phase(_ m: Meeting, coordinator: MeetingCoordinator, store: MeetingStore, diarizer: DiarizerModelStore) -> MeetingPhase {
         phase(m, transcribing: coordinator.transcribing, queued: coordinator.queued.contains(m.id), summarising: coordinator.summarising.contains(m.id),
-              hasChips: hasChips(m, coordinator: coordinator, store: store, diarizer: diarizer))
+              hasChips: hasChips(m, coordinator: coordinator, store: store, diarizer: diarizer), recording: coordinator.recording?.id == m.id)
     }
 
-    static func phase(_ m: Meeting, transcribing: MeetingCoordinator.Transcribing?, queued: Bool, summarising: Bool, hasChips: Bool) -> MeetingPhase {
+    static func phase(_ m: Meeting, transcribing: MeetingCoordinator.Transcribing?, queued: Bool, summarising: Bool, hasChips: Bool,
+                      recording: Bool = false) -> MeetingPhase {
         if let transcribing, transcribing.id == m.id { return .transcribing(transcribing) }
         if queued { return .queued }
         if summarising { return .summarising }
         if hasChips { return .needs }
+        if recording, let call = m.names?.call { return .live(call) }
         if m.isDone, case let unknown = SpeakerAssign.unknown(in: m).count, unknown > 0 { return .unknownSpeakers(unknown) }
         if let summary = m.summary, !summary.isEmpty { return .summary(summary) }
         return .none

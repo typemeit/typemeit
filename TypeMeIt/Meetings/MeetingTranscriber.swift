@@ -55,10 +55,23 @@ enum MeetingTranscriber {
             var doneChunks = meeting.transcription.done.values.reduce(0, +)
             let wordsBegan = ContinuousClock.now
             let terms = await MainActor.run { Store.shared.terms(for: Settings.shared.matchedWords) }
+            let dictationSpans = meeting.dictations.map { Meeting.Span(startMs: $0.startMs, endMs: $0.endMs) }
+            let gap = Duration.seconds(Fixed.meetingParagraphGapSeconds)
             for track in meeting.tracks {
                 let url = folder.appendingPathComponent(track.file)
                 let envelopes = try envelopes(of: url)
                 rms[track.role] = envelopes.rms
+                // The transcript shows while the last track is read, a
+                // stretch at a time once every track has been read across
+                // it, so each line has its speaker from the start. From the
+                // tracks' loudness alone, known before the words are.
+                let showing = trackWords.count == meeting.tracks.count - 1
+                let echoOnMic = showing && meeting.kind == .call && rms[.mic].flatMap { mic in rms[.others].map { echo(mic: mic, others: $0) } } == .affected
+                let lag = echoOnMic ? rms[.mic].flatMap { mic in rms[.others].map { EchoLag.read(micEnvelope: mic, othersEnvelope: $0, envelopeHz: rmsEnvelopeHz) } } : nil
+                // Folded once each: the words before `settledTo`, which the
+                // chunks still to come no longer change.
+                var settled = meeting.tracks.map { TrackWords(role: speakerID(for: $0.role), words: []) }
+                var settledTo = Duration.zero
                 let cuts = ChunkCutter.cuts(peaks: envelopes.peaks, frameMs: peakEnvelopeMs, maxChunkMs: Fixed.meetingChunkSeconds * 1000,
                                             overlapMs: Fixed.meetingChunkOverlapSeconds * 1000, searchMs: Fixed.meetingChunkSearchSeconds * 1000)
                 let scratch = folder.appendingPathComponent("words-\(track.role.rawValue).json")
@@ -82,6 +95,29 @@ enum MeetingTranscriber {
                     words.words = ChunkStitch.append(trimmed, after: words.words, overlapMs: Fixed.meetingChunkOverlapSeconds * 1000)
                     try StoredJSON.fileEncoder.encode(words).write(to: scratch, options: .atomic)
                     meeting.transcription.done[track.role.rawValue] = index + 1
+                    if showing {
+                        // Under each track's speaker, down to the end of this
+                        // chunk, without the far end's voice the mic picked
+                        // up. Only the stretch since `settledTo` is folded, so
+                        // a chunk costs the same late in a long meeting as early.
+                        let readTo = Duration.milliseconds(range.upperBound)
+                        var stretch = (trackWords + [words]).map { track in
+                            TrackWords(role: track.role, words: track.words.filter { $0.start >= settledTo && $0.start < readTo })
+                        }
+                        if let lag, let mic = rms[.mic], let others = rms[.others],
+                           let m = stretch.firstIndex(where: { $0.role == Meeting.Speaker.you }), let o = stretch.firstIndex(where: { $0.role == Meeting.Speaker.them }) {
+                            let folded = EchoFold.fold(mic: stretch[m].words, others: stretch[o].words, micEnvelope: mic, othersEnvelope: others,
+                                                       envelopeHz: rmsEnvelopeHz, lag: lag)
+                            stretch[m].words = folded.mic
+                            stretch[o].words = folded.others
+                        }
+                        let shown = zip(settled, stretch).map { TrackWords(role: $1.role, words: $0.words + $1.words) }
+                        meeting.paragraphs = TranscriptMerge.paragraphs(tracks: shown, segments: nil, dictations: dictationSpans, gap: gap)
+                        // The next chunk overlaps this one and may change the words it overlaps.
+                        let nextFrom = cuts.indices.contains(index + 1) ? Duration.milliseconds(cuts[index + 1].lowerBound) : readTo
+                        settled = zip(settled, stretch).map { TrackWords(role: $1.role, words: $0.words + $1.words.filter { $0.start < nextFrom }) }
+                        settledTo = nextFrom
+                    }
                     doneChunks += 1
                     progress(.transcribing(Double(doneChunks) / Double(max(totalChunks, 1))))
                     await save(meeting)
@@ -98,10 +134,7 @@ enum MeetingTranscriber {
             meeting.transcription.asrMs = (ContinuousClock.now - wordsBegan).milliseconds
 
             if meeting.kind == .call, let mic = rms[.mic], let others = rms[.others] {
-                meeting.echo = EchoVerdict.verdict(EchoBleedDetector.analyse(micEnvelope: mic, othersEnvelope: others, envelopeHz: rmsEnvelopeHz))
-                if meeting.echo != .affected, EchoLag.read(micEnvelope: mic, othersEnvelope: others, envelopeHz: rmsEnvelopeHz).showsEcho {
-                    meeting.echo = .affected
-                }
+                meeting.echo = echo(mic: mic, others: others)
                 if meeting.echo == .affected, let m = trackWords.firstIndex(where: { $0.role == Meeting.Speaker.you }), let o = trackWords.firstIndex(where: { $0.role == Meeting.Speaker.them }) {
                     let folded = EchoFold.fold(mic: trackWords[m].words, others: trackWords[o].words, micEnvelope: mic, othersEnvelope: others, envelopeHz: rmsEnvelopeHz)
                     trackWords[m].words = folded.mic
@@ -146,13 +179,12 @@ enum MeetingTranscriber {
                                         farEndVoices: max(talkers.count, 1), micEnvelope: rms[.mic])
             if Task.isCancelled { throw Failure.cancelled }
             meeting.transcription.speakersMs = (ContinuousClock.now - speakersBegan).milliseconds
-            let spans = meeting.dictations.map { Meeting.Span(startMs: $0.startMs, endMs: $0.endMs) }
             // New paragraphs carry no merges or removals, so nothing is left to undo.
             meeting.mergedSpeakers = nil
             meeting.removedSpeakers = nil
             meeting.removedParagraphs = nil
             meeting.paragraphs = TranscriptMerge.paragraphs(
-                tracks: trackWords, segments: segments, micSegments: room?.segments, dictations: spans, gap: .seconds(Fixed.meetingParagraphGapSeconds))
+                tracks: trackWords, segments: segments, micSegments: room?.segments, dictations: dictationSpans, gap: gap)
             // A word the segments did not reach keeps its track's label; that
             // speaker stays in the list so the row can name it.
             for role in meeting.tracks.map(\.role) {
@@ -239,6 +271,13 @@ enum MeetingTranscriber {
     }
 
     /// The far end is `them`, the mic `you`, a room `room`.
+    /// Whether the far end's voice reached the mic, from the two tracks' loudness.
+    private static func echo(mic: [Float], others: [Float]) -> Meeting.Echo {
+        let verdict = EchoVerdict.verdict(EchoBleedDetector.analyse(micEnvelope: mic, othersEnvelope: others, envelopeHz: rmsEnvelopeHz))
+        if verdict != .affected, EchoLag.read(micEnvelope: mic, othersEnvelope: others, envelopeHz: rmsEnvelopeHz).showsEcho { return .affected }
+        return verdict
+    }
+
     static func speakerID(for role: Meeting.Track.Role) -> String {
         switch role {
         case .mic: Meeting.Speaker.you
@@ -247,7 +286,7 @@ enum MeetingTranscriber {
         }
     }
 
-    private static func defaultName(for role: Meeting.Track.Role) -> String {
+    static func defaultName(for role: Meeting.Track.Role) -> String {
         switch role {
         case .mic: "You"
         case .others: Meeting.Speaker.themName
