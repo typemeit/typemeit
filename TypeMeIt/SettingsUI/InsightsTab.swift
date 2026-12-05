@@ -233,10 +233,12 @@ struct InsightsTab: View {
         ms < 1000 ? "\(ms) ms" : String(format: "%.1f s", Double(ms) / 1000)
     }
 
-    /// `2.5× faster than typing · 4.2 h saved`. The saving is left off when
-    /// speaking came out slower, since there is none.
+    /// `2.5× faster than typing · 4.2 h saved`, or `slower than typing`
+    /// with no saving when speaking came out slower; the gauge under it
+    /// gives both speeds.
     private func wpmCaption(_ s: InsightsStats) -> String {
         guard let wpm = s.wordsPerMinute, wpm > 0 else { return "not yet" }
+        guard wpm >= Insights.typingWPM else { return "slower than typing" }
         let faster = String(format: "%.1f× faster than typing", wpm / Insights.typingWPM)
         guard let saved = s.timeSavedMs, saved > 0 else { return faster }
         return "\(faster) · \(InsightsTab.span(saved)) saved"
