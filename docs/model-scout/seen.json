@@ -6623,6 +6623,382 @@
         }
       },
       "verdict": "near miss: number (copies and conversions with no new score)"
+    },
+    {
+      "id": "mikwiseman/openramble-voice-v3 (also -gguf)",
+      "date": "2026-12-05",
+      "role": "speech recognition",
+      "tldr": "A fine-tune of Parakeet Ultra (the model the app ships) by Mik Wiseman of WaiWai, LLC, uploaded 2026-12-04 for the OpenRamble dictation app: 0.6B, 25 European languages detected automatically, trained on 1,223 h (755 h Russian, 265 h English) and then distilled on noisy rooms so background talkers and chatter stay out of the text. Against Parakeet Ultra on the maker's own 42-suite Mac gate: clean FLEURS English 5.30% vs 4.86%, Google SVQ background-speech English 11.72% vs 14.39%, its 151-clip Dictation Bench character edits 1.15% vs 1.52%. CC-BY-4.0; GGUF for transcribe.cpp and Handy.",
+      "effect": "Would replace Parakeet Ultra for dictation and meetings (TypeMeIt/ModelStore.swift, Scripts/asr-model.sh); it would run through transcribe.cpp in the eval, and the app would need a Core ML build. Its one standard English number is 0.44 points behind Ultra, past the 0.2-point tie, and it is trained to drop quieter speakers, the change that cost Fluid Speech Mini words on meeting room tracks (rejected 2026-10-17). An AMI or Open ASR Leaderboard number within 0.2 points of Ultra would bring it back.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF (Q4_K_M and others) for transcribe.cpp, the runtime the eval already uses for Parakeet; no Core ML build"
+        },
+        "english": {
+          "pass": true,
+          "why": "English is one of 25 languages; language is detected by the model with no setting to fix it"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B, 2.51 GB float32 safetensors; the Q4_K_M GGUF is smaller"
+        },
+        "number": {
+          "pass": false,
+          "why": "maker's own suite against Parakeet Ultra: clean FLEURS English 5.30% vs 4.86% (+0.44, past the 0.2 tie); background-speech SVQ English 11.72% vs 14.39%; Dictation Bench character edits 1.15% vs 1.52%. No AMI, Open ASR Leaderboard or conversational number"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "same architecture as shipped Parakeet Ultra; its goal of ignoring a second voice is Fluid Speech Mini's, rejected 2026-10-17 for dropping room-track words"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "the 265 h of English training data are not named; FLEURS replay data is in training for other languages"
+        }
+      },
+      "verdict": "near miss: number (clean English 0.44 points behind Ultra; trained to drop quieter speakers, which meetings need)"
+    },
+    {
+      "id": "Buddhsen/yappy-0.1-beta",
+      "date": "2026-12-05",
+      "role": "speech recognition",
+      "tldr": "An English fine-tune of NVIDIA Parakeet TDT 0.6B v3 for accented dictation, uploaded 2026-12-04 by the maker of the Yappy macOS dictation app, with a Core ML bundle (4-bit/int8 encoder) for the Neural Engine. Trained on 246 h including 15 h of AMI and 76 h of Earnings-22; against v3 (not Ultra): average 7.1% vs 7.3%, AMI ihm 10.8% vs 11.3%, held-out EdAcc 12.7% vs 12.6%. CC-BY-SA-4.0.",
+      "effect": "Would replace Parakeet Ultra (TypeMeIt/ModelStore.swift). Its gains are on corpora it trained on (AMI, its own accents); on the independent EdAcc set it ties v3, and Ultra already beats v3, so no gain is expected. Fillers were removed from its training targets, so it drops um and uh.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML bundle (macOS 15+) and .nemo"
+        },
+        "english": {
+          "pass": true,
+          "why": "English only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-SA-4.0 (flag: ShareAlike, from Earnings-22 and other training data)"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B; 614 MB resident on an M4 by its card"
+        },
+        "number": {
+          "pass": false,
+          "why": "compared with parakeet-tdt-0.6b-v3, not Ultra: average 7.1% vs 7.3%; held-out EdAcc 12.7% vs 12.6%"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "Parakeet TDT v3 fine-tune; earlier v3 fine-tunes (Fluid Speech Mini and Pro, Bark 3.0) were rejected"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "AMI (15 h) is in its training data, so its AMI gain is not held out"
+        }
+      },
+      "verdict": "near miss: heldOut (AMI in training) and number (ties v3 on held-out EdAcc; no comparison with Ultra)"
+    },
+    {
+      "id": "ziyor-ai/ZiYor-LibriSpeech-ASR-Fusion",
+      "date": "2026-12-05",
+      "role": "speech recognition",
+      "tldr": "An ensemble uploaded 2026-12-04: Cohere Transcribe makes eight candidates per utterance, ARK, Parakeet and Qwen3-ASR add one each, and rescoring with language models, Granite and Zipformer picks the output. LibriSpeech test-clean 0.84% and test-other 1.77%, after at least 15 scored runs on those test sets. No licence; no weights for the full system.",
+      "effect": "Would touch speech recognition, but it runs six or more models per utterance, has no licence and scores only on LibriSpeech read speech, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "an ensemble of six or more large models with rescoring, not a single loadable model"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "none stated"
+        },
+        "fits": {
+          "pass": false,
+          "why": "Cohere Transcribe 2B run eight times plus five other models"
+        },
+        "number": {
+          "pass": false,
+          "why": "LibriSpeech only; no conversational or meeting number"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "includes Qwen3-ASR, rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "tuned against the public LibriSpeech test splits over at least 15 scored runs"
+        }
+      },
+      "verdict": "near miss: onDevice and fits (multi-model ensemble)"
+    },
+    {
+      "id": "MinimaLabs/KLM-1.6-Chat",
+      "date": "2026-12-05",
+      "role": "clean-up",
+      "tldr": "A 99M-parameter chat model from Minima Labs, released 2026-11-28: a Gated DeltaNet-2 and attention hybrid with tool calling and a 32K context. IFEval 66.9 against LFM2.5-230M's 66.0 and Qwen3.5-0.8B's 52.1; Apache-2.0; transformers custom code only.",
+      "effect": "Would touch clean-up (Apple Foundation Models in TypeMeIt/PostProcessor.swift), but it has no dictation clean-up or text-normalisation score, only general chat benchmarks, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "transformers custom code; no GGUF, MLX or Core ML build"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "99M parameters"
+        },
+        "number": {
+          "pass": false,
+          "why": "IFEval, IFBench, GSM8K, MMLU; no clean-up score"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "new architecture, not in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked; failed number"
+        }
+      },
+      "verdict": "near miss: number (no clean-up score)"
+    },
+    {
+      "id": "taobao-mnn/MNN-Pocket-0.3B (onnx-community/MNN-Pocket-0.3B-ONNX)",
+      "date": "2026-12-05",
+      "role": "clean-up",
+      "tldr": "A 0.3B Qwen3-architecture language model from Alibaba's MNN team, co-designed with the MNN inference engine for phones; the ONNX conversion appeared 2026-11-28. English and Chinese, Apache-2.0, int4 builds.",
+      "effect": "Would touch clean-up (TypeMeIt/PostProcessor.swift), but it publishes no clean-up or normalisation score against Apple's model, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX int4 and MNN builds"
+        },
+        "english": {
+          "pass": true,
+          "why": "English and Chinese"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.3B"
+        },
+        "number": {
+          "pass": false,
+          "why": "general chat benchmarks only; no clean-up score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "Qwen3 architecture; Qwen3-0.6B fine-tune S1-mini was rejected 2026-09-25"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked; failed number"
+        }
+      },
+      "verdict": "near miss: number (no clean-up score)"
+    },
+    {
+      "id": "black-forest-labs/flung-8b",
+      "date": "2026-12-05",
+      "role": "clean-up",
+      "tldr": "Black Forest Labs' first language model, released 2026-12-04: a 7.9B (9.0B with embeddings) flow-matching transformer that drafts 128 tokens at once and refines them in parallel, about 4.8 tokens per forward pass. Research release under CC-BY-NC-4.0, PyTorch on one GPU.",
+      "effect": "Would touch clean-up, but it is non-commercial, 9B (over the 1.5 GB budget) and has no clean-up score, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "PyTorch custom code; no Apple Silicon build"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": false,
+          "why": "CC-BY-NC-4.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "9.0B parameters, over the 1.5 GB clean-up budget"
+        },
+        "number": {
+          "pass": false,
+          "why": "math, code and instruction-following benchmarks only"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "new architecture"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: licence (CC-BY-NC-4.0) and fits (9B)"
+    },
+    {
+      "id": "Soniox v6 Async (eval reference)",
+      "date": "2026-12-05",
+      "role": "eval reference",
+      "tldr": "Soniox's cloud batch speech-to-text model. On Artificial Analysis (independent) it scores AA-WER 3.0% against AssemblyAI-STT-3.7's 2.5%, and Diarization Index 18.3% WDER against STT-3.7's 8.0%.",
+      "effect": "Would replace AssemblyAI STT-3.7 as the eval reference (Scripts/asr-eval/assemblyai.py); behind it on words and more than twice as wrong on speaker labels, so it does not apply.",
+      "checks": {
+        "api": {
+          "pass": null,
+          "why": "not checked; failed number"
+        },
+        "number": {
+          "pass": false,
+          "why": "Artificial Analysis: AA-WER 3.0% vs 2.5%, Diarization Index 18.3% vs 8.0%; no Open ASR Leaderboard row"
+        }
+      },
+      "verdict": "near miss: number (behind STT-3.7 on words and speaker labels)"
+    },
+    {
+      "id": "Speechmatics Melia (eval reference)",
+      "date": "2026-12-05",
+      "role": "eval reference",
+      "tldr": "A Speechmatics batch speech-to-text model listed on Artificial Analysis at AA-WER 4.87% ($4.00 per 1,000 minutes) and Diarization Index 12.5% WDER, against AssemblyAI-STT-3.7's 2.51% and 8.0%.",
+      "effect": "Would replace AssemblyAI STT-3.7 as the eval reference; behind it on both words and speaker labels, so it does not apply.",
+      "checks": {
+        "api": {
+          "pass": null,
+          "why": "not checked; failed number"
+        },
+        "number": {
+          "pass": false,
+          "why": "Artificial Analysis: AA-WER 4.87% vs 2.51%, Diarization Index 12.5% vs 8.0%"
+        }
+      },
+      "verdict": "near miss: number (behind STT-3.7)"
+    },
+    {
+      "id": "Smallest AI Pulse Pro (eval reference)",
+      "date": "2026-12-05",
+      "role": "eval reference",
+      "tldr": "Smallest AI's larger cloud speech-to-text model. Voice Arena US English (independent, phone calls): 3.30% semantic WER against Pulse's 2.94% and AssemblyAI STT 3.7 Realtime Agent's 2.45%; Artificial Analysis AA-WER 3.4% against STT-3.7's 2.5%.",
+      "effect": "Would replace AssemblyAI STT-3.7 as the eval reference; behind it and behind Smallest AI's own Pulse (seen), so it does not apply.",
+      "checks": {
+        "api": {
+          "pass": null,
+          "why": "not checked; failed number"
+        },
+        "number": {
+          "pass": false,
+          "why": "Voice Arena 3.30% vs Pulse 2.94%; Artificial Analysis AA-WER 3.4% vs STT-3.7 2.5%; not in the Diarization Index"
+        }
+      },
+      "verdict": "near miss: number (behind STT-3.7 and Pulse)"
+    },
+    {
+      "id": "AssemblyAI STT-3.7 Realtime Agent (assemblyai-stt-3-7-realtime-agent) (eval reference)",
+      "date": "2026-12-05",
+      "role": "eval reference",
+      "tldr": "AssemblyAI's streaming model for voice agents, launched with the STT-3.7 family on 2026-11-17 at $0.45 per hour: short turns, end-of-turn detection, background speech tuned out. Second on Voice Arena US English at 2.45% semantic WER.",
+      "effect": "Would touch the eval reference, but it is a streaming agent model that drops background speech; the pre-recorded STT-3.7 (assemblyai-stt-3-7) is already the reference, so it does not apply.",
+      "checks": {
+        "api": {
+          "pass": false,
+          "why": "streaming WebSocket model tuned for agent turns and to ignore background speech, not a 1-hour batch request; AssemblyAI recommends STT-3.7-Realtime for speaker labels"
+        },
+        "number": {
+          "pass": null,
+          "why": "Voice Arena 2.45% semantic WER (independent) but no speaker-label or AMI number"
+        }
+      },
+      "verdict": "near miss: api (streaming agent model; the batch STT-3.7 is already the reference)"
+    },
+    {
+      "id": "Copies, conversions and ports, 2026-12-04 to 2026-12-05 (musahyderr/parakeet-tdt-0.6b-v3-gguf, maximksn/parakeet-tdt-0.6b-v3-coreml, infra-nz/lev3, jjtwitt/sherpa-onnx-nemo-fastconformer-ctc-en-80ms-ccby, akshit-kairo/Nemotron-3-Diarization, chanlee96/Qwen3-ASR-1.7B-Q4_K_M-GGUF, CertEdge/whisper-base.en-onnx, kjarni-ai Whisper copies, ruisv/rcdl-moonshine, talkxo/sangam-onnx, themeister/edda-v0.2-ggml-phone, trueskillacademy/rumble-2-flash-web, mortenfc/rumble-2-flash-farfield, thkzt/lyra-studio-models)",
+      "date": "2026-12-05",
+      "role": "speech recognition",
+      "tldr": "Re-uploads and format conversions of models already seen or shipped: Parakeet TDT v2 and v3 (GGUF, Core ML, ONNX), NVIDIA FastConformer streaming CTC (sherpa-onnx), Nemotron 3 Diarization (GGUF of the shipped diarizer), Qwen3-ASR, Whisper, Moonshine v2 compiled for the Rockchip RK3588 NPU, Sangam (Hindi), edda, Rumble-2-Flash variants and wav2vec2 forced-alignment models.",
+      "effect": "Would touch speech recognition or diarization, but none carries a new score, the Nemotron 3 Diarization copy is the shipped diarizer, Rumble-2-Flash and Qwen3-ASR share an architecture rejected 2026-10-12, and the alignment models are not a role the app has, so none applies.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed: GGUF, Core ML and ONNX builds; the Moonshine build runs only on the Rockchip RK3588 NPU"
+        },
+        "english": {
+          "pass": null,
+          "why": "mixed; Sangam is Hindi"
+        },
+        "licence": {
+          "pass": null,
+          "why": "inherited from each base"
+        },
+        "fits": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "number": {
+          "pass": false,
+          "why": "no new score on any of them"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "Qwen3-ASR and Rumble-2-Flash (Qwen3-ASR architecture) were rejected; other bases are in seen.json"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked; failed an earlier filter"
+        }
+      },
+      "verdict": "near miss: number (copies and conversions with no new score)"
+    },
+    {
+      "id": "Non-English and far-behind ASR uploads, 2026-12-03 to 2026-12-05 (Synapsr/komz-mini-v4, komz-max-v4 and earlier komz, akcanca/hulhulu-1, lomasub/lomasub-open, atlantica/atlantica-asrd-1.0 and asrt-1.0, Maslooh/anis-transcribe, Reza2kn/Shenava-Rizeh-v1.6, OpenFormosa/blackbear-asr, paxalabs/paxa-poopeyasr-50m, laurelthejas/state-space-models-speech-recognition, Scicom-intl/Where-Words-Begin-and-End-Whisper models)",
+      "date": "2026-12-05",
+      "role": "speech recognition",
+      "tldr": "Speech models for Breton, Turkish, Thai, Moroccan Darija and Tamazight, Egyptian Arabic, Persian (Shenava, GPL-3.0, with some English) and Taiwanese; a 6.9M-parameter state-space model at 24.9% WER on LibriSpeech; and Whisper-based forced aligners for word timings (CC-BY-NC-4.0).",
+      "effect": "None applies: the app transcribes English only, the small English model is far behind Parakeet, and the aligners do a job the app does not have and are non-commercial.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "english": {
+          "pass": false,
+          "why": "all but the state-space model and the aligners are other languages"
+        },
+        "licence": {
+          "pass": null,
+          "why": "mixed; the aligners and anis-transcribe are CC-BY-NC-4.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "number": {
+          "pass": false,
+          "why": "no English number near Parakeet's (state-space model 24.9% WER on LibriSpeech)"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: english (other languages) and number"
     }
   ]
 }

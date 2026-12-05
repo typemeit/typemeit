@@ -127,10 +127,13 @@
   --tmi-shadow-lift: 0 10px 24px -6px rgba(10, 10, 10, 0.18), 0 2px 6px -2px rgba(10, 10, 10, 0.12);
 }
 
+/* DM Mono's stand-ins until it loads, scaled to its metrics: copied from web/styles/app.css. */
+@font-face { font-family: 'DM Mono Menlo'; src: local('Menlo Regular'), local('Menlo-Regular'); size-adjust: 99.66%; ascent-override: 99.54%; descent-override: 31.11%; line-gap-override: 0%; }
+@font-face { font-family: 'DM Mono Consolas'; src: local('Consolas'); size-adjust: 109.13%; ascent-override: 90.9%; descent-override: 28.41%; line-gap-override: 0%; }
 :root {
   color-scheme: light dark;
-  --font-display: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --font-mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-display: 'DM Mono', 'DM Mono Menlo', 'DM Mono Consolas', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-mono: 'DM Mono', 'DM Mono Menlo', 'DM Mono Consolas', ui-monospace, 'SF Mono', Menlo, monospace;
   --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, 'Segoe UI', sans-serif;
   --radius-sm: 5px;
   --radius-md: 7px;
@@ -242,7 +245,7 @@ main { padding-top: var(--bar); }
   transition: background-color var(--duration-1) var(--ease-out), color var(--duration-1) var(--ease-out);
 }
 .buy a:hover { background: var(--tmi-slab); color: var(--tmi-on-slab); }
-.buy a .price { color: var(--tmi-ink-3); }
+.buy a .price { color: var(--tmi-ink-3); white-space: nowrap; }
 .buy a:hover .price { color: inherit; }
 
 .foot { border-top: 1px solid var(--tmi-rule); padding: 28px 0 40px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; font: 400 12px/1.35 var(--font-mono); letter-spacing: 0; color: var(--tmi-ink-3); }
