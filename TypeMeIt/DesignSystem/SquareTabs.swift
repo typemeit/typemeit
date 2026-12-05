@@ -45,6 +45,10 @@ struct SquareTabStrip: View {
     let tabs: [SquareTab]
     @Binding var picked: Int
 
+    /// The widest a tab's name gets before it truncates, so one long name
+    /// doesn't push the others out of the strip.
+    static let nameMax: CGFloat = 220
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Each tab's frame in the strip.
     @State private var frames: [Int: CGRect] = [:]
@@ -76,7 +80,7 @@ struct SquareTabStrip: View {
                         if tab.state == .running {
                             SquareSpinner().frame(width: 9, height: 9).environment(\.squareOnSlab, onSlab)
                         }
-                        Text(tab.name)
+                        Text(tab.name).frame(maxWidth: SquareTabStrip.nameMax)
                         if tab.state == .failed {
                             Text("· failed").foregroundStyle(onSlab ? DesignTokens.Colors.onSlab : DesignTokens.Colors.diffRemove)
                         }
@@ -93,6 +97,7 @@ struct SquareTabStrip: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .help(tab.name)
                 .id(index)
             }
         }

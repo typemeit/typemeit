@@ -167,7 +167,10 @@ struct InsightsTab: View {
     /// The fixes as a share of everything dictated, then the two kinds of fix
     /// they are made of.
     private func fixCaption(_ s: InsightsStats) -> String {
-        let breakdown = "\(counted(s.dictionaryFixes, "word")) · \(counted(s.postProcessFixes, "clean-up"))"
+        // Each count keeps its noun on its line: "17 clean-ups", never "17" then "clean-ups".
+        let breakdown = [counted(s.dictionaryFixes, "word"), counted(s.postProcessFixes, "clean-up")]
+            .map { $0.replacingOccurrences(of: " ", with: "\u{00A0}") }
+            .joined(separator: " · ")
         guard s.totalWords > 0 else { return breakdown }
         let share = Double(s.dictionaryFixes + s.postProcessFixes) / Double(s.totalWords) * 100
         return String(format: "%.1f%% of words · ", share) + breakdown
@@ -230,19 +233,22 @@ struct InsightsTab: View {
         ms < 1000 ? "\(ms) ms" : String(format: "%.1f s", Double(ms) / 1000)
     }
 
-    /// `2.5× faster than typing · 4.2 h saved`. The saving is left off when
-    /// speaking came out slower, since there is none.
+    /// `2.5× faster than typing · 4.2 h saved`, or `slower than typing`
+    /// with no saving when speaking came out slower; the gauge under it
+    /// gives both speeds.
     private func wpmCaption(_ s: InsightsStats) -> String {
         guard let wpm = s.wordsPerMinute, wpm > 0 else { return "not yet" }
+        guard wpm >= Insights.typingWPM else { return "slower than typing" }
         let faster = String(format: "%.1f× faster than typing", wpm / Insights.typingWPM)
         guard let saved = s.timeSavedMs, saved > 0 else { return faster }
         return "\(faster) · \(InsightsTab.span(saved)) saved"
     }
 
-    /// Minutes under an hour, hours above it.
+    /// Minutes under an hour, hours above it. The space before the unit
+    /// doesn't break, so a wrapped caption never leaves "h saved" alone.
     private static func span(_ ms: Int) -> String {
         let minutes = Double(ms) / 60_000
-        return minutes < 60 ? "\(Int(minutes.rounded())) min" : String(format: "%.1f h", minutes / 60)
+        return minutes < 60 ? "\(Int(minutes.rounded()))\u{00A0}min" : String(format: "%.1f\u{00A0}h", minutes / 60)
     }
 
     private func wpmCard(_ s: InsightsStats) -> some View {
@@ -309,15 +315,22 @@ struct InsightsTab: View {
     }
 
     private func topApps(_ s: InsightsStats) -> some View {
-        VStack(spacing: 0) {
-            if s.topApps.isEmpty { Text(empty).font(Square.sans(12)).foregroundStyle(DesignTokens.Colors.ink2).frame(height: InsightsTab.appRowHeight) }
-            ForEach(s.topApps, id: \.name) { a in
+        let meetings = s.topApps.map { $0.meetings > 0 ? counted($0.meetings, "meeting") : "" }
+        let meetingsWidth = max(InsightsTab.meetingsColumnWidth,
+                                meetings.map { ($0 as NSString).size(withAttributes: [.font: Square.appKitMono(12)]).width.rounded(.up) }.max() ?? 0)
+        return VStack(spacing: 0) {
+            if s.topApps.isEmpty {
+                Text(empty).font(Square.sans(12)).foregroundStyle(DesignTokens.Colors.ink2)
+                    .frame(maxWidth: .infinity, minHeight: InsightsTab.appRowHeight, alignment: .leading)
+            }
+            ForEach(Array(s.topApps.enumerated()), id: \.element.name) { i, a in
                 HStack(spacing: 10) {
-                    Text(a.name.lowercased()).font(Square.sans(12)).lineLimit(1)
+                    Text(a.name.lowercased()).font(Square.sans(12)).lineLimit(1).help(a.name.lowercased())
                     Spacer()
                     Text(a.words > 0 ? counted(a.words, "word") : "").font(Square.mono(12)).foregroundStyle(DesignTokens.Colors.ink2)
-                    Text(a.meetings > 0 ? counted(a.meetings, "meeting") : "").font(Square.mono(12)).foregroundStyle(DesignTokens.Colors.ink2)
-                        .frame(width: InsightsTab.meetingsColumnWidth, alignment: .trailing)
+                        .fixedSize()
+                    Text(meetings[i]).font(Square.mono(12)).foregroundStyle(DesignTokens.Colors.ink2)
+                        .frame(width: meetingsWidth, alignment: .trailing)
                 }
                 .frame(height: InsightsTab.appRowHeight)
             }
@@ -325,7 +338,7 @@ struct InsightsTab: View {
         .padding(.horizontal, 14).padding(.vertical, InsightsTab.appsPadding)
     }
 
-    /// Fits `12 meetings` in the apps list.
+    /// Fits `12 meetings` in the apps list; it grows to fit more.
     private static let meetingsColumnWidth: CGFloat = 84
 
     private static let calendarWeeks = 16

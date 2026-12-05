@@ -1,6 +1,29 @@
 @import 'tailwindcss';
 @import './theme.css';
 
+/* The faces the display and mono stacks show until DM Mono arrives, scaled to
+   DM Mono's metrics so the swap changes the letters and not where lines break
+   or sit. DM Mono: 600/1000 advance, ascent 992, descent 310. Menlo (Apple):
+   1233/2048 advance. Consolas (Windows): 1126/2048. size-adjust is the ratio
+   of advances; the overrides are DM Mono's, divided by size-adjust. The pages
+   that do not load this file repeat these faces. */
+@font-face {
+  font-family: 'DM Mono Menlo';
+  src: local('Menlo Regular'), local('Menlo-Regular');
+  size-adjust: 99.66%;
+  ascent-override: 99.54%;
+  descent-override: 31.11%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Mono Consolas';
+  src: local('Consolas');
+  size-adjust: 109.13%;
+  ascent-override: 90.9%;
+  descent-override: 28.41%;
+  line-gap-override: 0%;
+}
+
 /* ---------------------------------------------------------------------------
    Base
    ------------------------------------------------------------------------- */
@@ -187,6 +210,9 @@
     font: inherit; font-size: var(--text-ui); line-height: 1;
     cursor: pointer;
     transition: background-color var(--duration-1) var(--ease-out);
+    /* As wide as its longest option; in a row too narrow for that, it
+       shrinks and the chosen option ends in an ellipsis. */
+    width: 100%; text-overflow: ellipsis;
   }
   .select select:hover { background: var(--color-ink-a04); }
   .select .icon {

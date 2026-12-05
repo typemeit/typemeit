@@ -25,7 +25,13 @@ final class MeetingStore {
     @ObservationIgnored private var watcher: DispatchSourceFileSystemObject?
     @ObservationIgnored private var watchedPath: String?
 
+    #if DEBUG
+    /// A folder of made-up meetings shown in place of the real ones (`DebugData`).
+    var fixtureRoot: URL? { didSet { reload() } }
+    var publishedRoot: URL { fixtureRoot ?? SupportPaths.meetingsRoot }
+    #else
     var publishedRoot: URL { SupportPaths.meetingsRoot }
+    #endif
 
     private init() {
         reload()
@@ -44,6 +50,9 @@ final class MeetingStore {
         let root = publishedRoot
         folderAvailable = FileManager.default.fileExists(atPath: root.path) || MeetingFolder.parentResolves(root)
         var found: [(URL, Meeting)] = MeetingFolder.meetings(under: MeetingFolder.stagingRoot)
+        #if DEBUG
+        if fixtureRoot != nil { found = [] }
+        #endif
         if folderAvailable { found += MeetingFolder.meetings(under: root) }
         var byId: [UUID: (URL, Meeting)] = [:]
         for (url, meeting) in found { byId[meeting.id] = (url, meeting) }
