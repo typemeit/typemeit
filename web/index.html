@@ -326,14 +326,10 @@ a { color: inherit; }
 
 .end { border-top: 1px solid var(--tmi-rule); padding-block: 96px 120px; }
 .end h2 { max-width: 30ch; }
-/* A panel's still dot screen, painted by dots.js: the window's full width, in the ink, kept off the words. */
+/* The dot screen behind the panels, drawn by dots.js across the window's full width in its color. */
 html { overflow-x: clip; }
 .dotted { position: relative; isolation: isolate; }
-.dotted::before {
-  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: var(--dots-x); width: var(--dots-w);
-  background: var(--tmi-ink-a08); opacity: 0.8; pointer-events: none; animation: dots-in 600ms var(--ease-out);
-  -webkit-mask: var(--dots) 0 0 / 100% 100% no-repeat; mask: var(--dots) 0 0 / 100% 100% no-repeat;
-}
+.dots { position: absolute; z-index: -1; top: 0; display: block; color: var(--tmi-ink-a08); opacity: 0.8; pointer-events: none; animation: dots-in 600ms var(--ease-out); }
 @keyframes dots-in { from { opacity: 0; } }
 
 /* Copy the scroll has not typed yet, in a text field's placeholder grey. */
