@@ -263,9 +263,9 @@ final class MeetingStore {
 
     /// Done meetings with kept audio whose voices are not learned yet, for
     /// `VoiceLibrary.learnMissing`.
-    func learnVoices() {
+    func learnVoices() async {
         let done = meetings.filter(\.isDone).compactMap { meeting in folders[meeting.id].map { (meeting: meeting, folder: $0) } }
-        Task { await VoiceLibrary.shared.learnMissing(done) }
+        await VoiceLibrary.shared.learnMissing(done)
     }
 
     /// Every done, unpublished meeting: at launch and whenever the folder

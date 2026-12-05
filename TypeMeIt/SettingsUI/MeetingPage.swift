@@ -33,6 +33,9 @@ struct MeetingPage: View {
     @State private var past: [SpeakerAssign.Person] = []
     /// Names the voice model suggests for unknown speakers, by speaker id (8.7).
     @State private var suggested: [String: String] = [:]
+    /// "learn voices" was switched on from the offer under the people and
+    /// is still learning the meetings kept so far.
+    @State private var learningVoices = false
     @State private var settings = Settings.shared
     /// The `.tmi` file the share menu is showing.
     @State private var sharing: URL?
@@ -109,8 +112,8 @@ struct MeetingPage: View {
             coordinator.summarise(meeting.id)
             if nameFirst { openNaming(SpeakerAssign.nextUnknown(after: nil, in: meeting)) }
         }
-        .task(id: [store.revision, settings.meetingLearnVoices ? 1 : 0]) {
-            suggested = settings.meetingLearnVoices ? await VoiceLibrary.shared.suggestions(for: meeting, among: store.meetings) : [:]
+        .task(id: [store.revision, settings.meetingLearnVoices ? 1 : 0, learningVoices ? 1 : 0]) {
+            suggested = settings.meetingLearnVoices && !learningVoices ? await VoiceLibrary.shared.suggestions(for: meeting, among: store.meetings) : [:]
         }
     }
 
@@ -552,6 +555,7 @@ struct MeetingPage: View {
                     }
                 }
                 .onChange(of: name) { old, new in typed(old, new) }
+                if learningVoices || (settings.offersLearnVoices() && !SpeakerAssign.unknown(in: meeting).isEmpty) { voicesOffer }
             }
             if !backgroundVoices.isEmpty {
                 SquareSubhead(text: SpeakerAssign.backgroundLabel, first: people.isEmpty)
@@ -681,6 +685,43 @@ struct MeetingPage: View {
                 .buttonStyle(.plain)
                 .help("matched by voice · click to accept")
             }
+        }
+    }
+
+    /// Offers "learn voices" under the people while one is unknown. Not now
+    /// puts it away for a month.
+    private var voicesOffer: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if learningVoices {
+                HStack(spacing: 10) {
+                    SquarePuffLoader(side: 20)
+                    Text("learning voices").font(Square.mono(11)).foregroundStyle(DesignTokens.Colors.ink3)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("name speakers by voice?").font(Square.sans(13)).foregroundStyle(DesignTokens.Colors.ink)
+                    Text("matches voices to people you've named · voiceprints stay on this mac").font(Square.mono(11)).foregroundStyle(DesignTokens.Colors.ink3)
+                }
+                HStack(spacing: 8) {
+                    Button("turn on", action: learnVoices).buttonStyle(SquareButtonStyle(kind: .primary, small: true))
+                    Button("not now") { settings.meetingLearnVoicesDeclined = .now }.buttonStyle(SquareButtonStyle(kind: .quiet, small: true))
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(Rectangle().strokeBorder(DesignTokens.Colors.ink, lineWidth: DesignTokens.hairline))
+        .padding(.top, 14)
+    }
+
+    /// Switches "learn voices" on and learns every kept meeting, so this
+    /// page's unknown speakers get their suggestions when it is done.
+    private func learnVoices() {
+        settings.meetingLearnVoices = true
+        learningVoices = true
+        Task {
+            await store.learnVoices()
+            learningVoices = false
         }
     }
 

@@ -136,6 +136,9 @@ final class Settings {
     /// for numbered speakers from people named before (docs/meetings.md 8.7).
     /// Off deletes them.
     var meetingLearnVoices: Bool { didSet { Stored.meetingLearnVoices.save(meetingLearnVoices, defaults) } }
+    /// When "learn voices" was last turned down: not now on the meeting
+    /// page's offer, or switched off here.
+    var meetingLearnVoicesDeclined: Date? { didSet { Stored.meetingLearnVoicesDeclined.save(meetingLearnVoicesDeclined, defaults) } }
     /// After a meeting, the pill offers okay and later before transcribing.
     var meetingAskBeforeTranscribing: Bool { didSet { Stored.meetingAskBeforeTranscribing.save(meetingAskBeforeTranscribing, defaults) } }
     /// How many meetings to keep; 0 keeps everything.
@@ -211,6 +214,7 @@ final class Settings {
         mcpOffTools = Stored.mcpOffTools.load(d)
         meetingKeepAudio = Stored.meetingKeepAudio.load(d)
         meetingLearnVoices = Stored.meetingLearnVoices.load(d)
+        meetingLearnVoicesDeclined = Stored.meetingLearnVoicesDeclined.load(d)
         meetingAskBeforeTranscribing = Stored.meetingAskBeforeTranscribing.load(d)
         meetingLimit = Stored.meetingLimit.load(d)
         askClaude = Stored.askClaude.load(d)
@@ -268,6 +272,14 @@ final class Settings {
 
     func removeCustomWord(_ word: String) {
         customWords.removeAll { $0.caseInsensitiveCompare(word) == .orderedSame }
+    }
+
+    /// The meeting page offers "learn voices" while it is off, except in the
+    /// month after it was last turned down.
+    func offersLearnVoices(at now: Date = .now) -> Bool {
+        guard !meetingLearnVoices else { return false }
+        guard let declined = meetingLearnVoicesDeclined, let back = Calendar.current.date(byAdding: .month, value: 1, to: declined) else { return true }
+        return now >= back
     }
 }
 
@@ -332,6 +344,7 @@ extension Settings {
         static let mcpOffTools = StoredSetting.strings(MCPDefaults.offToolsKey)
         static let meetingKeepAudio = StoredSetting.bool("meetingKeepAudio", default: true)
         static let meetingLearnVoices = StoredSetting.bool("meetingLearnVoices", default: false)
+        static let meetingLearnVoicesDeclined = StoredSetting<Date?>.optionalJSON("meetingLearnVoicesDeclined")
         static let meetingAskBeforeTranscribing = StoredSetting.bool("meetingAskBeforeTranscribing", default: false)
         static let meetingLimit = StoredSetting.int("meetingLimit", default: 0)
         static let askClaude = StoredSetting.bool("askClaude", default: true)

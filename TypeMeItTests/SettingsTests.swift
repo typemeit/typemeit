@@ -37,6 +37,7 @@ private func snapshot(_ settings: Settings) -> [String: String] {
         "mcpOffTools": String(describing: settings.mcpOffTools),
         "meetingKeepAudio": String(describing: settings.meetingKeepAudio),
         "meetingLearnVoices": String(describing: settings.meetingLearnVoices),
+        "meetingLearnVoicesDeclined": String(describing: settings.meetingLearnVoicesDeclined),
         "meetingAskBeforeTranscribing": String(describing: settings.meetingAskBeforeTranscribing),
         "meetingLimit": String(describing: settings.meetingLimit),
         "askClaude": String(describing: settings.askClaude),
@@ -94,6 +95,7 @@ private func changeEverySetting(_ settings: Settings) {
     settings.mcpOffTools = ["search_meetings"]
     settings.meetingKeepAudio.toggle()
     settings.meetingLearnVoices.toggle()
+    settings.meetingLearnVoicesDeclined = iso("2026-11-03T09:00:00Z")
     settings.meetingAskBeforeTranscribing.toggle()
     settings.meetingLimit = 40
     settings.askClaude.toggle()
@@ -142,6 +144,7 @@ struct SettingsTests {
                 "mcpOffTools": "[]",
                 "meetingKeepAudio": "true",
                 "meetingLearnVoices": "false",
+                "meetingLearnVoicesDeclined": "nil",
                 "meetingAskBeforeTranscribing": "false",
                 "meetingLimit": "0",
                 "askClaude": String(describing: Updates.isDevBuild),
@@ -181,7 +184,7 @@ struct SettingsTests {
                 "appearance", "cloudColorEnabled", "cloudColor", "lastBackdrop", "cloudPosition",
                 "screenContextEnabled", "onboardingComplete", "speechModelVersion", "copyLastShortcut",
                 "undoneWords", "meetingAsk", "meetingPreRoll", "meetingsMCP", "mcpOffTools",
-                "meetingKeepAudio", "meetingLearnVoices", "meetingAskBeforeTranscribing", "meetingLimit",
+                "meetingKeepAudio", "meetingLearnVoices", "meetingLearnVoicesDeclined", "meetingAskBeforeTranscribing", "meetingLimit",
                 "askClaude", "meetingHooks", "askClaudeSystemPrompt", "askClaudePermissionMode",
                 "askClaudeFolder", "askClaudeModel", "askClaudeTools", "recordRoomShortcut", "debugLogs",
             ])
@@ -197,6 +200,8 @@ struct SettingsTests {
             let copyLast = try JSONDecoder().decode(KeyCombo.self, from: try #require(stored.removeValue(forKey: "copyLastShortcut") as? Data))
             let recordRoom = try JSONDecoder().decode(KeyCombo.self, from: try #require(stored.removeValue(forKey: "recordRoomShortcut") as? Data))
             let hooks = try JSONDecoder().decode([MeetingHook].self, from: try #require(stored.removeValue(forKey: "meetingHooks") as? Data))
+            let declined = try JSONDecoder().decode(Date.self, from: try #require(stored.removeValue(forKey: "meetingLearnVoicesDeclined") as? Data))
+            #expect(declined == iso("2026-11-03T09:00:00Z"))
             #expect(copyLast == KeyCombo(keyCode: 8, modifiers: [.command, .shift], keyLabel: "C"))
             #expect(recordRoom == KeyCombo(keyCode: 15, modifiers: [.option], keyLabel: "R"))
             #expect(hooks == [MeetingHook(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, name: "summary", prompt: "Summarise it.", on: false)])
@@ -241,6 +246,20 @@ struct SettingsTests {
                 "debugLogs": false,
             ]
             #expect(NSDictionary(dictionary: stored) == NSDictionary(dictionary: expected))
+        }
+    }
+
+    /// Not now puts the meeting page's offer away for a month; it never
+    /// shows while learn voices is on.
+    @Test func learnVoicesIsOfferedAgainAMonthAfterANo() {
+        withThrowawayDefaults { throwaway, _ in
+            let settings = Settings(defaults: throwaway)
+            #expect(settings.offersLearnVoices(at: iso("2026-11-03T09:00:00Z")))
+            settings.meetingLearnVoicesDeclined = iso("2026-11-03T09:00:00Z")
+            #expect(!settings.offersLearnVoices(at: iso("2026-12-02T09:00:00Z")))
+            #expect(settings.offersLearnVoices(at: iso("2026-12-03T09:00:00Z")))
+            settings.meetingLearnVoices = true
+            #expect(!settings.offersLearnVoices(at: iso("2027-06-01T09:00:00Z")))
         }
     }
 }
