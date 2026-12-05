@@ -63,6 +63,7 @@ struct SettingsView: View {
         .overlay(alignment: .bottom) { DebugDataBar() }
         #endif
         .frame(minWidth: 900, minHeight: 640)
+        .background(ScreenFill())
         .onAppear { takeRequestedTab(); Updates.shared.checkNow(); appState.visibleTab = tab }
         .onDisappear { appState.visibleTab = nil }
         .onChange(of: appState.settingsTab) { _, _ in takeRequestedTab() }
@@ -176,5 +177,25 @@ struct SettingsView: View {
             tab = requested
         }
         appState.settingsTab = nil
+    }
+}
+
+/// Grows the window to fill its screen, clear of the menu bar and Dock,
+/// each time it opens; a window already open keeps the size it was given.
+private struct ScreenFill: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Filler() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private final class Filler: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else { return }
+            // SwiftUI sizes and places the window after its content joins
+            // it, so the fill waits a turn to come after that.
+            Task { @MainActor in
+                guard let screen = window.screen ?? NSScreen.main else { return }
+                window.setFrame(screen.visibleFrame, display: true, animate: true)
+            }
+        }
     }
 }
