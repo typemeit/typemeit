@@ -248,6 +248,19 @@ enum SpeakerAssign {
 
     // MARK: Choosing
 
+    /// Each speaker in `names` still unknown given its name as the voice
+    /// model's (8.7), unless another speaker already has that name.
+    static func nameByVoice(_ names: [String: String], in meeting: Meeting) -> Meeting {
+        var m = meeting
+        for (id, name) in names.sorted(by: { $0.key < $1.key }) {
+            guard let i = m.speakers.firstIndex(where: { $0.id == id }), isUnknown(m.speakers[i]),
+                  !m.speakers.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else { continue }
+            m.speakers[i].name = name
+            m.speakers[i].nameSource = .voice
+        }
+        return m
+    }
+
     /// The meeting with `id` given `choice`. A name another speaker already
     /// has, or "that's me" while another voice is You, merges the two. Then,
     /// when one name on the call's list and one unknown speaker are left,

@@ -2324,13 +2324,22 @@ its voices.
   the 6 October calls.
 - **Suggesting** (`VoiceNames.suggestions`): for each speaker with no
   `nameSource` and at least 3 clips, the clips' log-probabilities are
-  averaged and normalised. The likeliest person is suggested at 0.8 or more,
+  averaged and normalised. The likeliest person is taken at 0.5 or more,
   unless the meeting already has that name; a name goes to one speaker,
   the likelier. Unknown means `SpeakerAssign.isUnknown`, and a merged
-  speaker's clips count as the speaker holding its paragraphs. The meeting
-  page shows the name under the unknown speaker, where a click gives it,
-  and first in the speaker's name field under "by voice"; either way it is
-  `SpeakerAssign.apply` with that name, as if typed.
+  speaker's clips count as the speaker holding its paragraphs.
+- **Naming** (`SpeakerAssign.nameByVoice`): at 0.6 or more the speaker is
+  named with no question, `nameSource` `voice`: after learning, before the
+  summary, so the title, the hooks, a share and the MCP have the name, and
+  when the page of a meeting transcribed before opens. A `voice` name never
+  trains the model (`VoiceNames.label`), so a wrong one cannot teach itself;
+  renaming the speaker makes it the user's. From 0.5 to 0.6 the page asks:
+  the name shows under the unknown speaker, where a click gives it, and
+  first in the speaker's name field under "by voice"; either way it is
+  `SpeakerAssign.apply` with that name, as if typed. With two or more
+  asked, "accept all" gives each its name the same way. A page asking while
+  the model retrains for a name just given keeps its names: a training
+  cancelled for newer names returns nil, not none.
 
 Measured on 6 October (`docs/voice-names-research`): 21 calls, each named
 from the other 20. 76 of 77 voices heard on another call got the right name
@@ -2353,10 +2362,22 @@ suggested, against 278 padded at 0.5, with the same 2 wrong names and
 2 strangers. A padded and a tiled embedding of one clip under 6 s are
 unrelated (median cosine 0.0 to 0.16), so old files are relearned.
 
+On 5 December the cut for naming with no question moved to 0.6. Each of
+183 meetings was named from the others, with meetings starting in the same
+minute held out together. Of 440 named voices heard on another meeting,
+394 reached 0.8 (391 right), 24 fell from 0.6 to 0.8 (all right), 8 from
+0.5 to 0.6 (7 right) and 14 below. Two of the three wrong at 0.8 or more
+came from one call whose speaking-indicator names were swapped. Of 24
+strangers, 2 reached 0.6 (one the same person under a shorter name), 3
+fell from 0.5 to 0.6 and 19 below 0.5. Of the 53 unknown speakers then
+in the meetings, 34 reached 0.6 and none fell from 0.5 to 0.6.
+
 Tests (`VoiceNamesTests`): windows and the short tail; each voice from its
 own track; a clip talked over is dropped; echo clips only away from mic
-speech; a room from its room track; who is learned; a known voice named
-and a stranger not; one speaker per name, and names already taken skipped.
+speech; a room from its room track; who is learned, never a `voice` name;
+a known voice named and a stranger not; one speaker per name, and names
+already taken skipped. `SpeakerAssignTests`: the voice names only unknown
+speakers, and no name twice.
 
 ## 9. Phase 3: You in a room
 

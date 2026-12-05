@@ -31,7 +31,8 @@ struct MeetingPage: View {
     @State private var clip = 0
     /// People named in the other meetings, read when a field first opens.
     @State private var past: [SpeakerAssign.Person] = []
-    /// Names the voice model suggests for unknown speakers, by speaker id (8.7).
+    /// Names the voice model offers for unknown speakers but is not sure
+    /// of, by speaker id (8.7). Those it is sure of are given straight away.
     @State private var suggested: [String: String] = [:]
     /// "learn voices" was switched on from the offer under the people and
     /// is still learning the meetings kept so far.
@@ -122,7 +123,12 @@ struct MeetingPage: View {
             if nameFirst { openNaming(SpeakerAssign.nextUnknown(after: nil, in: meeting)) }
         }
         .task(id: [store.revision, settings.meetingLearnVoices ? 1 : 0, learningVoices ? 1 : 0]) {
-            suggested = settings.meetingLearnVoices && !learningVoices ? await VoiceLibrary.shared.suggestions(for: meeting, among: store.meetings) : [:]
+            guard settings.meetingLearnVoices, !learningVoices else { suggested = [:]; return }
+            let matches = await VoiceLibrary.shared.suggestions(for: meeting, among: store.meetings)
+            // A change since restarted this task, whose own answer is the current one.
+            guard !Task.isCancelled, let matches else { return }
+            store.nameByVoice(matches.filter(\.value.sure).mapValues(\.name), in: meeting.id)
+            suggested = matches.filter { !$0.value.sure }.mapValues(\.name)
         }
     }
 
@@ -593,6 +599,13 @@ struct MeetingPage: View {
                     }
                 }
                 .onChange(of: name) { old, new in typed(old, new) }
+                let offered = suggested.filter { id, _ in people.contains { $0.id == id && SpeakerAssign.isUnknown($0) } }
+                if offered.count > 1 {
+                    Button("accept all") { store.assign(offered.mapValues { .name($0) }, in: meeting.id) }
+                        .buttonStyle(SquareButtonStyle(small: true))
+                        .help("gives each speaker the name under it")
+                        .padding(.top, 12)
+                }
                 if learningVoices || (settings.offersLearnVoices() && !SpeakerAssign.unknown(in: meeting).isEmpty) { voicesOffer }
             }
             if !backgroundVoices.isEmpty {
@@ -912,6 +925,7 @@ struct MeetingPage: View {
         if sources.contains(.captions) { return "captions" }
         if sources.contains(.speaking) { return "speaking indicator" }
         if sources.contains(.roster) { return "who was there" }
+        if sources.contains(.voice) { return "voice" }
         if sources.contains(.user) { return "you" }
         return nil
     }

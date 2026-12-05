@@ -684,9 +684,17 @@ enum Fixed {
     /// A far-end paragraph is taken from the mic as echo only with no mic
     /// paragraph this close on either side.
     static let meetingVoiceEchoPadMs = 500
-    /// A name is suggested at this posterior. On 22 October, with tiled
-    /// clips, 2 of 326 strangers reached it, as at 0.7; 0.6 let 4 through.
-    static let meetingVoiceSuggestPosterior: Float = 0.8
+    /// A speaker is named at this posterior, with no question asked. On 5
+    /// December, each of 183 meetings named from the others, 415 of 418
+    /// voices at 0.6 or more got the right name, and 2 of 24 strangers
+    /// reached it; on 22 October 4 of 326 strangers did, against 2 at 0.8.
+    static let meetingVoiceSurePosterior: Float = 0.6
+    /// Below `meetingVoiceSurePosterior`, a name is offered as a question
+    /// from this posterior: on 5 December 7 of 8 voices from 0.5 to 0.6 got
+    /// the right name, and 3 of 24 strangers landed there.
+    static let meetingVoiceAskPosterior: Float = 0.5
+    /// A mic voice is the user at this posterior (`RoomVoices.heardAsUser`).
+    static let meetingVoiceUserPosterior: Float = 0.8
     /// A speaker needs this many clips for a suggestion.
     static let meetingVoiceMinimumClips = 3
     /// The voice model's training: steps, rate and momentum of its gradient

@@ -20,11 +20,12 @@ enum VoiceNames {
     }
 
     /// Who a speaker is, for learning: the user, or a name the meeting's
-    /// window or the user gave. Nil for one still unknown (`SpeakerAssign`)
-    /// and for the room of a recording never diarized.
+    /// window or the user gave. Nil for one still unknown (`SpeakerAssign`),
+    /// for the room of a recording never diarized, and for a name the model
+    /// itself gave, so a wrong match never teaches itself.
     static func label(of speaker: Meeting.Speaker) -> String? {
         if speaker.isYou { return youName }
-        guard !SpeakerAssign.isUnknown(speaker), speaker.id != Meeting.Speaker.room else { return nil }
+        guard !SpeakerAssign.isUnknown(speaker), speaker.id != Meeting.Speaker.room, speaker.nameSource != .voice else { return nil }
         let name = speaker.name.trimmingCharacters(in: .whitespacesAndNewlines)
         return name.isEmpty ? nil : name
     }
@@ -197,11 +198,20 @@ enum VoiceNames {
         }
     }
 
+    /// A person the model takes a voice for, and how likely it finds them.
+    struct Match: Equatable, Sendable {
+        let name: String
+        let posterior: Float
+
+        /// Sure enough to name the speaker with no question asked.
+        var sure: Bool { posterior >= Fixed.meetingVoiceSurePosterior }
+    }
+
     /// A name for each speaker in `voices` whose likeliest person reaches
     /// `minimum` and is not already one of the meeting's `taken` names. A
     /// person goes to one speaker at most, the likelier one. Speakers with
     /// fewer than `minimumClips` clips are left alone.
-    static func suggestions(for voices: [String: [[Float]]], taken: Set<String>, model: Model, minimum: Float, minimumClips: Int) -> [String: String] {
+    static func suggestions(for voices: [String: [[Float]]], taken: Set<String>, model: Model, minimum: Float, minimumClips: Int) -> [String: Match] {
         let takenKeys = Set(taken.map { $0.lowercased() })
         var candidates: [(speaker: String, name: String, p: Float)] = []
         for (speaker, vectors) in voices where vectors.count >= minimumClips {
@@ -210,10 +220,10 @@ enum VoiceNames {
                   !takenKeys.contains(model.names[best].lowercased()) else { continue }
             candidates.append((speaker, model.names[best], posterior[best]))
         }
-        var chosen: [String: String] = [:]
+        var chosen: [String: Match] = [:]
         var used: Set<String> = []
         for candidate in candidates.sorted(by: { $0.p > $1.p }) where !used.contains(candidate.name.lowercased()) {
-            chosen[candidate.speaker] = candidate.name
+            chosen[candidate.speaker] = Match(name: candidate.name, posterior: candidate.p)
             used.insert(candidate.name.lowercased())
         }
         return chosen
