@@ -349,7 +349,7 @@ struct OnePageSettings: View {
                 toggle("learn voices", Binding(get: { settings.meetingLearnVoices }, set: { on in
                     guard !on else {
                         settings.meetingLearnVoices = true
-                        meetings.learnVoices()
+                        Task { await meetings.learnVoices() }
                         return
                     }
                     let learned = VoiceLibrary.learnedIDs()
@@ -555,6 +555,7 @@ struct OnePageSettings: View {
     /// Switches "learn voices" off and deletes what it learned.
     private func stopLearningVoices() {
         settings.meetingLearnVoices = false
+        settings.meetingLearnVoicesDeclined = .now
         Task { await VoiceLibrary.shared.forgetAll() }
     }
 

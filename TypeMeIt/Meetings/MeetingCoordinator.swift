@@ -186,7 +186,7 @@ final class MeetingCoordinator {
         }
         for meeting in store.recoverAtLaunch() { enqueue(meeting) }
         store.republishPending()
-        if Settings.shared.meetingLearnVoices { store.learnVoices() }
+        if Settings.shared.meetingLearnVoices { Task { await store.learnVoices() } }
         observeModel()
         ClaudeCheck.shared.watch()
     }
