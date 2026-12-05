@@ -200,8 +200,11 @@ struct HistoryTab: View {
                              status: KeepLimit.dictations.status(settings.historyLimit),
                              linkTitle: "history settings", onLink: showSettings)
             toolbar
-            if rows.isEmpty {
-                Text(store.history.isEmpty ? "nothing yet" : "no matches")
+            if store.history.isEmpty {
+                // No words: the dot screen says the list is empty.
+                Spacer(minLength: 0).frame(maxWidth: .infinity).dotScreenFloor(seed: 2)
+            } else if rows.isEmpty {
+                Text("no matches")
                     .font(Square.mono(12))
                     .foregroundStyle(DesignTokens.Colors.ink2)
                     .padding(.top, 40)

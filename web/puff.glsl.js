@@ -396,4 +396,30 @@ vec4 render(vec2 position, vec2 size, float time, float expansion, float trail, 
 
     return vec4(vec3(rgb * a), float(a));
 }
+
+// MARK: Dot screen
+
+// Tone of the dot screen at 'uv', 0...1, where 1 is a full dot. Two broad
+// layers of noise slide round circles in opposite directions, so the field
+// drifts and changes shape, and comes back exactly to where it began each
+// turn of 'phase' (radians): a seamless loop of any length. 'seed' picks
+// which field, so two screens side by side differ.
+float tone(vec2 uv, float phase, float seed) {
+    vec2 a = 0.45 * vec2(cos(phase), sin(phase));
+    vec2 b = 0.3 * vec2(cos(1.3 - phase), sin(1.3 - phase));
+    float n = 0.7 * fbm(vec3(uv * 1.1 + a, seed)) + 0.3 * fbm(vec3(uv * 2.3 + b, seed + 7.0));
+    // Squared so light areas thin out gradually rather than ending at an edge.
+    float t = smoothstep(-0.45, 0.45, n);
+    return t * t;
+}
+
+// Coverage of a dot screen with dots every 'pitch' units at 'position' in a
+// view of 'size', 0...1. Each cell holds one dot whose area follows the tone
+// at its centre, so the darkest dots just touch and the lightest vanish.
+float dotCover(vec2 position, vec2 size, float pitch, float phase, float seed) {
+    vec2 centre = (floor(position / pitch) + 0.5) * pitch;
+    float t = tone((centre - 0.5 * size) / max(size.x, size.y), phase, seed);
+    float r = 0.56 * pitch * sqrt(t);
+    return saturate(r - length(position - centre) + 0.5);
+}
 `;

@@ -71,6 +71,7 @@ struct OnboardingView: View {
         }
         .padding(28)
         .frame(width: 520, height: 560)
+        .dotScreenCorner()
         .background(DesignTokens.Colors.paper)
         .tint(DesignTokens.Colors.ink)
         .animation(.easeOut(duration: DesignTokens.Duration.n2), value: step)

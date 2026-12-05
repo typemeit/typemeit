@@ -26,6 +26,7 @@ struct UpgradeView: View {
         }
         .padding(28)
         .frame(width: 520, height: 420)
+        .dotScreenCorner(seed: 5)
         .background(DesignTokens.Colors.paper)
         .tint(DesignTokens.Colors.ink)
         .onAppear { if modelStore.state == .installed { installed() } }
