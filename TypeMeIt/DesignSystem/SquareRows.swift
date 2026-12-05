@@ -163,7 +163,7 @@ private struct SquareGroupSign: View {
         ZStack {
             Rectangle().frame(width: 12, height: DesignTokens.hairline)
             Rectangle().frame(width: 12, height: DesignTokens.hairline)
-                .rotationEffect(.degrees(open ? 180 : 90))
+                .squareTurn(open ? 180 : 90)
         }
         .frame(width: 12, height: 12)
         .foregroundStyle(DesignTokens.Colors.ink2)

@@ -220,7 +220,7 @@ struct SquareGallery: View {
                 }
                 .onChange(of: selectedPart) { _, part in
                     guard let part else { return }
-                    withAnimation(.easeOut(duration: 0.2)) { scroller.scrollTo(part, anchor: .top) }
+                    withAnimation(DesignTokens.Ease.out(DesignTokens.Duration.n2)) { scroller.scrollTo(part, anchor: .top) }
                 }
             }
             .background(DesignTokens.Colors.paperSunk)

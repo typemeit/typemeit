@@ -53,10 +53,9 @@ struct PageCopyButton: View {
                 copied = false
             }
         } label: {
-            SquareIcon(copied ? "akar-check" : "akar-copy", size: copied ? 12 : 14)
+            SquareSwapIcon(copied ? "akar-check" : "akar-copy", size: copied ? 12 : 14)
         }
         .buttonStyle(SquareIconButtonStyle())
-        .animation(.easeOut(duration: DesignTokens.Duration.n1), value: copied)
         .help(help)
         .accessibilityLabel(help)
     }
@@ -108,7 +107,7 @@ private struct RecordingPlayerBar: View {
                 Button {
                     if running { player.pause() } else { player.play(id: id, urls: urls) }
                 } label: {
-                    SquareIcon(running ? "akar-pause" : "akar-play", size: 14)
+                    SquareSwapIcon(running ? "akar-pause" : "akar-play", size: 14)
                 }
                 .buttonStyle(SquarePlayButtonStyle())
                 .help(running ? "pause" : "play")

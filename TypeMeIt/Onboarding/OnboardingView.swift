@@ -75,7 +75,7 @@ struct OnboardingView: View {
         .frame(width: 520, height: 560)
         .background(DesignTokens.Colors.paper)
         .tint(DesignTokens.Colors.ink)
-        .animation(.easeOut(duration: DesignTokens.Duration.n2), value: step)
+        .animation(DesignTokens.Ease.out(DesignTokens.Duration.n2), value: step)
         .onReceive(poll) { _ in refresh() }
         .onChange(of: canContinue) { _, ok in if ok { advanceWhenSettled() } }
     }

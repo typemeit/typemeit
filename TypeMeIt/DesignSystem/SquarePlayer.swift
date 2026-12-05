@@ -20,6 +20,7 @@ private struct SquarePlayButton: View {
             .frame(width: SquarePlayButtonStyle.side, height: SquarePlayButtonStyle.side)
             .background(SquareButtonStyle.fill(DesignTokens.Colors.slab, hot: hovering, down: configuration.isPressed))
             .contentShape(Rectangle())
+            .squarePress(configuration.isPressed)
             .onHover { hovering = $0 }
     }
 }

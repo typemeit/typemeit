@@ -220,7 +220,7 @@ struct OnePageSettings: View {
             }
             Button { checkDetailsOpen.toggle() } label: {
                 HStack(spacing: 6) {
-                    SquareIcon("akar-chevron-down", size: 9).rotationEffect(.degrees(checkDetailsOpen ? 0 : -90))
+                    SquareIcon("akar-chevron-down", size: 9).squareTurn(checkDetailsOpen ? 0 : -90)
                     Text("output").font(Square.mono(12))
                 }
                 .foregroundStyle(DesignTokens.Colors.ink3)

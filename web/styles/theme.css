@@ -165,6 +165,7 @@
   --duration-2: 180ms;
   --duration-3: 320ms;
   --duration-4: 560ms;
+  --press-scale: 0.97;
 
   --hairline: 1px;
   --focus-width: 2px;

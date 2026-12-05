@@ -136,7 +136,7 @@ private struct SquareSidebarFoot: View {
                 Rectangle().fill(recording == nil ? DesignTokens.Colors.slab : hot ? DesignTokens.Colors.inkA04 : .clear).ignoresSafeArea()
             )
             .contentShape(Rectangle())
-            .animation(.easeOut(duration: 0.18), value: hot)
+            .animation(DesignTokens.Ease.out(DesignTokens.Duration.n2), value: hot)
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
@@ -332,10 +332,8 @@ struct SquareLink: View {
                 .underline(true, color: pose.hot(hovering) ? color : DesignTokens.Colors.inkA32)
         }
         .buttonStyle(.plain)
-        .onHover { inside in
-            hovering = inside
-            if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
-        }
+        .onHover { hovering = $0 }
+        .pointerStyle(.link)
     }
 }
 

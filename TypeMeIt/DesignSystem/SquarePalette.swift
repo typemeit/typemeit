@@ -71,7 +71,7 @@ struct SquareCloudPalette: View {
                     Button { selection = choice } label: {
                         swatch(choice, index: i)
                             .scaleEffect(scale)
-                            .animation(.easeOut(duration: DesignTokens.Duration.n2), value: scale)
+                            .animation(DesignTokens.Ease.out(DesignTokens.Duration.n2), value: scale)
                             .frame(width: SquareCloudPalette.cell, height: SquareCloudPalette.cell)
                             .frame(minWidth: SquareCloudPalette.narrowest, maxWidth: SquareCloudPalette.cell)
                             .contentShape(Rectangle())

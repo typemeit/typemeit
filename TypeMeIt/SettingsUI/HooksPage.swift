@@ -113,7 +113,7 @@ struct HooksPage: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         SquareIcon("akar-chevron-down", size: 10)
                             .foregroundStyle(DesignTokens.Colors.ink2)
-                            .rotationEffect(.degrees(open ? 180 : 0))
+                            .squareTurn(open ? 180 : 0)
                     }
                     .contentShape(Rectangle())
                 }

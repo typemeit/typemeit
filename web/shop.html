@@ -138,6 +138,7 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-1: 120ms;
   --duration-2: 180ms;
+  --press-scale: 0.97;
   --bar: 56px;
   --stick-gap: 24px;
   --stick-top: calc(var(--bar) + var(--stick-gap));
@@ -193,7 +194,7 @@ a { color: inherit; }
   .btn-primary:hover { background: color-mix(in srgb, var(--tmi-slab) 84%, transparent); border-color: transparent; }
 }
 .btn-primary:active { background: color-mix(in srgb, var(--tmi-slab) 72%, transparent); }
-.btn:active { transform: scale(0.97); }
+.btn:active { transform: scale(var(--press-scale)); }
 .btn-quiet { color: var(--tmi-ink-2); }
 
 /* Page frame. Everything shares one left edge; the bands run wider than the text. */
@@ -228,20 +229,26 @@ main { padding-top: var(--bar); }
 .stickers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .pick { display: grid; gap: 10px; text-decoration: none; color: inherit; }
 .pick img { width: 100%; height: auto; display: block; transition: transform var(--duration-2) var(--ease-out); }
-.pick:hover img { transform: scale(1.03); }
 .price { font: 500 12px/1.35 var(--font-mono); letter-spacing: 0; color: var(--tmi-ink-3); text-align: center; transition: color var(--duration-1) var(--ease-out); }
-.pick:hover .price { color: var(--tmi-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .pick:hover img { transform: scale(1.03); }
+  .pick:hover .price { color: var(--tmi-ink); }
+}
+.pick:active img { transform: scale(var(--press-scale)); }
 /* A purchase is the app's outline button drawn wide: an ink hairline that fills with the slab under the pointer. */
 .buy { display: grid; gap: 12px; margin-top: 32px; max-width: 520px; }
 .buy a {
   display: flex; justify-content: space-between; align-items: center; gap: 16px;
   height: 44px; padding: 0 16px; border: 1px solid var(--tmi-ink);
   font: 400 14px/1 var(--font-mono); letter-spacing: 0; text-decoration: none;
-  transition: background-color var(--duration-1) var(--ease-out), color var(--duration-1) var(--ease-out);
+  transition: background-color var(--duration-1) var(--ease-out), color var(--duration-1) var(--ease-out), transform var(--duration-1) var(--ease-out);
 }
-.buy a:hover { background: var(--tmi-slab); color: var(--tmi-on-slab); }
 .buy a .price { color: var(--tmi-ink-3); }
-.buy a:hover .price { color: inherit; }
+@media (hover: hover) and (pointer: fine) {
+  .buy a:hover { background: var(--tmi-slab); color: var(--tmi-on-slab); }
+  .buy a:hover .price { color: inherit; }
+}
+.buy a:active { transform: scale(var(--press-scale)); }
 
 .foot { border-top: 1px solid var(--tmi-rule); padding: 28px 0 40px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; font: 400 12px/1.35 var(--font-mono); letter-spacing: 0; color: var(--tmi-ink-3); }
 .foot ul { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; list-style: none; }

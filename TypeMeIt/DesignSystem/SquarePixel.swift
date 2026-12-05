@@ -52,6 +52,33 @@ enum SquarePixel {
     }
 }
 
+/// The same steps as an Animation, for a value SwiftUI animates: it lands in
+/// `SquarePixel.steps` hard steps, `frameTime` apart.
+struct SquareSteps: CustomAnimation {
+    func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? {
+        let step = Int(time / (SquarePixel.frameTime / .seconds(1)))
+        guard step < SquarePixel.steps else { return nil }
+        return value.scaled(by: Double(step) / Double(SquarePixel.steps))
+    }
+}
+
+extension View {
+    /// Turns a fold's chevron, or the group's +, to `degrees` in the square
+    /// parts' steps. Under Reduce Motion it lands at once.
+    func squareTurn(_ degrees: Double) -> some View { modifier(SquareTurn(degrees: degrees)) }
+}
+
+private struct SquareTurn: ViewModifier {
+    let degrees: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .rotationEffect(.degrees(degrees))
+            .animation(reduceMotion ? nil : Animation(SquareSteps()), value: degrees)
+    }
+}
+
 /// A 2 pt ordered dither: `level` of every 16 cells in a 4 × 4 Bayer block
 /// are filled, so 8 is a checker and 16 is solid.
 struct SquareDither: View {

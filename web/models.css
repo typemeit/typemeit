@@ -21,9 +21,12 @@
   font: 400 0.75rem/1.35 var(--font-display);
   color: var(--ink-2); background: none; cursor: pointer;
   border: 1px dashed var(--rule); border-radius: 5px; padding: 4px 10px;
-  transition: color var(--duration-1) var(--ease-out), border-color var(--duration-1) var(--ease-out);
+  transition: color var(--duration-1) var(--ease-out), border-color var(--duration-1) var(--ease-out), transform var(--duration-1) var(--ease-out);
 }
-.filters button:hover { color: var(--ink); border-color: var(--ink-a32); }
+@media (hover: hover) and (pointer: fine) {
+  .filters button:hover { color: var(--ink); border-color: var(--ink-a32); }
+}
+.filters button:active { transform: scale(var(--press-scale)); }
 .filters button[aria-pressed="true"] { color: var(--ink); border: 1px solid var(--ink); }
 
 /* One trial: date, name and status on a line, the summary under the name,

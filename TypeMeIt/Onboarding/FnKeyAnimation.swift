@@ -79,7 +79,7 @@ struct FnKeyAnimation: View {
                 .opacity(pointerOpacity(at: t))
                 .offset(x: pointer.x, y: pointer.y)
         }
-        .animation(.easeOut(duration: 0.12), value: menuOpen)
+        .animation(DesignTokens.Ease.out(DesignTokens.Duration.n1), value: menuOpen)
         .clipped()
     }
 

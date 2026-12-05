@@ -62,8 +62,10 @@
     white-space: nowrap;
     transition: background-color var(--duration-1) var(--ease-out),
                 color var(--duration-1) var(--ease-out),
-                border-color var(--duration-1) var(--ease-out);
+                border-color var(--duration-1) var(--ease-out),
+                transform var(--duration-1) var(--ease-out);
   }
+  .btn:not(:disabled, [aria-disabled='true']):active { transform: scale(var(--press-scale)); }
   .btn .icon { font-size: 14px; }
   .btn-sm { height: 24px; padding: 0 8px; font-size: 11px; }
   .btn-sm .icon { font-size: 12px; }
@@ -74,21 +76,23 @@
   .btn-icon.btn-lg { width: 38px; }
 
   .btn-primary { background: var(--color-slab); color: var(--color-on-slab); border-color: var(--color-slab); }
-  .btn-primary:hover { background: var(--color-ink-a88); border-color: transparent; }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover { background: var(--color-ink-a88); border-color: transparent; }
+    .btn-secondary:hover { background: var(--color-ink-a04); }
+    .btn-quiet:hover { color: var(--color-ink); background: var(--color-ink-a04); }
+    .btn-critical:hover { background: var(--color-slab); color: var(--color-on-slab); border-color: var(--color-slab); }
+  }
   .btn-primary:active { background: var(--color-ink-a64); }
 
   .btn-secondary { border-color: var(--color-ink); }
-  .btn-secondary:hover { background: var(--color-ink-a04); }
   .btn-secondary:active { background: var(--color-ink-a08); }
 
   .btn-quiet { color: var(--color-ink-2); }
-  .btn-quiet:hover { color: var(--color-ink); background: var(--color-ink-a04); }
   .btn-quiet:active { background: var(--color-ink-a08); }
 
   /* Critical has no red to lean on: it is an outline that fills solid on
      hover, so the commitment is felt before the click. */
   .btn-critical { border-color: var(--color-ink); }
-  .btn-critical:hover { background: var(--color-slab); color: var(--color-on-slab); border-color: var(--color-slab); }
   .btn-critical:active { background: var(--color-ink-a64); border-color: transparent; }
 
   .btn:disabled, .btn[aria-disabled='true'] {

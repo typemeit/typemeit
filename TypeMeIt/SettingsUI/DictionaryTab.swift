@@ -150,7 +150,7 @@ struct DictionaryTab: View {
     @ViewBuilder private func playButton(_ match: VerifyCustomWord.Match) -> some View {
         if match.recordingFile != nil, let entry = store.history.first(where: { $0.id == match.id }) {
             let on = player.playing == match.id
-            Button { player.toggle(entry) } label: { SquareIcon(on ? "akar-stop" : "akar-play", size: 12) }
+            Button { player.toggle(entry) } label: { SquareSwapIcon(on ? "akar-stop" : "akar-play", size: 12) }
                 .buttonStyle(SquareIconButtonStyle())
                 .help(on ? "stop" : "play the audio")
                 .accessibilityLabel(on ? "stop" : "play the audio")

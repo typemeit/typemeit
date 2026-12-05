@@ -170,7 +170,9 @@ final class OverlayPanel {
         if shrinking, model.departedAt == nil { model.departedAt = Date() }
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = shrinking ? PuffView.departureDuration : DesignTokens.Duration.n1
-            ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            // The cloud's fade holds while its own draw-in plays; the pill
+            // starts going at once.
+            ctx.timingFunction = shrinking ? CAMediaTimingFunction(name: .easeIn) : DesignTokens.Ease.outCurve
             panel.animator().alphaValue = 0
         }, completionHandler: { [weak self] in
             Task { @MainActor in
