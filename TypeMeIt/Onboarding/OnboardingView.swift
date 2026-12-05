@@ -10,8 +10,8 @@ struct OnboardingView: View {
     enum Step: Int, CaseIterable { case model, microphone, accessibility, cleanup, globeKey, tryIt }
 
     /// The steps this build shows: the 🌐 key matters only where Fn is the
-    /// dictation key.
-    static let steps = Step.allCases.filter { $0 != .globeKey || Sandbox.watchesFn }
+    /// dictation key, and Accessibility only where the app presses keys.
+    static let steps = Step.allCases.filter { ($0 != .globeKey || Sandbox.watchesFn) && ($0 != .accessibility || Sandbox.postsKeys) }
 
     /// Opens on the first step that is not yet satisfied, so a permission
     /// lost since the last launch (a reinstall, a signature change, a TCC
@@ -20,7 +20,7 @@ struct OnboardingView: View {
     @State private var modelStore = ModelStore.shared
     @State private var micStatus = AVCaptureDevice.authorizationStatus(for: .audio)
     private var micGranted: Bool { micStatus == .authorized }
-    @State private var axGranted = AXIsProcessTrusted()
+    @State private var axGranted = Sandbox.postsKeys && AXIsProcessTrusted()
     @State private var fnOK = SecureInput.fnKeyDoesNothing
     /// The one-click fix did not take, so the button opens Keyboard settings.
     @State private var fnNeedsSettings = false
@@ -30,8 +30,6 @@ struct OnboardingView: View {
     /// prompt. macOS shows it once per app, so these steps offer System
     /// Settings instead.
     @State private var needsSettings: Set<Step> = []
-    /// Store build: permission steps whose prompt has been asked for on this run.
-    @State private var asked: Set<Step> = []
     @State private var scratch = ""
     @FocusState private var scratchFocused: Bool
     @State private var store = Store.shared
@@ -68,7 +66,7 @@ struct OnboardingView: View {
                 Button(step == .tryIt ? "finish" : "continue") { continuePressed() }
                     .buttonStyle(SquareButtonStyle(kind: .primary))
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!canContinue && !(Sandbox.isStoreBuild && isPermissionStep))
+                    .disabled(!canContinue && !(Sandbox.isStoreBuild && step == .microphone))
             }
         }
         .padding(28)
@@ -93,13 +91,13 @@ struct OnboardingView: View {
 
     private var body_: String {
         switch step {
-        case .model: "hold \(Shortcuts.holdKeyName), speak, let go. a speech model on this mac transcribes your words, apple intelligence tidies them up, and the app types them where your cursor is. nothing leaves your computer."
+        case .model:
+            Sandbox.postsKeys
+                ? "hold \(Shortcuts.holdKeyName), speak, let go. a speech model on this mac transcribes your words, apple intelligence tidies them up, and the app types them where your cursor is. nothing leaves your computer."
+                : "hold \(Shortcuts.holdKeyName), speak, let go. a speech model on this mac transcribes your words, apple intelligence tidies them up, and the app copies them for you to paste. nothing leaves your computer."
         case .microphone:
             Sandbox.isStoreBuild ? "type me it listens only while you dictate. the audio stays on this mac." : "type me it needs the microphone."
-        case .accessibility:
-            Sandbox.watchesFn
-                ? "lets type me it see the \(Shortcuts.fnKeyName) key from any app, type where your cursor is, and learn when you correct a word."
-                : "lets type me it paste your words where your cursor is."
+        case .accessibility: "lets type me it see the \(Shortcuts.fnKeyName) key from any app, type where your cursor is, and learn when you correct a word."
         case .globeKey: "system settings › keyboard › press \(Shortcuts.fnKeyName) key to → do nothing."
         case .cleanup: "apple intelligence tidies your words on this mac."
         case .tryIt: "hold \(Shortcuts.holdKeyName) and say something. let go when you are done."
@@ -112,8 +110,6 @@ struct OnboardingView: View {
             ModelDownloadRows()
         case .microphone where Sandbox.isStoreBuild:
             storePermission("microphone", granted: micGranted, refused: micStatus == .denied, settings: SecureInput.microphoneSettingsURL)
-        case .accessibility where Sandbox.isStoreBuild:
-            storePermission("accessibility", granted: axGranted, refused: false, settings: SecureInput.accessibilitySettingsURL)
         case .microphone:
             permission("microphone", granted: micGranted, grant: {
                 if AVCaptureDevice.authorizationStatus(for: .audio) == .denied { return false }
@@ -248,8 +244,6 @@ struct OnboardingView: View {
         }
     }
 
-    private var isPermissionStep: Bool { step == .microphone || step == .accessibility }
-
     /// In the store build, on a permission step not yet granted, the first
     /// press asks macOS. A refusal moves on, and a later press moves on
     /// whatever the answer: App Review wants the refusal respected.
@@ -262,20 +256,6 @@ struct OnboardingView: View {
                     refresh()
                     // A grant moves on through `advanceWhenSettled`, after the check shows.
                     if !ok, step == .microphone { advance() }
-                }
-            }
-        case .accessibility where !axGranted && !asked.contains(.accessibility):
-            asked.insert(.accessibility)
-            let opts = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-            axGranted = AXIsProcessTrustedWithOptions(opts)
-            // No dialog took the focus: macOS used the prompt up on an
-            // earlier launch, so the pane opens instead.
-            Task { @MainActor in
-                try? await Task.sleep(for: .seconds(1.5))
-                refresh()
-                if step == .accessibility, !axGranted, NSApp.isActive {
-                    needsSettings.insert(.accessibility)
-                    NSWorkspace.shared.open(SecureInput.accessibilitySettingsURL)
                 }
             }
         default:
@@ -321,7 +301,7 @@ struct OnboardingView: View {
 
     /// Every permission the app cannot run without.
     static var permissionsGranted: Bool {
-        AVCaptureDevice.authorizationStatus(for: .audio) == .authorized && AXIsProcessTrusted()
+        AVCaptureDevice.authorizationStatus(for: .audio) == .authorized && (!Sandbox.postsKeys || AXIsProcessTrusted())
     }
 
     private static func firstUnsatisfiedStep() -> Step {
@@ -331,14 +311,14 @@ struct OnboardingView: View {
            let step = Step.allCases.first(where: { "\($0)" == name }) { return step }
         guard Settings.shared.onboardingComplete, ModelStore.isInstalled else { return .model }
         if AVCaptureDevice.authorizationStatus(for: .audio) != .authorized { return .microphone }
-        if !AXIsProcessTrusted() { return .accessibility }
+        if Sandbox.postsKeys, !AXIsProcessTrusted() { return .accessibility }
         if Sandbox.watchesFn, !SecureInput.fnKeyDoesNothing { return .globeKey }
         return .model
     }
 
     private func refresh() {
         micStatus = AVCaptureDevice.authorizationStatus(for: .audio)
-        axGranted = AXIsProcessTrusted()
+        axGranted = Sandbox.postsKeys && AXIsProcessTrusted()
         fnOK = SecureInput.fnKeyDoesNothing
         availability = PostProcessor.availability
         if step == .tryIt, let last = store.newest, Date().timeIntervalSince(last.timestamp) < 120 { dictated = true }

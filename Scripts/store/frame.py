@@ -26,7 +26,7 @@ SCENES = {
     "slack": dict(
         image="slack/out/slack.png", cloud="dark",
         head="hold ⌥ space, speak, let go.",
-        text="it types where the cursor is, be it Slack, Claude or anything with a text box.",
+        text="it copies the text, ready to paste into Slack, Claude or anything with a text box.",
     ),
     "claude": dict(
         image="claude/out/claude.png", cloud="white",

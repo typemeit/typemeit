@@ -4,7 +4,6 @@ import Foundation
 /// Accessibility API on other apps whatever the user has granted, so
 /// everything that reads another app's focused field or window title is off
 /// while this is true, and the settings and pages built on it are not shown.
-/// Posting key events still works, so pasting does.
 enum Sandbox {
     static let isActive = ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil
 
@@ -27,6 +26,13 @@ enum Sandbox {
     /// hotkeys instead, which need no permission but cannot be a lone
     /// modifier.
     static var watchesFn: Bool { !isStoreBuild }
+
+    /// Pressing keys for the user: Cmd+V after a dictation and the
+    /// play/pause media key. Posting key events needs Accessibility, which
+    /// App Review refuses for automation (guideline 2.4.5, 20 Nov 2026), so
+    /// the store build asks for no Accessibility: it leaves the transcript
+    /// on the clipboard for the user to paste.
+    static var postsKeys: Bool { !isStoreBuild }
 
     /// Meetings: call detection, the room, the meetings page and its
     /// settings. The store build leaves them out until system-audio capture

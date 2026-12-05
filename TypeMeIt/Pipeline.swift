@@ -355,8 +355,9 @@ final class Pipeline {
         // Once the text is on the clipboard, Cmd+V follows its delay; a
         // cancel from here on leaves the task alone, and the dictation is kept.
         dictationTask = nil
-        let paste = await Output.paste(finalText)
-        let pasted = paste.posted
+        let paste = Sandbox.postsKeys ? await Output.paste(finalText) : nil
+        if paste == nil { Output.copyToClipboard(finalText) }
+        let pasted = paste?.posted ?? false
 
         let entry = HistoryEntry(
             id: entryId, timestamp: Date(), transcript: raw.text, postProcessed: postProcessed, postProcessRequested: requested,
@@ -368,6 +369,11 @@ final class Pipeline {
 
         shortcuts.setPhase(.idle)
 
+        guard let paste else {
+            DebugLog.write("Delivery to \(target?.appName ?? "unknown app"): copied for the user to paste, this build presses no keys")
+            showCopied()
+            return
+        }
         if pasted, focusedIsTextInput == true, settings.learnFromCorrections {
             ReadBack.shared.start(pasted: finalText, historyId: entry.id, appId: target?.appId)
         }
@@ -400,6 +406,18 @@ final class Pipeline {
         copyPromptTask = Task { [weak self] in
             try? await Task.sleep(for: Fixed.copyPromptTimeout)
             guard !Task.isCancelled, let self, case .copyPrompt = self.overlay.model.state else { return }
+            self.overlay.hide()
+        }
+    }
+
+    /// The store build's delivery: the transcript is on the clipboard and
+    /// the pill says so. The next dictation takes it down.
+    private func showCopied() {
+        overlay.show(.copied)
+        copyPromptTask?.cancel()
+        copyPromptTask = Task { [weak self] in
+            let ranOut = await ToastTiming.countDown(counting: { self?.overlay.model.isCounting(.copied) })
+            guard ranOut, let self, self.overlay.model.state == .copied else { return }
             self.overlay.hide()
         }
     }
