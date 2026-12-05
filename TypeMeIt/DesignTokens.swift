@@ -68,12 +68,20 @@ enum DesignTokens {
     static let hairline: CGFloat = 1
     static let focusWidth: CGFloat = 2
     static let focusOffset: CGFloat = 2
+    static let pressScale: CGFloat = 0.97
 
     enum Duration {
         static let n1: TimeInterval = 0.120
         static let n2: TimeInterval = 0.180
         static let n3: TimeInterval = 0.320
         static let n4: TimeInterval = 0.560
+    }
+
+    enum Ease {
+        static func out(_ duration: TimeInterval) -> Animation { .timingCurve(0.16, 1, 0.3, 1, duration: duration) }
+        static var outCurve: CAMediaTimingFunction { CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1) }
+        static func inOut(_ duration: TimeInterval) -> Animation { .timingCurve(0.65, 0, 0.35, 1, duration: duration) }
+        static var inOutCurve: CAMediaTimingFunction { CAMediaTimingFunction(controlPoints: 0.65, 0, 0.35, 1) }
     }
 
     enum Shadow {

@@ -5,7 +5,8 @@ import SwiftUI
 /// outline whatever its kind. Under the pointer an outline or quiet button
 /// takes an ink-a08 wash, ink-a12 held, and quiet goes to ink; a filled one
 /// fades its fill to 84%, 72% held. On a slab surface every kind but quiet
-/// fills with on-slab, and quiet washes with on-slab.
+/// fills with on-slab, and quiet washes with on-slab. Held, every kind
+/// shrinks a little (`squarePress`).
 ///
 /// An icon goes in as a `Label`, with the icon a `SquareIcon` of 12.
 struct SquareButtonStyle: ButtonStyle {
@@ -63,6 +64,7 @@ private struct SquareButtonLabel: View {
             .background(Rectangle().fill(background))
             .overlay(Rectangle().strokeBorder(border, lineWidth: DesignTokens.hairline))
             .contentShape(Rectangle())
+            .squarePress(down)
             .onHover { hovering = $0 }
     }
 
@@ -118,7 +120,7 @@ struct SquareSlabLineStyle: ButtonStyle {
 }
 
 /// A square icon button: ink-2, and under the pointer ink on an ink-a08
-/// square; held, ink-a12. Disabled fades to 40%.
+/// square; held, ink-a12 and a little smaller. Disabled fades to 40%.
 struct SquareIconButtonStyle: ButtonStyle {
     var side: CGFloat = 26
     /// A hairline box, for an icon that is one of a prompt's actions.
@@ -149,6 +151,7 @@ private struct SquareIconButtonBody: View {
             .overlay { if bordered { Rectangle().strokeBorder(foreground, lineWidth: DesignTokens.hairline) } }
             .opacity(enabled ? 1 : 0.4)
             .contentShape(Rectangle())
+            .squarePress(down)
             .onHover { hovering = $0 }
     }
 

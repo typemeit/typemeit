@@ -60,7 +60,7 @@ struct SquareTabStrip: View {
             .scrollIndicators(.never)
             .onAppear { reader.scrollTo(picked) }
             .onChange(of: picked) { _, now in
-                withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(now) }
+                withAnimation(DesignTokens.Ease.out(DesignTokens.Duration.n2)) { reader.scrollTo(now) }
                 jumpSlab(to: now)
             }
         }
@@ -235,7 +235,7 @@ struct SquareClaudeThread: View {
     private func fold(open: Bool, label: String, toggle: @escaping () -> Void) -> some View {
         Button(action: toggle) {
             HStack(spacing: 6) {
-                SquareIcon("akar-chevron-down", size: 9).rotationEffect(.degrees(open ? 0 : -90))
+                SquareIcon("akar-chevron-down", size: 9).squareTurn(open ? 0 : -90)
                 Text(label).font(Square.mono(12))
                 if status == .running { SquareClaudeSpinner() }
             }
@@ -270,9 +270,7 @@ struct SquareClaudeThread: View {
                         NSPasteboard.general.setString("claude --resume \(sessionID)", forType: .string)
                     }
                     .help("click to copy claude --resume")
-                    .onHover { inside in
-                        if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
-                    }
+                    .pointerStyle(.link)
             }
             Spacer()
             if status != .running, let openInClaude {

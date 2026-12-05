@@ -111,7 +111,7 @@ struct DictationPage: View {
         VStack(alignment: .leading, spacing: 0) {
             Button { heardOpen.toggle() } label: {
                 HStack(spacing: 5) {
-                    SquareIcon("akar-chevron-down", size: 10).rotationEffect(.degrees(heardOpen ? 0 : -90))
+                    SquareIcon("akar-chevron-down", size: 10).squareTurn(heardOpen ? 0 : -90)
                     Text("heard")
                     CharDelta(heard: entry.transcript, typed: entry.displayText)
                 }

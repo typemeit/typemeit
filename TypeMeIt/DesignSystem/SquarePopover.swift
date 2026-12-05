@@ -89,7 +89,7 @@ final class SquarePopoverController {
 
     func show(_ root: AnyView, under anchor: NSView, attached: Bool, scheme: ColorScheme) {
         guard let window = anchor.window else { return }
-        let padded = AnyView(root.padding(SquarePopoverController.margin))
+        let padded = AnyView(root.modifier(SquarePopoverEntrance(attached: attached)).padding(SquarePopoverController.margin))
         if let host {
             host.rootView = padded
         } else {
@@ -145,6 +145,27 @@ final class SquarePopoverController {
             self.dismiss()
             return event
         }
+    }
+}
+
+/// The panel fades in growing from just smaller, out of the edge it hangs
+/// from: its top, or its top left when attached. Under Reduce Motion it only
+/// fades. It runs once, when the panel is made; the controller hands the
+/// panel new content of the same shape, so the state here survives.
+private struct SquarePopoverEntrance: ViewModifier {
+    let attached: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+    /// How small the panel starts.
+    private static let startScale: CGFloat = 0.97
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .scaleEffect(shown || reduceMotion ? 1 : SquarePopoverEntrance.startScale, anchor: attached ? .topLeading : .top)
+            .onAppear {
+                withAnimation(DesignTokens.Ease.out(DesignTokens.Duration.n1)) { shown = true }
+            }
     }
 }
 

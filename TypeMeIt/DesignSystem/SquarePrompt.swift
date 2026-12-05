@@ -110,9 +110,9 @@ struct SquarePromptIcon: View {
     var body: some View {
         Group {
             if kind == .quiet {
-                Button(action: action) { SquareIcon(icon, size: 12) }.buttonStyle(SquareDismissStyle())
+                Button(action: action) { SquareSwapIcon(icon, size: 12) }.buttonStyle(SquareDismissStyle())
             } else {
-                Button(action: action) { SquareIcon(icon, size: 12) }.buttonStyle(SquareButtonStyle(kind: kind))
+                Button(action: action) { SquareSwapIcon(icon, size: 12) }.buttonStyle(SquareButtonStyle(kind: kind))
             }
         }
         .help(help)
@@ -139,6 +139,7 @@ private struct SquareDismissBody: View {
             .frame(width: SquareButtonStyle.height, height: SquareButtonStyle.height)
             .background(Rectangle().fill(DesignTokens.Colors.onSlab.opacity(wash)))
             .contentShape(Rectangle())
+            .squarePress(pose.down(configuration.isPressed))
             .onHover { hovering = $0 }
     }
 }
@@ -349,7 +350,7 @@ private struct SquareAskPillSpecimen: View {
                     SquarePromptIcon(icon: "akar-link-out", help: "open", kind: .quiet) {}
                 case .answered:
                     Button { expanded.toggle() } label: {
-                        SquareIcon("akar-chevron-down", size: 12).rotationEffect(.degrees(expanded ? 180 : 0))
+                        SquareIcon("akar-chevron-down", size: 12).squareTurn(expanded ? 180 : 0)
                     }
                     .buttonStyle(SquareDismissStyle())
                     .help(expanded ? "fold answer" : "show answer")

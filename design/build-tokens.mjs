@@ -64,6 +64,7 @@ lines.push(`  --shadow-lift: var(--tmi-shadow-lift);`);
 lines.push(``);
 for (const [k, v] of entries(t.motion.ease)) lines.push(`  --ease-${k}: ${v};`);
 for (const [k, v] of entries(t.motion.duration)) lines.push(`  --duration-${k}: ${v};`);
+lines.push(`  --press-scale: ${t.motion['press-scale']};`);
 lines.push(``);
 lines.push(`  --hairline: ${t.hairline};`);
 lines.push(`  --focus-width: ${t.focus.width};`);
@@ -145,9 +146,19 @@ sw.push(``);
 sw.push(`    static let hairline: CGFloat = ${parseFloat(t.hairline)}`);
 sw.push(`    static let focusWidth: CGFloat = ${parseFloat(t.focus.width)}`);
 sw.push(`    static let focusOffset: CGFloat = ${parseFloat(t.focus.offset)}`);
+sw.push(`    static let pressScale: CGFloat = ${t.motion['press-scale']}`);
 sw.push(``);
 sw.push(`    enum Duration {`);
 for (const [k, v] of entries(t.motion.duration)) sw.push(`        static let ${ident(k)}: TimeInterval = ${ms(v)}`);
+sw.push(`    }`);
+sw.push(``);
+// A CSS cubic-bezier() as its four control points, for SwiftUI and Core Animation.
+const bezier = (v) => v.match(/[\d.]+/g).join(', ');
+sw.push(`    enum Ease {`);
+for (const [k, v] of entries(t.motion.ease)) {
+  sw.push(`        static func ${ident(k)}(_ duration: TimeInterval) -> Animation { .timingCurve(${bezier(v)}, duration: duration) }`);
+  sw.push(`        static var ${ident(k)}Curve: CAMediaTimingFunction { CAMediaTimingFunction(controlPoints: ${bezier(v)}) }`);
+}
 sw.push(`    }`);
 sw.push(``);
 sw.push(`    enum Shadow {`);

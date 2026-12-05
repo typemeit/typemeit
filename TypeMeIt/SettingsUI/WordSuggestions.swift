@@ -131,7 +131,7 @@ private struct WordSuggestionRow: View {
                 if on { player.pause() } else {
                     player.play(id: entry.id, urls: [RecordingArchive.url(for: file)], from: clip.lowerBound, until: clip.upperBound)
                 }
-            } label: { SquareIcon(on ? "akar-stop" : "akar-play", size: 12) }
+            } label: { SquareSwapIcon(on ? "akar-stop" : "akar-play", size: 12) }
                 .buttonStyle(SquareIconButtonStyle())
                 .help(on ? "stop" : "play")
                 .accessibilityLabel(on ? "stop" : "play")

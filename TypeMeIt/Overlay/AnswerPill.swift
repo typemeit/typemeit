@@ -143,7 +143,7 @@ struct AnswerPill: View {
         case .answered(let answer):
             Button { model.answerExpanded.toggle() } label: {
                 SquareIcon("akar-chevron-down", size: 12)
-                    .rotationEffect(.degrees(model.answerExpanded ? 180 : 0))
+                    .squareTurn(model.answerExpanded ? 180 : 0)
             }
             .buttonStyle(SquareDismissStyle())
             .help(model.answerExpanded ? "fold answer" : "show answer")

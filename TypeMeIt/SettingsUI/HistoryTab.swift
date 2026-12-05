@@ -456,9 +456,8 @@ private struct HistoryRow: View {
             }
             .buttonStyle(.plain)
             HStack(spacing: 0) {
-                Button(action: copy) { SquareIcon(copied ? "akar-check" : "akar-copy", size: copied ? 12 : 14) }
+                Button(action: copy) { SquareSwapIcon(copied ? "akar-check" : "akar-copy", size: copied ? 12 : 14) }
                     .buttonStyle(SquareIconButtonStyle(side: HistoryColumns.action))
-                    .animation(.easeOut(duration: DesignTokens.Duration.n1), value: copied)
                     .help("copy")
                     .accessibilityLabel("copy")
                 Button {} label: { SquareIcon("akar-trash-can", size: 14) }

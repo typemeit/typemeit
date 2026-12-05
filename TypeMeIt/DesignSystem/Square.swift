@@ -53,6 +53,28 @@ struct SquareIcon: View {
     }
 }
 
+/// An icon that turns into another in place, copy into a check or play into
+/// pause: the two cross through a blur, so they read as one icon changing
+/// rather than two swapping.
+struct SquareSwapIcon: View {
+    let name: String
+    let size: CGFloat
+
+    init(_ name: String, size: CGFloat = 16) {
+        self.name = name
+        self.size = size
+    }
+
+    var body: some View {
+        ZStack {
+            SquareIcon(name, size: size)
+                .id(name)
+                .transition(.blurReplace)
+        }
+        .animation(DesignTokens.Ease.out(DesignTokens.Duration.n2), value: name)
+    }
+}
+
 /// A part's hairline edge; dashed, it says a recorder is listening.
 enum SquareEdge {
     static let dash: [CGFloat] = [3, 2]
@@ -105,6 +127,13 @@ extension View {
     /// labels are set lowercase throughout.
     func centredLowercase(size: CGFloat = Square.controlSize) -> some View {
         offset(y: -Square.drop(shortLetters: false, size: size))
+    }
+
+    /// A held control shrinks a little, as the site's buttons do, so the
+    /// press shows before whatever it starts.
+    func squarePress(_ down: Bool) -> some View {
+        scaleEffect(down ? DesignTokens.pressScale : 1)
+            .animation(DesignTokens.Ease.out(DesignTokens.Duration.n1), value: down)
     }
 
     /// The one shadow, for what floats: the prompt, menus and popovers.

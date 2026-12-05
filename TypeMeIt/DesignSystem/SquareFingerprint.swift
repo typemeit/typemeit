@@ -25,7 +25,6 @@ struct SquareFingerprint: View {
     /// Nil leaves the square unclickable, with the arrow pointer.
     var click: ((Int) -> Void)? = nil
 
-    @State private var pointing = false
     @Environment(\.displayScale) private var displayScale
 
     private var cellsPerSide: Int {
@@ -37,13 +36,7 @@ struct SquareFingerprint: View {
         Canvas { context, _ in draw(in: &context) }
             .frame(width: length, height: length)
             .contentShape(Rectangle())
-            .onHover { inside in
-                if inside, click != nil, !pointing { NSCursor.pointingHand.push(); pointing = true }
-                if !inside, pointing { NSCursor.pop(); pointing = false }
-            }
-            .onChange(of: click == nil) { _, unclickable in
-                if unclickable, pointing { NSCursor.pop(); pointing = false }
-            }
+            .pointerStyle(click == nil ? nil : .link)
             .gesture(SpatialTapGesture().onEnded { tap in
                 if let click, let cell = index(at: tap.location) { click(cell) }
             }, including: click == nil ? .none : .all)

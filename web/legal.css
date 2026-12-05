@@ -22,6 +22,7 @@
   --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, 'Segoe UI', sans-serif;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-1: 120ms;
+  --press-scale: 0.97;
 }
 
 /* Base, as app.css sets it: the platform face for reading, ink on paper. */
