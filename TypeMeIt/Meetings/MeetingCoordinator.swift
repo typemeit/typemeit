@@ -311,7 +311,7 @@ final class MeetingCoordinator {
         // Before the holders, so input coming back for the next call does not
         // resume this one.
         if roster?.showsOtherCall == true { send(.otherCall) }
-        send(.holders(holders))
+        send(.holders(holders, sameCall: roster?.showsRecordedCall == true))
         // A helper that restarted mid-call is a new process object: retarget the tap.
         if let owner = inProgress?.owner, let recorder {
             let objects = holders.first { $0.owner == owner }?.objectIDs ?? []
@@ -1403,7 +1403,7 @@ final class MeetingCoordinator {
 
     private static func describe(_ event: MeetingMachine.Event) -> String {
         switch event {
-        case .holders(let h): "holders(\(MeetingWatch.describe(h)))"
+        case .holders(let h, _): "holders(\(MeetingWatch.describe(h)))"
         case .tick: "tick"
         case .record(let o): "record(\(o.name))"
         case .decline: "decline"

@@ -920,7 +920,8 @@ Transitions:
 | recording | room | (unchanged) | |
 | recording(owner) | stop | finishing(owner) | stopRecording |
 | recording(owner) | now − since ≥ sessionCap | finishing(owner) | stopRecording |
-| paused(.recording) | owner input on within resume | recording(owner, since) | resumeRecording, showResumed(owner) |
+| paused(.recording) | owner input on within resume, window shows the same call | recording(owner, since) | resumeRecording, showResumed(owner) |
+| paused(.recording) | owner input on within resume, same call not shown | finishing(owner) | stopRecording |
 | paused(.recording) | now − since ≥ resume | finishing(owner) | stopRecording |
 | paused(.recording) | otherCall | finishing(owner) | stopRecording |
 | recording | otherCall | (unchanged: another Meet tab can sit in front of the call) | |
@@ -932,6 +933,7 @@ Transitions:
 | any | didWake | (unchanged) | re-seed on the next holders |
 | finishing(owner) | recorderEnded(ms) | idle | finished(keep: owner == nil or ms ≥ minimum) |
 | finishing(owner) after otherCall, owner input on | recorderEnded(ms) | candidate(owner, now, now if output) | finished(keep:), beginPreRoll(owner) |
+| finishing(owner) after a split, owner input on | recorderEnded(ms) | recording(owner, now) | finished(keep:), startRecording(owner), showResumed(owner) |
 
 Several candidates: the one with both flags, else the earliest. A different
 owner while prompting restarts at candidate. `record(owner)` from the menu
@@ -940,8 +942,11 @@ earliest); from the pill it carries the prompting owner, and a mismatch is
 ignored. The coordinator resolves that owner's process objects from the
 current `MeetingWatch` holders before it applies `startRecording`. A cross
 survives a drop and rejoin inside `rejoin`; an unanswered prompt comes back
-as a prompt; a recording survives a drop inside `resume`, and `showResumed`
-tells the user.
+as a prompt; a recording survives a drop inside `resume` when the window
+shows the same call again (`Roster.showsRecordedCall`: its Meet code or
+huddle channel read before and after), and `showResumed` tells the user.
+Otherwise the drop splits it: the recording ends and the call records on
+as a new meeting, with `showResumed` all the same.
 
 Tests (`MeetingMachineTests`) walk every row with an injected clock, plus:
 input only for 90 s never prompts (mic test); input and output for 11 s then
@@ -1680,6 +1685,9 @@ On a real machine, each of these, with debug logs on and the log read afterwards
 - Meet tab behind another tab: still detected.
 - Leave and rejoin within 30 s: one meeting, one gap in both tracks,
   `recordedMs < durationMs`, words after the gap aligned with the mic, and
+  the pill said `recording again`.
+- The same, in a call whose window can't be read (Zoom, or a Meet tab kept
+  behind another tab): two meetings, the second starting on its own, and
   the pill said `recording again`.
 - Leave a call and join a different one 90 s later: two meetings, and the
   second one prompted.

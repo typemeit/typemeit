@@ -69,6 +69,7 @@ final class Roster: @unchecked Sendable {
     private var walkedCall: String?
     private var walkedName: String?
     private var showingOtherCall = false
+    private var showingRecordedCall = false
     private var loggedUnreadCode = false
 
     /// The last reading was of a call other than this meeting's, or showed
@@ -77,6 +78,14 @@ final class Roster: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return showingOtherCall
+    }
+
+    /// The last reading showed this meeting's call: the Meet code or huddle
+    /// channel it was locked to, read again. False when either went unread.
+    var showsRecordedCall: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return showingRecordedCall
     }
 
     /// `now` gives meeting time in ms, nil until the recording's clock starts.
@@ -156,6 +165,7 @@ final class Roster: @unchecked Sendable {
         }
         lock.lock()
         showingOtherCall = !accumulator.add(reading, atMs: ms) || movedToOtherCall
+        showingRecordedCall = !showingOtherCall && accumulator.showsThisCall(reading)
         lastMs = ms
         readings += 1
         lock.unlock()

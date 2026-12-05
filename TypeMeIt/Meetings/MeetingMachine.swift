@@ -31,7 +31,10 @@ struct MeetingMachine: Equatable {
     enum Before: Equatable { case prompting, declined, recording }
 
     enum Event: Equatable {
-        case holders([Holder])
+        /// `sameCall`: the window shows the call being recorded, read again
+        /// (`Roster.showsRecordedCall`). Without it a paused recording does
+        /// not resume.
+        case holders([Holder], sameCall: Bool)
         case tick(Instant)
         /// The user, with the owner the pill or the menu named.
         case record(Owner)
@@ -87,6 +90,10 @@ struct MeetingMachine: Equatable {
     /// call. The new call's input can come on before the recorder ends, an
     /// edge `finishing` lets pass, so the candidate forms at the end.
     private var movedOn: Owner?
+    /// The owner whose mic came back during a pause with the call not shown
+    /// to be the same one: its recording ends, and the call records on as a
+    /// new meeting once the recorder ends.
+    private var splitFrom: Owner?
     /// The next `holders` only seeds `inputHolders`: at start, after waking,
     /// and after a device-configuration change.
     private var seeding = true
@@ -101,7 +108,7 @@ struct MeetingMachine: Equatable {
 
     mutating func handle(_ event: Event, now: Instant, rules: Rules) -> [Effect] {
         switch event {
-        case .holders(let holders): return handle(holders: holders, now: now, rules: rules)
+        case .holders(let holders, let sameCall): return handle(holders: holders, sameCall: sameCall, now: now, rules: rules)
         case .tick(let at): return tick(at, rules: rules)
         case .record(let owner): return record(owner, now: now)
         case .decline: return decline()
@@ -117,7 +124,7 @@ struct MeetingMachine: Equatable {
 
     // MARK: Holders
 
-    private mutating func handle(holders: [Holder], now: Instant, rules: Rules) -> [Effect] {
+    private mutating func handle(holders: [Holder], sameCall: Bool, now: Instant, rules: Rules) -> [Effect] {
         let inputs = Set(holders.filter(\.input).map(\.owner))
         let outputs = Set(holders.filter(\.output).map(\.owner))
         let turnedOn = seeding ? [] : inputs.subtracting(inputHolders)
@@ -172,6 +179,13 @@ struct MeetingMachine: Equatable {
             guard inputs.contains(owner) else { return [] }
             switch before {
             case .recording:
+                // Two calls kept as one is the worst outcome, so an
+                // unconfirmed call is split off as a new meeting.
+                guard sameCall else {
+                    splitFrom = owner
+                    state = .finishing(owner: owner)
+                    return [.stopRecording]
+                }
                 state = .recording(owner: owner, since: recordingSince ?? now)
                 return [.resumeRecording, .showResumed(owner)]
             case .prompting:
@@ -256,6 +270,9 @@ struct MeetingMachine: Equatable {
         case .paused(let owner, _, .recording):
             state = .finishing(owner: owner)
             return [.stopRecording]
+        case .finishing:
+            splitFrom = nil
+            return []
         default:
             return []
         }
@@ -288,6 +305,7 @@ struct MeetingMachine: Equatable {
     }
 
     private mutating func willSleep() -> [Effect] {
+        splitFrom = nil
         switch state {
         case .idle, .finishing:
             return []
@@ -314,7 +332,10 @@ struct MeetingMachine: Equatable {
         state = .idle
         recordingSince = nil
         let keep = rules.keeps(owner == nil ? .room : .call, recordedMs: recordedMs)
-        defer { movedOn = nil }
+        defer { movedOn = nil; splitFrom = nil }
+        if let next = splitFrom, inputHolders.contains(next) {
+            return [.finished(keep: keep)] + start(next, now: now) + [.showResumed(next)]
+        }
         // The next call asks for itself.
         if let next = movedOn, inputHolders.contains(next) {
             state = .candidate(owner: next, since: now, bothSince: outputHolders.contains(next) ? now : nil)
