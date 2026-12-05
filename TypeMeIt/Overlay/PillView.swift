@@ -68,6 +68,8 @@ struct PillView: View {
                          dismiss: "dismiss", onDismiss: { model.closeNow = true; model.onKeep?() }, minWidth: width) {
                 Button("undo") { model.onUndo?() }.buttonStyle(SquareButtonStyle(kind: .primary))
             }
+        case .copied:
+            SquarePrompt(mark: .icon("akar-clipboard"), message: Text("copied · press ⌘V"), minWidth: width) {}
         case .undone:
             SquarePrompt(message: Text("undone"), minWidth: width) {}
         case .updateReady(let v):

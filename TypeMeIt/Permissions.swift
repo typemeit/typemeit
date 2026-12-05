@@ -19,8 +19,7 @@ enum MissingPermission: CaseIterable {
     var consequence: String {
         switch self {
         case .microphone: "type me it can't record"
-        case .accessibility:
-            Sandbox.watchesFn ? "type me it can't see the \(Shortcuts.fnKeyName) key or type where your cursor is" : "type me it can't type where your cursor is"
+        case .accessibility: "type me it can't see the \(Shortcuts.fnKeyName) key or type where your cursor is"
         }
     }
 
@@ -51,6 +50,10 @@ enum MissingPermission: CaseIterable {
         microphoneGranted = readMicrophone()
     }
 
+    /// Whether this build asks for it: the store build posts no keys, so it
+    /// never asks for Accessibility.
+    var needed: Bool { self != .accessibility || Sandbox.postsKeys }
+
     /// The first permission that has been taken away, or nil when all hold.
-    @MainActor static var first: MissingPermission? { allCases.first { !$0.granted } }
+    @MainActor static var first: MissingPermission? { allCases.first { $0.needed && !$0.granted } }
 }

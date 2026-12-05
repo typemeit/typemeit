@@ -269,7 +269,9 @@ struct OnePageSettings: View {
                 SquareMenu(selection: microphoneID, options: [""] + devices.map(\.id), label: microphoneName)
             }
             SquareSettingsRow(label: "mute audio", help: "mutes your speakers while you dictate · not during meetings") { toggle("mute audio", $settings.muteWhileRecording) }
-            SquareSettingsRow(label: "pause audio", help: "pauses music or video while you dictate · not during meetings") { toggle("pause audio", $settings.pauseWhileRecording) }
+            if Sandbox.postsKeys {
+                SquareSettingsRow(label: "pause audio", help: "pauses music or video while you dictate · not during meetings") { toggle("pause audio", $settings.pauseWhileRecording) }
+            }
             if !Sandbox.watchesFn {
                 SquareSettingsRow(label: "hold to talk") {
                     SquareShortcutRecorder(combo: Binding(get: { settings.dictationShortcut }, set: { if let c = $0 { settings.dictationShortcut = c } }), clearable: false)
@@ -508,7 +510,7 @@ struct OnePageSettings: View {
         switch section {
         case .dictation:
             return OnePageSettings.join(Sandbox.watchesFn ? nil : settings.dictationShortcut.inline, microphoneName(settings.microphoneUID ?? ""),
-                                        settings.muteWhileRecording ? "mutes audio" : settings.pauseWhileRecording ? "pauses audio" : nil,
+                                        settings.muteWhileRecording ? "mutes audio" : settings.pauseWhileRecording && Sandbox.postsKeys ? "pauses audio" : nil,
                                         settings.cloudChoice.label, settings.cloudPosition.label, settings.audioFeedback ? "sounds on" : "sounds off")
         case .cleanUp:
             guard modelAvailable else { return "needs apple intelligence" }
