@@ -231,7 +231,9 @@ main { padding-top: var(--bar); }
 .stickers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .pick { display: grid; gap: 10px; text-decoration: none; color: inherit; }
 .pick img { width: 100%; height: auto; display: block; transition: transform var(--duration-2) var(--ease-out); }
-.pick:hover img { transform: scale(1.03); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .pick:hover img { transform: scale(1.03); }
+}
 .price { font: 500 12px/1.35 var(--font-mono); letter-spacing: 0; color: var(--tmi-ink-3); text-align: center; transition: color var(--duration-1) var(--ease-out); }
 .pick:hover .price { color: var(--tmi-ink); }
 /* A purchase is the app's outline button drawn wide: an ink hairline that fills with the slab under the pointer. */
@@ -266,9 +268,6 @@ main { padding-top: var(--bar); }
   .bar .btn { height: 38px; padding: 0 14px; font-size: 13px; }
   .bar .btn::after { content: ""; position: absolute; inset: -4px; }
   .foot a { display: inline-block; padding: 12px 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 </style>
 </head>
