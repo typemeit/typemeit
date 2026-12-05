@@ -27,8 +27,9 @@ private struct Sim {
 
     var state: MeetingMachine.State { machine.state }
 
-    static func holders(_ entries: [(Owner, input: Bool, output: Bool)]) -> Event {
-        .holders(entries.map { Holder(owner: $0.0, objectIDs: [1], input: $0.input, output: $0.output) })
+    /// `sameCall`: the window showed the recorded call again; unread unless said.
+    static func holders(_ entries: [(Owner, input: Bool, output: Bool)], sameCall: Bool = false) -> Event {
+        .holders(entries.map { Holder(owner: $0.0, objectIDs: [1], input: $0.input, output: $0.output) }, sameCall: sameCall)
     }
 
     @discardableResult
@@ -186,17 +187,52 @@ struct MeetingMachineTests {
         #expect(s.state == .recording(owner: S.slack, since: s.t0 + .seconds(20)))
     }
 
-    @Test func aShortDropPausesAndResumesOneRecording() {
+    @Test func aShortDropOfTheSameCallPausesAndResumesOneRecording() {
         var s = S()
         s.recordCall()
         #expect(s.at(100, S.holders([])) == [.pauseRecording])
         s.ticks(100, 119)
-        #expect(s.at(120, S.holders([(S.slack, input: true, output: true)])) == [.resumeRecording, .showResumed(S.slack)])
+        #expect(s.at(120, S.holders([(S.slack, input: true, output: true)], sameCall: true)) == [.resumeRecording, .showResumed(S.slack)])
         #expect(s.state == .recording(owner: S.slack, since: s.t0 + .seconds(14)))
         #expect(s.count(.startRecording(S.slack)) == 1)
         #expect(s.count(.pauseRecording) == 1)
         #expect(s.count(.resumeRecording) == 1)
         #expect(s.count(.showResumed(S.slack)) == 1)
+    }
+
+    /// The mic came back inside `resume`, but the window did not show the
+    /// recorded call again: unread, or its code never read at all.
+    @Test func aShortDropWhoseCallIsNotShownAgainSplitsIntoANewMeeting() {
+        var s = S()
+        s.recordCall()
+        s.at(200, S.holders([]))
+        s.ticks(200, 209)
+        #expect(s.at(210, S.holders([(S.slack, input: true, output: true)])) == [.stopRecording])
+        #expect(s.state == .finishing(owner: S.slack))
+        #expect(s.at(211, .recorderEnded(recordedMs: 186_000)) == [.finished(keep: true), .startRecording(S.slack), .showResumed(S.slack)])
+        #expect(s.state == .recording(owner: S.slack, since: s.t0 + .seconds(211)))
+        #expect(s.count(.resumeRecording) == 0)
+        #expect(s.count(.showPrompt(S.slack)) == 1)
+    }
+
+    @Test func aSplitCallThatLetsGoOfTheMicBeforeTheRecorderEndsIsNotRecordedAgain() {
+        var s = S()
+        s.recordCall()
+        s.at(200, S.holders([]))
+        #expect(s.at(210, S.holders([(S.slack, input: true, output: true)])) == [.stopRecording])
+        s.at(210, S.holders([]))
+        #expect(s.at(211, .recorderEnded(recordedMs: 186_000)) == [.finished(keep: true)])
+        #expect(s.state == .idle)
+    }
+
+    @Test func stopWhileASplitEndsDoesNotRecordAgain() {
+        var s = S()
+        s.recordCall()
+        s.at(200, S.holders([]))
+        #expect(s.at(210, S.holders([(S.slack, input: true, output: true)])) == [.stopRecording])
+        #expect(s.at(210, .stop) == [])
+        #expect(s.at(211, .recorderEnded(recordedMs: 186_000)) == [.finished(keep: true)])
+        #expect(s.state == .idle)
     }
 
     @Test func anotherCallInsideTheDropFinishesTheRecordingAndAsksAgain() {
@@ -414,7 +450,7 @@ struct MeetingMachineTests {
         s.rules.sessionCap = .seconds(60)
         s.recordCall()
         s.at(30, S.holders([]))
-        s.at(40, S.holders([(S.slack, input: true, output: true)]))
+        s.at(40, S.holders([(S.slack, input: true, output: true)], sameCall: true))
         s.ticks(40, 73)
         #expect(s.state == .recording(owner: S.slack, since: s.t0 + .seconds(14)))
         #expect(s.ticks(74, 74) == [.stopRecording])
