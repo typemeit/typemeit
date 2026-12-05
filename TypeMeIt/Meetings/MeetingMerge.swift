@@ -4,22 +4,24 @@ import Foundation
 /// A call recorded again soon after its last recording ended (you left and
 /// came back, or the app dropped the mic for longer than the 30 s a pause
 /// covers) is joined onto that meeting instead of becoming a second one.
-/// The key is the app, plus the Meet code or the huddle's channel and the
-/// call's name when the window was read: two recordings whose keys both
-/// say which call they were must say the same one. The earlier meeting's tracks and the new
+/// The key is the app plus the Meet code or the huddle's channel, read from
+/// the window of both recordings and the same; when both also show the
+/// call's name, the names must match too. A recording whose window was not
+/// read is never joined: two calls joined as one lose the first call's
+/// transcript, while one call kept as two loses nothing. The earlier meeting's tracks and the new
 /// ones are joined end to end with the time between them as silence, and
 /// the whole meeting is transcribed again so its speakers are found once.
 enum MeetingMerge {
     /// The meeting `new` continues, if any: the latest call from the same
     /// app that ended within `window` before `new` started, whose call key
-    /// does not contradict `new`'s, and whose audio was kept. Pure.
+    /// was read and is `new`'s, and whose audio was kept. Pure.
     static func previous(of new: Meeting, among meetings: [Meeting], window: TimeInterval) -> Meeting? {
         guard new.kind == .call, let app = new.app else { return nil }
         return meetings
             .filter { m in
                 guard m.id != new.id, m.kind == .call, m.app?.bundleId == app.bundleId, m.continues == nil,
                       !m.tracks.isEmpty, m.transcription.state == .done ? !m.audioFiles.isEmpty : true else { return false }
-                if let a = m.names?.call, let b = new.names?.call, a != b { return false }
+                guard let a = m.names?.call, let b = new.names?.call, a == b else { return false }
                 if let a = m.names?.name, let b = new.names?.name, a != b { return false }
                 let gap = new.started.timeIntervalSince(end(of: m))
                 // The new recording's held minute can reach back past the

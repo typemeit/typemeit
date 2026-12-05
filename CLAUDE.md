@@ -13,6 +13,18 @@ nickname"). Screenshots of a real account are blanked before their first commit
 real names you worked from before every commit; once pushed, removing it means
 recreating the repo.
 
+## Two calls joined as one is the worst failure
+
+A meeting that holds two calls is the worst thing the app can do to the
+user's data: the first call's transcript and summary are thrown away, its
+people get the wrong names, and the user finds out later from the list.
+Code that joins recordings into one meeting joins only when it is certain
+they are the same call: the same Meet code or huddle channel, read from the
+window on both sides. When either side is unknown, they stay two meetings;
+one call kept as two loses nothing. `MeetingMerge.previous` treated an
+unread Meet code as a match until 2026-12-05, and joined two calls 5 minutes
+apart; the same class of bug had joined calls twice before.
+
 ## English only
 
 The app transcribes and cleans up English only; the speech model is English
