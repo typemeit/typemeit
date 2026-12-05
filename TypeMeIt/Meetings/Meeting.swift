@@ -300,6 +300,12 @@ struct Meeting: Codable, Equatable, Sendable, Identifiable {
 
     var isDone: Bool { transcription.state == .done }
 
+    /// The title the list and the page show: while it is still the app's
+    /// name, the name the call's window gives the call, read seconds after
+    /// recording starts. The stored title stays the app's, so the title
+    /// ladder (9.2) still writes one when the meeting is transcribed.
+    var shownTitle: String { titleSource == .app ? names?.name ?? title : title }
+
     /// Recorded here rather than opened from someone's `.tmi` file: only
     /// these count as the user's own time in meetings.
     var recordedHere: Bool { sharedBy == nil }

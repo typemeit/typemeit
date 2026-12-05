@@ -55,12 +55,18 @@ struct MeetingPage: View {
         self.back = back
         self.nameFirst = nameFirst
         _find = State(initialValue: find)
+        _openedSummary = State(initialValue: meeting.summary)
     }
+
+    /// The summary when the page opened: a different one landed while it
+    /// was open, and arrives scrambled.
+    @State private var openedSummary: String?
 
     private static let railWidth: CGFloat = 344
     /// Between the fingerprint and the title beside it.
     private static let fingerprintGap: CGFloat = 24
     private static let titleSize: CGFloat = 30
+    private static let readingPuffSide: CGFloat = 56
     private static let dateSize: CGFloat = 12
     /// Between the title and the date line under it.
     private static let dateGap: CGFloat = 10
@@ -169,7 +175,7 @@ struct MeetingPage: View {
                     renaming = false
                     openNaming(nil)
                 } else {
-                    title = meeting.title
+                    title = meeting.shownTitle
                     titleFocused = true
                     renaming = true
                 }
@@ -254,9 +260,15 @@ struct MeetingPage: View {
     private var article: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: MeetingPage.fingerprintGap) {
-                MeetingPageFingerprint(meeting: meeting, content: .of(meeting, meeting.fingerprint, coordinator: coordinator), audio: audioURLs,
-                                       side: MeetingPage.fingerprintSide)
-                    .padding(.top, MeetingPage.titleCapInset)
+                Group {
+                    if recording {
+                        LiveLevelsSquare(side: MeetingPage.fingerprintSide)
+                    } else {
+                        MeetingPageFingerprint(meeting: meeting, content: .of(meeting, meeting.fingerprint, coordinator: coordinator), audio: audioURLs,
+                                               side: MeetingPage.fingerprintSide)
+                    }
+                }
+                .padding(.top, MeetingPage.titleCapInset)
                 VStack(alignment: .leading, spacing: 0) {
                     titleView
                     Text(dateLine)
@@ -280,9 +292,14 @@ struct MeetingPage: View {
                         .disabled(coordinator.transcribingSoFar)
                     }
                 }
-                MeetingTranscript(meeting: meeting, audio: audioURLs, find: query,
-                                  current: hits.indices.contains(hit) ? hits[hit] : nil,
-                                  naming: naming)
+                // The first track is read before any line can show who said it.
+                if let run = coordinator.transcribing, run.id == meeting.id, meeting.paragraphs.isEmpty {
+                    SquarePuffLoader(fraction: run.fraction, side: MeetingPage.readingPuffSide)
+                } else {
+                    MeetingTranscript(meeting: meeting, audio: audioURLs, find: query,
+                                      current: hits.indices.contains(hit) ? hits[hit] : nil,
+                                      naming: naming)
+                }
             }
             .padding(.top, 26)
         }
@@ -480,12 +497,20 @@ struct MeetingPage: View {
                 .padding(.bottom, 2)
                 .overlay(alignment: .bottom) { SquareRule(color: DesignTokens.Colors.ink) }
         } else {
-            Text(meeting.title)
-                .font(Square.mono(MeetingPage.titleSize))
-                .tracking(-0.6)
+            SquarePixelText(text: meeting.shownTitle, writing: writingTitle, size: MeetingPage.titleSize, tracking: -0.6)
                 .foregroundStyle(DesignTokens.Colors.ink)
                 .textSelection(.enabled)
         }
+    }
+
+    /// Whether the app is writing this meeting a title in place of the one
+    /// it gave: the pass's summary step, or a catch-up summary. A title the
+    /// user typed is kept, and stays still.
+    private var writingTitle: Bool {
+        if let run = coordinator.transcribing, run.id == meeting.id {
+            return run.progress == .summarising && meeting.titleSource == .app
+        }
+        return coordinator.summarising.contains(meeting.id) && (meeting.titleSource == .app || meeting.titleSource == .roster)
     }
 
     /// "thursday 24 september · 10:21–10:32".
@@ -502,17 +527,19 @@ struct MeetingPage: View {
     @ViewBuilder private var state: some View {
         switch MeetingState.phase(meeting, coordinator: coordinator, store: store, diarizer: DiarizerModelStore.shared) {
         case .transcribing(let run):
-            HStack(spacing: 12) {
-                // As wide as at 100%, so the bar and pause hold still as the percentage grows.
-                ZStack(alignment: .leading) {
-                    Text(MeetingTranscriber.Progress.transcribing(1).label).hidden()
-                    Text(run.stopRequested ? "pausing…" : run.progress.label)
-                }
-                .font(Square.mono(12))
-                .monospacedDigit()
-                .foregroundStyle(DesignTokens.Colors.ink2)
-                // A pause takes effect between chunks, so only while there are chunks left.
-                if case .transcribing = run.progress {
+            // Finding speakers and summarising show in the square, the
+            // people and the title, not in words. A pause takes effect
+            // between chunks, so it shows only while there are chunks left.
+            if case .transcribing = run.progress {
+                HStack(spacing: 12) {
+                    // As wide as at 100%, so the bar and pause hold still as the percentage grows.
+                    ZStack(alignment: .leading) {
+                        Text(MeetingTranscriber.Progress.transcribing(1).label).hidden()
+                        Text(run.stopRequested ? "pausing…" : run.progress.label)
+                    }
+                    .font(Square.mono(12))
+                    .monospacedDigit()
+                    .foregroundStyle(DesignTokens.Colors.ink2)
                     SquareBar(fraction: run.fraction, width: 220)
                     if !run.stopRequested {
                         Button("pause") { coordinator.stopTranscribing(meeting.id) }
@@ -524,20 +551,20 @@ struct MeetingPage: View {
         case .queued:
             Text(MeetingPhase.queuedLabel).font(Square.sans(14)).foregroundStyle(DesignTokens.Colors.ink3)
         case .summarising:
-            Text(MeetingPhase.summarisingLabel).font(Square.sans(14)).foregroundStyle(DesignTokens.Colors.ink3)
+            EmptyView()
         case .needs:
             MeetingChips(meeting: meeting)
         // The rail names unknown speakers here, so the summary shows over them.
         case .unknownSpeakers, .summary:
             if let summary = meeting.summary, !summary.isEmpty {
-                Text(summary)
-                    .font(Square.sans(15))
+                SquareDescramble(text: summary, font: Square.sans(15), arriving: summary != openedSummary)
                     .lineSpacing(6)
                     .foregroundStyle(DesignTokens.Colors.ink)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-        case .none:
+        // The rail's call line names the call.
+        case .live, .none:
             EmptyView()
         }
     }
@@ -546,7 +573,10 @@ struct MeetingPage: View {
 
     private var rail: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !people.isEmpty {
+            if findingSpeakers {
+                SquareSubhead(text: "people", first: true)
+                findingPeople
+            } else if !people.isEmpty {
                 let fingerprint = meeting.fingerprint
                 SquareSubhead(text: "people", first: true)
                 VStack(spacing: 8) {
@@ -597,6 +627,7 @@ struct MeetingPage: View {
     }
 
     private static let nameHeight: CGFloat = 20
+    private static let personNameWidth: CGFloat = 144
 
     /// The speakers in the people list: everyone but the background voices.
     private var people: [Meeting.Speaker] { meeting.speakers.filter { $0.background != true } }
@@ -655,20 +686,8 @@ struct MeetingPage: View {
                         .help(unknown ? "name" : speaker.name)
                     }
                 }
-                .frame(width: 144, alignment: .leading)
-                Rectangle()
-                    .fill(DesignTokens.Colors.inkA08)
-                    .frame(height: 6)
-                    .overlay(alignment: .leading) {
-                        GeometryReader { geo in
-                            Rectangle().fill(colour).frame(width: geo.size.width * share)
-                        }
-                    }
-                Text("\(Int((share * 100).rounded()))%")
-                    .font(Square.mono(11))
-                    .monospacedDigit()
-                    .foregroundStyle(DesignTokens.Colors.ink2)
-                    .frame(width: 34, alignment: .trailing)
+                .frame(width: MeetingPage.personNameWidth, alignment: .leading)
+                talkShare(share, fill: .colour(colour))
             }
             if naming == speaker.id {
                 SpeakerNames(meetingID: meeting.id, clips: clips, clip: clip, options: nameOptions, pick: pick,
@@ -684,6 +703,42 @@ struct MeetingPage: View {
                 }
                 .buttonStyle(.plain)
                 .help("matched by voice · click to accept")
+            }
+        }
+    }
+
+    /// A speaker's share of the talking: their bar, and the percentage.
+    @ViewBuilder private func talkShare(_ share: Double, fill: SquareTalkBar.Fill) -> some View {
+        SquareTalkBar(share: share, fill: fill)
+        Text("\(Int((share * 100).rounded()))%")
+            .font(Square.mono(11))
+            .monospacedDigit()
+            .foregroundStyle(DesignTokens.Colors.ink2)
+            .frame(width: 34, alignment: .trailing)
+    }
+
+    private var findingSpeakers: Bool {
+        guard let run = coordinator.transcribing, run.id == meeting.id else { return false }
+        return run.progress == .findingSpeakers
+    }
+
+    /// While the speakers are found: each recording's share of the talking,
+    /// yours in ink and the call's shuffling colours until it splits into
+    /// the people on it.
+    private var findingPeople: some View {
+        let talk = Dictionary(grouping: meeting.paragraphs, by: \.speaker).mapValues { $0.reduce(0) { $0 + max(0, $1.endMs - $1.startMs) } }
+        let total = max(1, talk.values.reduce(0, +))
+        return VStack(spacing: 8) {
+            ForEach(meeting.tracks.map(\.role), id: \.self) { role in
+                HStack(spacing: 10) {
+                    Text(MeetingTranscriber.defaultName(for: role))
+                        .font(Square.mono(12))
+                        .foregroundStyle(DesignTokens.Colors.ink)
+                        .lineLimit(1)
+                        .frame(width: MeetingPage.personNameWidth, height: MeetingPage.nameHeight, alignment: .leading)
+                    talkShare(Double(talk[MeetingTranscriber.speakerID(for: role)] ?? 0) / Double(total),
+                              fill: role == .mic ? .colour(DesignTokens.Colors.ink) : .shuffling)
+                }
             }
         }
     }
@@ -886,10 +941,19 @@ struct MeetingPage: View {
 
 extension SquareFingerprint.Content {
     /// What a meeting's square shows for where it has got to: `fingerprint`
-    /// (the page's, or the list's folded one) once it is transcribed.
+    /// (the page's, or the list's folded one) once it is transcribed; the
+    /// words it has so far while it is; the call's cells shuffling while the
+    /// speakers are found; and their colours from when they are saved.
     @MainActor static func of(_ meeting: Meeting, _ fingerprint: MeetingFingerprint?, coordinator: MeetingCoordinator) -> Self {
         if coordinator.recording?.id == meeting.id { return .recording }
-        if let run = coordinator.transcribing, run.id == meeting.id { return .transcribing(run.fraction) }
+        if let run = coordinator.transcribing, run.id == meeting.id {
+            guard let fingerprint else { return .transcribing(run.fraction) }
+            return switch run.progress {
+            case .transcribing: .heard(fingerprint, run.fraction)
+            case .findingSpeakers: .finding(fingerprint)
+            case .summarising: .done(fingerprint)
+            }
+        }
         switch meeting.transcription.state {
         case .failed: return .failed
         case .pending, .running: return .transcribing(0)
