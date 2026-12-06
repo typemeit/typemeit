@@ -225,7 +225,9 @@ a { color: inherit; }
 .cap p + p { margin-top: 12px; }
 
 /* The shop: the four designs, then what each link buys. Prices are Stripe's:
-   change them in the Payment Link first, then here. */
+   change them in the Payment Link first, then here. Images go the other way:
+   on deploy, Scripts/shop-images.py sets each link's product image to the
+   <img> inside that link. */
 main { padding-top: var(--bar); }
 .head { padding: 96px 0 72px; }
 .stickers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
