@@ -413,17 +413,13 @@ float tone(vec2 uv, float phase, float seed) {
     return t * t;
 }
 
-// Centre of the cell holding 'position' in a dot screen with dots every
-// 'pitch' units.
-vec2 dotCentre(vec2 position, float pitch) {
-    return (floor(position / pitch) + 0.5) * pitch;
-}
-
-// Coverage at 'position' of a dot screen with dots every 'pitch' units, 0...1.
-// The cell's dot fills 'area' (0...1) of a full dot, so the darkest dots just
-// touch and the lightest vanish; take it from tone() at dotCentre().
-float dotCover(vec2 position, float pitch, float area) {
-    float r = 0.56 * pitch * sqrt(area);
-    return saturate(r - length(position - dotCentre(position, pitch)) + 0.5);
+// Coverage of a dot screen with dots every 'pitch' units at 'position' in a
+// view of 'size', 0...1. Each cell holds one dot whose area follows the tone
+// at its centre, so the darkest dots just touch and the lightest vanish.
+float dotCover(vec2 position, vec2 size, float pitch, float phase, float seed) {
+    vec2 centre = (floor(position / pitch) + 0.5) * pitch;
+    float t = tone((centre - 0.5 * size) / max(size.x, size.y), phase, seed);
+    float r = 0.56 * pitch * sqrt(t);
+    return saturate(r - length(position - centre) + 0.5);
 }
 `;

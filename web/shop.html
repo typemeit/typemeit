@@ -248,11 +248,11 @@ main { padding-top: var(--bar); }
 .buy a .price { color: var(--tmi-ink-3); white-space: nowrap; }
 .buy a:hover .price { color: inherit; }
 
-/* The dot screen behind the panels, drawn by dots.js across the window's full width in its color. */
+/* The smoke behind the panels, drawn by smoke.js across the window's full width in its color. */
 html { overflow-x: clip; }
-.dotted { position: relative; isolation: isolate; }
-.dots { position: absolute; z-index: -1; top: 0; display: block; color: var(--tmi-ink-a08); opacity: 0.8; pointer-events: none; animation: dots-in 600ms var(--ease-out); }
-@keyframes dots-in { from { opacity: 0; } }
+.smoky { position: relative; isolation: isolate; }
+.smoke { position: absolute; z-index: -1; top: 0; display: block; color: var(--tmi-ink-a08); pointer-events: none; animation: smoke-in 600ms var(--ease-out); }
+@keyframes smoke-in { from { opacity: 0; } }
 .foot { border-top: 1px solid var(--tmi-rule); padding: 28px 0 40px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; font: 400 12px/1.35 var(--font-mono); letter-spacing: 0; color: var(--tmi-ink-3); }
 .foot ul { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; list-style: none; }
 .foot a { text-decoration: none; transition: color var(--duration-1) var(--ease-out); }
@@ -317,10 +317,10 @@ html { overflow-x: clip; }
 <!-- Generated from TypeMeIt/Overlay/Puff.metal by web/generate.py. -->
 <script src="puff.glsl.js"></script>
 <script src="puff-hero.js"></script>
-<script src="dots.js"></script>
+<script src="smoke.js"></script>
 <script>
 "use strict";
-paintDots(".head, .band", { clear: ".head h1, .band .cap, .stickers", seed: 11 });
+paintSmoke(".head, .band", { clear: ".head h1, .band .cap, .stickers", seed: 11 });
 // The bar's cloud, at rest, in the theme's smoke: white on dark paper,
 // near-black on light.
 {

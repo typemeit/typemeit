@@ -326,11 +326,11 @@ a { color: inherit; }
 
 .end { padding-block: 96px 120px; }
 .end h2 { max-width: 30ch; }
-/* The dot screen behind the panels, drawn by dots.js across the window's full width in its color. */
+/* The smoke behind the panels, drawn by smoke.js across the window's full width in its color. */
 html { overflow-x: clip; }
-.dotted { position: relative; isolation: isolate; }
-.dots { position: absolute; z-index: -1; top: 0; display: block; color: var(--tmi-ink-a08); opacity: 0.8; pointer-events: none; animation: dots-in 600ms var(--ease-out); }
-@keyframes dots-in { from { opacity: 0; } }
+.smoky { position: relative; isolation: isolate; }
+.smoke { position: absolute; z-index: -1; top: 0; display: block; color: var(--tmi-ink-a08); pointer-events: none; animation: smoke-in 600ms var(--ease-out); }
+@keyframes smoke-in { from { opacity: 0; } }
 
 /* Copy the scroll has not typed yet, in a text field's placeholder grey. */
 .w { color: var(--tmi-ink-a48); transition: color var(--duration-2) var(--ease-out); }
@@ -522,10 +522,10 @@ Sam said he'd send the revised numbers on Friday. That was in this morning's "La
 <script src="puff.glsl.js"></script>
 <script src="puff-hero.js"></script>
 <script src="scenes.js"></script>
-<script src="dots.js"></script>
+<script src="smoke.js"></script>
 <script>
 "use strict";
-paintDots(".hero, .opening, .band, .end", { clear: ".hero .mark, .hero h1, .hero p, .hero .btn, .opening h2, .opening p, .band .words, .end h2, .end .btn", seed: 3 });
+paintSmoke(".hero, .opening, .band, .end", { clear: ".hero .mark, .hero h1, .hero p, .hero .btn, .opening h2, .opening p, .band .words, .end h2, .end .btn", seed: 3 });
 // The first screen's puff and the bar's, in white smoke on the dark page;
 // a click on a cloud sends lightning.
 {

@@ -1,25 +1,26 @@
 "use strict";
-// Draws the app's dot screen (tone and dotCover in PUFF_GLSL, from
-// puff.glsl.js) behind a page's panels, across the window's full width. It is
-// one field over the whole page, so the dots run on across the borders between
-// panels and each panel shows its own part of it; it fades out where the run
-// of panels starts and ends. Dots shrink to nothing near the elements matching
-// `clear`, so the words sit on clean paper. The field slides slowly across
-// the page while it changes shape, so the dots swell and shrink where they
-// stand and the clear space round the words never moves; with reduced motion
+// Draws smoke behind a page's panels, across the window's full width, made
+// from the app's puff (flowNoise and billow in PUFF_GLSL, from puff.glsl.js):
+// banks of smoke with clear paper between them, carved into the puff's wisps
+// and billows. It is one field over the whole page, so the smoke runs on
+// across the borders between panels and each panel shows its own part of it;
+// it fades out where the run of panels starts and ends. The smoke thins to
+// nothing near the elements matching `clear`, so the words sit on clean paper.
+// It slides slowly across the page and churns as it goes; with reduced motion
 // it holds still.
 //
-// One WebGL context draws every panel: a pass at one texel per dot works out
-// each dot's size, a pass per pixel draws the dots, and the result is copied
-// into the panel's own canvas. Only panels near the window are drawn, and a
-// panel's canvas is emptied once it is off screen.
+// One WebGL context draws every panel: a pass at one texel per few CSS pixels
+// works out the smoke's density, a pass per pixel smooths that over the
+// panel's pixels, and the result is copied into the panel's own canvas. Only
+// panels near the window are drawn, and a panel's canvas is emptied once it is
+// off screen.
 (function () {
-  const FADE = 140;     // CSS px from a cleared element over which dots shrink to nothing
+  const CELL = 4;       // CSS px per texel of the density pass
+  const FADE = 140;     // CSS px from a cleared element over which the smoke thins to nothing
   const EDGE = 48;      // the same where the run of panels starts and ends
-  const FIELD = 900;    // CSS px per unit of the noise field
-  const PERIOD = 24;    // seconds per loop of the field's change of shape
-  const DRIFT = [18, -6]; // CSS px a second the field slides: right and up
-  const FRAME_MS = 33;  // it drifts slowly, so 30 frames a second is plenty
+  const FIELD = 1400;   // CSS px across one unit of the puff's noise
+  const DRIFT = [18, -6]; // CSS px a second the smoke slides: right and up
+  const FRAME_MS = 33;  // it moves slowly, so 30 frames a second is plenty
   const MAX_CLEARS = 16;
   // iOS Safari refuses a canvas larger than 4096 x 4096 pixels.
   const MAX_PIXELS = 4096 * 4096;
@@ -27,13 +28,13 @@
 
   const VERT = `#version 300 es
 in vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
-  // One texel per dot, for the panel's rows of cells from uRow0 down: the
-  // dot's area at its cell's centre on the page, in device pixels.
-  const TONE = `#version 300 es
+  // One texel per cell, for the panel's rows of cells from uRow0 down: the
+  // smoke's opacity at the cell's centre on the page, in device pixels.
+  const DENSITY = `#version 300 es
 precision highp float;
 ${PUFF_GLSL}
-uniform float uPitch; uniform float uRow0; uniform vec2 uSpan; uniform vec2 uEdges;
-uniform float uField; uniform vec2 uDrift; uniform float uPhase; uniform float uSeed;
+uniform float uCell; uniform float uRow0; uniform vec2 uSpan; uniform vec2 uEdges;
+uniform float uField; uniform vec2 uDrift; uniform float uTime; uniform float uSeed;
 uniform float uFade; uniform vec4 uClear[${MAX_CLEARS}]; uniform int uClears;
 out vec4 fragColor;
 // 0 inside a cleared box (x, y, width, height), rising to 1 at uFade outside the nearest.
@@ -47,24 +48,38 @@ float clearance(vec2 p) {
 }
 // 0 at the panel's edge rising to 1 over len, or 1 throughout where len is 0.
 float rise(float d, float len) { return len > 0.0 ? smoothstep(0.0, len, d) : 1.0; }
+// Opacity of the smoke at 'uv', 0...1. Broad, slow noise says where the banks
+// of smoke lie; the puff's noise eats into them, hardest where they are thin,
+// and its billows round off what is left, as the puff's own body does.
+float smoke(vec2 uv, float time) {
+  float bank = smoothstep(-0.5, 0.2, fbm(vec3(uv * 0.9, 5.0 + time * 0.03)));
+  float n = flowNoise(uv, 0.0, time, radius(0.5));
+  float density = bank * (1.0 - (0.38 + 0.55 * (1.0 - bank)) * (1.0 - n));
+  return 1.0 - exp(-1.9 * billow(uv, time, max(0.0, density - 0.05)));
+}
 void main() {
-  vec2 centre = (floor(gl_FragCoord.xy) + vec2(0.5, uRow0 + 0.5)) * uPitch;
+  vec2 centre = (floor(gl_FragCoord.xy) + vec2(0.5, uRow0 + 0.5)) * uCell;
   float edge = rise(centre.y - uSpan.x, uEdges.x) * rise(uSpan.y - centre.y, uEdges.y);
-  fragColor = vec4(tone((centre - uDrift) / uField, uPhase, uSeed) * clearance(centre) * edge);
+  vec2 uv = (centre - uDrift) / uField + vec2(13.1, 7.7) * uSeed;
+  fragColor = vec4(smoke(uv, uTime) * clearance(centre) * edge);
 }`;
-  // The panel's pixels: each dot at the size the tone pass gave its cell.
-  const DOTS = `#version 300 es
+  // The panel's pixels: the density pass's texels blended between, in the ink.
+  const PAINT = `#version 300 es
 precision highp float;
 ${PUFF_GLSL}
-uniform sampler2D uTone; uniform float uPitch; uniform float uRow0; uniform float uTop; uniform float uHeight; uniform vec4 uInk;
+uniform sampler2D uDensity; uniform float uCell; uniform float uRow0; uniform vec2 uLast;
+uniform float uTop; uniform float uHeight; uniform vec4 uInk;
 out vec4 fragColor;
 void main() {
   vec2 page = vec2(gl_FragCoord.x, uTop + uHeight - gl_FragCoord.y);
-  ivec2 cell = ivec2(floor(page / uPitch)) - ivec2(0, int(uRow0));
-  fragColor = uInk * dotCover(page, uPitch, texelFetch(uTone, cell, 0).r);
+  vec2 texel = clamp(page / uCell - vec2(0.5, uRow0 + 0.5), vec2(0.0), uLast);
+  float s = texture(uDensity, (texel + 0.5) / vec2(textureSize(uDensity, 0))).r;
+  // Half a step of 8-bit alpha either way, so the soft gradients don't band.
+  float a = s > 0.0 ? max(0.0, uInk.a * s + (hash33(vec3(gl_FragCoord.xy, 0.0)).x - 0.5) / 255.0) : 0.0;
+  fragColor = vec4(uInk.rgb, 1.0) * a;
 }`;
 
-  window.paintDots = function (selector, { clear, pitch = 8, seed = 0 }) {
+  window.paintSmoke = function (selector, { clear, seed = 0 }) {
     const gl = document.createElement("canvas").getContext("webgl2", { antialias: false });
     if (!gl) return;
     function build(frag, names) {
@@ -76,27 +91,29 @@ void main() {
       gl.linkProgram(prog);
       return { prog, u: Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)])) };
     }
-    const tonePass = build(TONE, ["uPitch", "uRow0", "uSpan", "uEdges", "uField", "uDrift", "uPhase", "uSeed", "uFade", "uClear", "uClears"]);
-    const dotPass = build(DOTS, ["uTone", "uPitch", "uRow0", "uTop", "uHeight", "uInk"]);
+    const densityPass = build(DENSITY, ["uCell", "uRow0", "uSpan", "uEdges", "uField", "uDrift", "uTime", "uSeed", "uFade", "uClear", "uClears"]);
+    const paintPass = build(PAINT, ["uDensity", "uCell", "uRow0", "uLast", "uTop", "uHeight", "uInk"]);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const tones = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tones);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    const toneTarget = gl.createFramebuffer();
-    let toneCols = 0, toneRows = 0;
+    const densities = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, densities);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const densityTarget = gl.createFramebuffer();
+    let densityCols = 0, densityRows = 0;
 
     const panels = [...document.querySelectorAll(selector)].map((el) => {
-      const canvas = Object.assign(document.createElement("canvas"), { className: "dots" });
+      const canvas = Object.assign(document.createElement("canvas"), { className: "smoke" });
       canvas.setAttribute("aria-hidden", "true");
       el.prepend(canvas);
-      el.classList.add("dotted");
+      el.classList.add("smoky");
       return { el, canvas, ctx: canvas.getContext("2d"), near: false, box: null };
     });
     // What every panel was measured in: device pixels per CSS pixel, the
-    // window's width, and the ink (premultiplied) read from the canvas's color.
+    // window's width, and the ink (its colour and alpha) read from the canvas's color.
     let scale = 1, width = 0, ink = [0, 0, 0, 0];
 
     function measure() {
@@ -123,40 +140,40 @@ void main() {
         panels[i].box = box;
       });
       const [r, g, b, a = 1] = (getComputedStyle(panels[0].canvas).color.match(/[\d.]+/g) || []).map(Number);
-      ink = [(r / 255) * a, (g / 255) * a, (b / 255) * a, a];
+      ink = [r / 255, g / 255, b / 255, a];
     }
 
-    // Draws the panel as the field stands `seconds` after the page opened.
+    // Draws the panel as the smoke stands `seconds` after the page opened.
     function draw(panel, seconds) {
       const { box, canvas, ctx } = panel;
       const W = Math.round(width * scale), H = Math.round(box.height * scale);
       if (!W || !H) return;
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-      const step = pitch * scale, top = box.top * scale, row0 = Math.floor(top / step);
-      const cols = Math.ceil(W / step), rows = Math.floor((top + H) / step) - row0 + 1;
+      const step = CELL * scale, top = box.top * scale, row0 = Math.floor(top / step);
+      const cols = Math.ceil(W / step) + 1, rows = Math.ceil((top + H) / step) - row0 + 1;
 
-      gl.bindFramebuffer(gl.FRAMEBUFFER, toneTarget);
-      if (cols > toneCols || rows > toneRows) {
-        toneCols = Math.max(cols, toneCols); toneRows = Math.max(rows, toneRows);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, toneCols, toneRows, 0, gl.RED, gl.UNSIGNED_BYTE, null);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tones, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, densityTarget);
+      if (cols > densityCols || rows > densityRows) {
+        densityCols = Math.max(cols, densityCols); densityRows = Math.max(rows, densityRows);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, densityCols, densityRows, 0, gl.RED, gl.UNSIGNED_BYTE, null);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, densities, 0);
       }
       gl.viewport(0, 0, cols, rows);
-      gl.useProgram(tonePass.prog);
-      const t = tonePass.u;
-      gl.uniform1f(t.uPitch, step);
-      gl.uniform1f(t.uRow0, row0);
-      gl.uniform2f(t.uSpan, top, top + H);
-      gl.uniform2f(t.uEdges, box.edges[0] * scale, box.edges[1] * scale);
-      gl.uniform1f(t.uField, FIELD * scale);
-      gl.uniform2f(t.uDrift, DRIFT[0] * seconds * scale, DRIFT[1] * seconds * scale);
-      gl.uniform1f(t.uPhase, ((seconds / PERIOD) % 1) * 2 * Math.PI);
-      gl.uniform1f(t.uSeed, seed);
-      gl.uniform1f(t.uFade, FADE * scale);
+      gl.useProgram(densityPass.prog);
+      const d = densityPass.u;
+      gl.uniform1f(d.uCell, step);
+      gl.uniform1f(d.uRow0, row0);
+      gl.uniform2f(d.uSpan, top, top + H);
+      gl.uniform2f(d.uEdges, box.edges[0] * scale, box.edges[1] * scale);
+      gl.uniform1f(d.uField, FIELD * scale);
+      gl.uniform2f(d.uDrift, DRIFT[0] * seconds * scale, DRIFT[1] * seconds * scale);
+      gl.uniform1f(d.uTime, seconds);
+      gl.uniform1f(d.uSeed, seed);
+      gl.uniform1f(d.uFade, FADE * scale);
       const clears = new Float32Array(MAX_CLEARS * 4);
       box.clears.forEach((c, i) => clears.set(c.map((v) => v * scale), i * 4));
-      gl.uniform4fv(t.uClear, clears);
-      gl.uniform1i(t.uClears, box.clears.length);
+      gl.uniform4fv(d.uClear, clears);
+      gl.uniform1i(d.uClears, box.clears.length);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -165,14 +182,15 @@ void main() {
       }
       gl.viewport(0, 0, W, H);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.useProgram(dotPass.prog);
-      const d = dotPass.u;
-      gl.uniform1i(d.uTone, 0);
-      gl.uniform1f(d.uPitch, step);
-      gl.uniform1f(d.uRow0, row0);
-      gl.uniform1f(d.uTop, top);
-      gl.uniform1f(d.uHeight, H);
-      gl.uniform4fv(d.uInk, ink);
+      gl.useProgram(paintPass.prog);
+      const p = paintPass.u;
+      gl.uniform1i(p.uDensity, 0);
+      gl.uniform1f(p.uCell, step);
+      gl.uniform1f(p.uRow0, row0);
+      gl.uniform2f(p.uLast, cols - 1, rows - 1);
+      gl.uniform1f(p.uTop, top);
+      gl.uniform1f(p.uHeight, H);
+      gl.uniform4fv(p.uInk, ink);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       ctx.clearRect(0, 0, W, H);
       ctx.drawImage(gl.canvas, 0, gl.canvas.height - H, W, H, 0, 0, W, H);
