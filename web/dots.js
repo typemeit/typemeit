@@ -4,9 +4,10 @@
 // one field over the whole page, so the dots run on across the borders between
 // panels and each panel shows its own part of it; it fades out where the run
 // of panels starts and ends. Dots shrink to nothing near the elements matching
-// `clear`, so the words sit on clean paper. The field drifts slowly on a
-// seamless loop, so the dots swell and shrink where they stand; with reduced
-// motion it holds still.
+// `clear`, so the words sit on clean paper. The field slides slowly across
+// the page while it changes shape, so the dots swell and shrink where they
+// stand and the clear space round the words never moves; with reduced motion
+// it holds still.
 //
 // One WebGL context draws every panel: a pass at one texel per dot works out
 // each dot's size, a pass per pixel draws the dots, and the result is copied
@@ -16,7 +17,8 @@
   const FADE = 140;     // CSS px from a cleared element over which dots shrink to nothing
   const EDGE = 48;      // the same where the run of panels starts and ends
   const FIELD = 900;    // CSS px per unit of the noise field
-  const PERIOD = 60;    // seconds per loop of the drift
+  const PERIOD = 24;    // seconds per loop of the field's change of shape
+  const DRIFT = [18, -6]; // CSS px a second the field slides: right and up
   const FRAME_MS = 33;  // it drifts slowly, so 30 frames a second is plenty
   const MAX_CLEARS = 16;
   // iOS Safari refuses a canvas larger than 4096 x 4096 pixels.
@@ -31,7 +33,7 @@ in vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
 precision highp float;
 ${PUFF_GLSL}
 uniform float uPitch; uniform float uRow0; uniform vec2 uSpan; uniform vec2 uEdges;
-uniform float uField; uniform float uPhase; uniform float uSeed;
+uniform float uField; uniform vec2 uDrift; uniform float uPhase; uniform float uSeed;
 uniform float uFade; uniform vec4 uClear[${MAX_CLEARS}]; uniform int uClears;
 out vec4 fragColor;
 // 0 inside a cleared box (x, y, width, height), rising to 1 at uFade outside the nearest.
@@ -48,7 +50,7 @@ float rise(float d, float len) { return len > 0.0 ? smoothstep(0.0, len, d) : 1.
 void main() {
   vec2 centre = (floor(gl_FragCoord.xy) + vec2(0.5, uRow0 + 0.5)) * uPitch;
   float edge = rise(centre.y - uSpan.x, uEdges.x) * rise(uSpan.y - centre.y, uEdges.y);
-  fragColor = vec4(tone(centre / uField, uPhase, uSeed) * clearance(centre) * edge);
+  fragColor = vec4(tone((centre - uDrift) / uField, uPhase, uSeed) * clearance(centre) * edge);
 }`;
   // The panel's pixels: each dot at the size the tone pass gave its cell.
   const DOTS = `#version 300 es
@@ -74,7 +76,7 @@ void main() {
       gl.linkProgram(prog);
       return { prog, u: Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)])) };
     }
-    const tonePass = build(TONE, ["uPitch", "uRow0", "uSpan", "uEdges", "uField", "uPhase", "uSeed", "uFade", "uClear", "uClears"]);
+    const tonePass = build(TONE, ["uPitch", "uRow0", "uSpan", "uEdges", "uField", "uDrift", "uPhase", "uSeed", "uFade", "uClear", "uClears"]);
     const dotPass = build(DOTS, ["uTone", "uPitch", "uRow0", "uTop", "uHeight", "uInk"]);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -124,7 +126,8 @@ void main() {
       ink = [(r / 255) * a, (g / 255) * a, (b / 255) * a, a];
     }
 
-    function draw(panel, phase) {
+    // Draws the panel as the field stands `seconds` after the page opened.
+    function draw(panel, seconds) {
       const { box, canvas, ctx } = panel;
       const W = Math.round(width * scale), H = Math.round(box.height * scale);
       if (!W || !H) return;
@@ -146,7 +149,8 @@ void main() {
       gl.uniform2f(t.uSpan, top, top + H);
       gl.uniform2f(t.uEdges, box.edges[0] * scale, box.edges[1] * scale);
       gl.uniform1f(t.uField, FIELD * scale);
-      gl.uniform1f(t.uPhase, phase);
+      gl.uniform2f(t.uDrift, DRIFT[0] * seconds * scale, DRIFT[1] * seconds * scale);
+      gl.uniform1f(t.uPhase, ((seconds / PERIOD) % 1) * 2 * Math.PI);
       gl.uniform1f(t.uSeed, seed);
       gl.uniform1f(t.uFade, FADE * scale);
       const clears = new Float32Array(MAX_CLEARS * 4);
@@ -175,7 +179,7 @@ void main() {
     }
 
     const start = performance.now();
-    const phase = (now) => reduceMotion ? 0 : ((now - start) / 1000 / PERIOD) * 2 * Math.PI;
+    const elapsed = (now) => reduceMotion ? 0 : (now - start) / 1000;
     let running = false, last = 0;
     function frame(now) {
       const near = panels.filter((p) => p.near);
@@ -183,7 +187,7 @@ void main() {
       requestAnimationFrame(frame);
       if (now - last < FRAME_MS) return;
       last = now;
-      for (const p of near) draw(p, phase(now));
+      for (const p of near) draw(p, elapsed(now));
     }
 
     measure();
@@ -191,7 +195,7 @@ void main() {
       for (const entry of entries) {
         const panel = panels.find((p) => p.el === entry.target);
         panel.near = entry.isIntersecting;
-        if (panel.near) draw(panel, phase(performance.now()));
+        if (panel.near) draw(panel, elapsed(performance.now()));
         else panel.canvas.width = panel.canvas.height = 0;
       }
       if (!running && !reduceMotion) { running = true; requestAnimationFrame(frame); }
@@ -199,7 +203,7 @@ void main() {
     let pending = 0;
     const remeasure = () => {
       clearTimeout(pending);
-      pending = setTimeout(() => { measure(); for (const p of panels) if (p.near) draw(p, phase(performance.now())); }, 100);
+      pending = setTimeout(() => { measure(); for (const p of panels) if (p.near) draw(p, elapsed(performance.now())); }, 100);
     };
     const resized = new ResizeObserver(remeasure);
     for (const p of panels) { seen.observe(p.el); resized.observe(p.el); }
