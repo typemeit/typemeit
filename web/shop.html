@@ -213,7 +213,7 @@ a { color: inherit; }
 .spot canvas { position: absolute; left: 50%; top: 50%; width: 240px; height: 240px; transform: translate(-50%, -50%); pointer-events: none; }
 
 /* Bands: the words on one side, the picture on the other. Below lg they stack, words first. */
-.band { border-top: 1px solid var(--tmi-rule); padding-block: 72px; }
+.band { padding-block: 72px; }
 .band-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
 .cell { min-width: 0; }
 .words { order: -1; }
@@ -248,9 +248,11 @@ main { padding-top: var(--bar); }
 .buy a .price { color: var(--tmi-ink-3); white-space: nowrap; }
 .buy a:hover .price { color: inherit; }
 
-/* The puff's noise as a dot screen, the shop's print look, full width above the footer. */
-.screen { display: block; width: 100vw; margin-left: calc(50% - 50vw); height: clamp(240px, 36vw, 460px); color: var(--tmi-ink); pointer-events: none;
-  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 65%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 65%, transparent); }
+/* The smoke behind the panels, drawn by smoke.js across the window's full width in its color. */
+html { overflow-x: clip; }
+.smoky { position: relative; isolation: isolate; }
+.smoke { position: absolute; z-index: -1; top: 0; display: block; color: var(--tmi-ink-a08); pointer-events: none; animation: smoke-in 600ms var(--ease-out); }
+@keyframes smoke-in { from { opacity: 0; } }
 .foot { border-top: 1px solid var(--tmi-rule); padding: 28px 0 40px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; font: 400 12px/1.35 var(--font-mono); letter-spacing: 0; color: var(--tmi-ink-3); }
 .foot ul { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; list-style: none; }
 .foot a { text-decoration: none; transition: color var(--duration-1) var(--ease-out); }
@@ -306,8 +308,6 @@ main { padding-top: var(--bar); }
     </div></div>
   </div></section>
 
-  <canvas class="screen" aria-hidden="true"></canvas>
-
   <footer class="foot">
     <span>type me it</span>
     <ul><li><a href="/shop">Shop</a></li><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="https://github.com/typemeit/typemeit">GitHub</a></li><li><a href="mailto:hello@typeme.it">hello@typeme.it</a></li></ul>
@@ -317,10 +317,10 @@ main { padding-top: var(--bar); }
 <!-- Generated from TypeMeIt/Overlay/Puff.metal by web/generate.py. -->
 <script src="puff.glsl.js"></script>
 <script src="puff-hero.js"></script>
-<script src="dots.js"></script>
+<script src="smoke.js"></script>
 <script>
 "use strict";
-mountDots(document.querySelector(".screen"), { pitch: 8, period: 40, seed: 11 });
+paintSmoke(".head, .band", { clear: ".head h1, .band .cap, .stickers", seed: 11 });
 // The bar's cloud, at rest, in the theme's smoke: white on dark paper,
 // near-black on light.
 {

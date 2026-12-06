@@ -229,14 +229,14 @@ a { color: inherit; }
 .hero p { margin-top: 24px; max-width: 560px; color: var(--tmi-ink-2); font-size: 17px; line-height: 1.4; letter-spacing: -0.012em; }
 .cta { margin-top: 32px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; }
 
-.opening { border-top: 1px solid var(--tmi-rule); padding-block: 80px; }
+.opening { padding-block: 80px; }
 .opening h2 { max-width: 36ch; margin-bottom: 32px; }
 .opening p { max-width: 560px; color: var(--tmi-ink-2); }
 .opening p + p { margin-top: 18px; }
 
 /* Bands: the words on one side, the picture on the other. Below lg they stack, words first.
    Each grid cell holds one sticky column; the cell is where the column would sit if it did not stick. */
-.band { border-top: 1px solid var(--tmi-rule); padding-block: 72px; }
+.band { padding-block: 72px; }
 .band-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
 .cell { min-width: 0; }
 .words { order: -1; }
@@ -283,7 +283,7 @@ a { color: inherit; }
 .pill .ans { border-top: 1px solid color-mix(in srgb, var(--tmi-on-slab) 16%, transparent); padding: 12px 14px 14px 52px; font: 400 14px/1.45 var(--font-ui); letter-spacing: -0.005em; }
 
 .tools { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 16px; }
-.tools code, .term .tool { font: 400 12px/1.5 var(--font-mono); color: var(--tmi-ink); border: 1px dashed var(--tmi-rule-control); padding: 1px 6px; }
+.tools code, .term .tool { font: 400 12px/1.5 var(--font-mono); color: var(--tmi-ink); background: var(--tmi-ink-a08); padding: 1px 6px; }
 
 /* A code block: a square box on sunk paper. */
 .term { border: 1px solid var(--tmi-rule-control); background: var(--tmi-paper-sunk); color: var(--tmi-ink); }
@@ -324,11 +324,13 @@ a { color: inherit; }
 .shot { margin: 0; }
 .shot img { width: 100%; height: auto; display: block; border-radius: 1% / 1.6%; box-shadow: var(--frame); }
 
-.end { border-top: 1px solid var(--tmi-rule); padding-block: 96px 120px; }
+.end { padding-block: 96px 120px; }
 .end h2 { max-width: 30ch; }
-/* The puff's noise again as a dot screen, closing the page the way the cloud opens it. */
-.screen { display: block; width: 100%; margin-top: -96px; height: clamp(300px, 44vw, 560px); color: var(--tmi-ink); pointer-events: none;
-  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 65%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 65%, transparent); }
+/* The smoke behind the panels, drawn by smoke.js across the window's full width in its color. */
+html { overflow-x: clip; }
+.smoky { position: relative; isolation: isolate; }
+.smoke { position: absolute; z-index: -1; top: 0; display: block; color: var(--tmi-ink-a08); pointer-events: none; animation: smoke-in 600ms var(--ease-out); }
+@keyframes smoke-in { from { opacity: 0; } }
 
 /* Copy the scroll has not typed yet, in a text field's placeholder grey. */
 .w { color: var(--tmi-ink-a48); transition: color var(--duration-2) var(--ease-out); }
@@ -512,8 +514,6 @@ Sam said he'd send the revised numbers on Friday. That was in this morning's "La
   </section>
 </main>
 
-<canvas class="screen" aria-hidden="true"></canvas>
-
 <footer class="wrap"><div class="foot">
   <span>type me it</span>
   <ul><li><a href="/models">Models</a></li><li><a href="/shop">Shop</a></li><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="https://github.com/typemeit/typemeit">GitHub</a></li><li><a href="mailto:hello@typeme.it">hello@typeme.it</a></li></ul>
@@ -522,10 +522,10 @@ Sam said he'd send the revised numbers on Friday. That was in this morning's "La
 <script src="puff.glsl.js"></script>
 <script src="puff-hero.js"></script>
 <script src="scenes.js"></script>
-<script src="dots.js"></script>
+<script src="smoke.js"></script>
 <script>
 "use strict";
-mountDots(document.querySelector(".screen"), { pitch: 9, period: 40, seed: 3 });
+paintSmoke(".hero, .opening, .band, .end", { clear: ".hero .mark, .hero h1, .hero p, .hero .btn, .opening h2, .opening p, .band .words, .end h2, .end .btn", seed: 3 });
 // The first screen's puff and the bar's, in white smoke on the dark page;
 // a click on a cloud sends lightning.
 {
