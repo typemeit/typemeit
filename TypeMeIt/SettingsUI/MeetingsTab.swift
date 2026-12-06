@@ -484,12 +484,20 @@ private struct MeetingRow: View {
                             .anchorPreference(key: MeetingStateBounds.self, value: .bounds) { $0 }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(whoLine)
-                        .font(Square.sans(12))
-                        .foregroundStyle(DesignTokens.Colors.ink2)
-                        .lineLimit(1)
-                        .frame(width: columns.who, alignment: .leading)
-                        .help(whoLine)
+                    HStack(spacing: 6) {
+                        Text(people.count > 1 ? "\(people.count)" : "")
+                            .font(Square.mono(11))
+                            .monospacedDigit()
+                            .foregroundStyle(DesignTokens.Colors.ink3)
+                            .frame(width: 16, alignment: .leading)
+                        Text(whoLine)
+                            .font(Square.sans(12))
+                            .foregroundStyle(DesignTokens.Colors.ink2)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(width: columns.who, alignment: .leading)
+                    .help("\(counted(people.count, "person")): \(whoLine)")
                     Text(MeetingsTab.app(of: meeting))
                         .font(Square.mono(11))
                         .foregroundStyle(DesignTokens.Colors.ink3)
@@ -531,10 +539,12 @@ private struct MeetingRow: View {
     }
 
     /// Everyone else with a name first, then you.
-    private var whoLine: String {
+    private var people: [String] {
         let others = meeting.speakers.filter { !$0.isYou && !SpeakerAssign.isUnknown($0) }.map(\.name)
-        return (others + (meeting.speakers.contains(where: \.isYou) ? ["you"] : [])).joined(separator: ", ")
+        return others + (meeting.speakers.contains(where: \.isYou) ? ["you"] : [])
     }
+
+    private var whoLine: String { people.joined(separator: ", ") }
 
     /// The summary, or while it transcribes how far it has got and a pause,
     /// or what the meeting is waiting for. Its text lets clicks through to
