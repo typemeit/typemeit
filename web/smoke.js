@@ -6,8 +6,8 @@
 // across the borders between panels and each panel shows its own part of it;
 // it fades out where the run of panels starts and ends. The smoke thins to
 // nothing near the elements matching `clear`, so the words sit on clean paper.
-// It slides slowly across the page and churns as it goes; with reduced motion
-// it holds still.
+// It flows slowly across the page and churns as it goes, and its flow leans
+// the way the pointer moves; with reduced motion it holds still.
 //
 // One WebGL context draws every panel: a pass at one texel per few CSS pixels
 // works out the smoke's density, a pass per pixel smooths that over the
@@ -19,7 +19,10 @@
   const FADE = 140;     // CSS px from a cleared element over which the smoke thins to nothing
   const EDGE = 48;      // the same where the run of panels starts and ends
   const FIELD = 1400;   // CSS px across one unit of the puff's noise
-  const DRIFT = [18, -6]; // CSS px a second the smoke slides: right and up
+  const DRIFT = [18, -6]; // CSS px a second the smoke flows while the pointer is still: right and up
+  const STEER = 0.06;   // share of the pointer's speed the flow takes on
+  const MAX_STEER = 40; // CSS px a second the flow leans by at most
+  const SWAY = 0.8;     // seconds the flow takes to turn with the pointer, and back
   const FRAME_MS = 33;  // it moves slowly, so 30 frames a second is plenty
   const MAX_CLEARS = 16;
   // iOS Safari refuses a canvas larger than 4096 x 4096 pixels.
@@ -118,11 +121,13 @@ void main() {
 
     function measure() {
       width = document.documentElement.clientWidth;
+      // From the bounding box, not clientHeight, which rounds: two panels'
+      // canvases then meet without a gap or an overlap.
       const boxes = panels.map(({ el }) => {
-        const r = el.getBoundingClientRect();
-        return { left: r.left, top: r.top + scrollY + el.clientTop, height: el.clientHeight };
+        const r = el.getBoundingClientRect(), top = r.top + scrollY + el.clientTop;
+        return { left: r.left, top, bottom: top + r.height - (el.offsetHeight - el.clientHeight) };
       });
-      const tallest = Math.max(...boxes.map((b) => b.height));
+      const tallest = Math.max(...boxes.map((b) => b.bottom - b.top));
       scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (width * tallest)));
       const clears = [...document.querySelectorAll(clear)].map((el) => {
         const r = el.getBoundingClientRect();
@@ -131,26 +136,33 @@ void main() {
       boxes.forEach((box, i) => {
         // A border another panel continues across is not faded.
         const above = boxes[i - 1], below = boxes[i + 1];
-        box.edges = [
-          above && box.top - (above.top + above.height) < 4 ? 0 : EDGE,
-          below && below.top - (box.top + box.height) < 4 ? 0 : EDGE,
-        ];
-        box.clears = clears.filter(([, y, , h]) => y < box.top + box.height + FADE && y + h > box.top - FADE).slice(0, MAX_CLEARS);
-        Object.assign(panels[i].canvas.style, { left: `${-box.left}px`, width: `${width}px`, height: `${box.height}px` });
+        const joinsAbove = above && box.top - above.bottom < 4, joinsBelow = below && below.top - box.bottom < 4;
+        box.edges = [joinsAbove ? 0 : EDGE, joinsBelow ? 0 : EDGE];
+        // The device pixel rows the canvas covers: whole rows, ending where
+        // the next panel's start.
+        box.rows = [Math.round(box.top * scale), Math.round((joinsBelow ? below.top : box.bottom) * scale)];
+        box.clears = clears.filter(([, y, , h]) => y < box.bottom + FADE && y + h > box.top - FADE).slice(0, MAX_CLEARS);
+        Object.assign(panels[i].canvas.style, {
+          left: `${-box.left}px`, top: `${box.rows[0] / scale - box.top}px`,
+          width: `${width}px`, height: `${(box.rows[1] - box.rows[0]) / scale}px`,
+        });
         panels[i].box = box;
       });
       const [r, g, b, a = 1] = (getComputedStyle(panels[0].canvas).color.match(/[\d.]+/g) || []).map(Number);
       ink = [r / 255, g / 255, b / 255, a];
     }
 
-    // Draws the panel as the smoke stands `seconds` after the page opened.
+    // Draws the panel with the smoke `seconds` old and flowed as far as `flow` says.
     function draw(panel, seconds) {
       const { box, canvas, ctx } = panel;
-      const W = Math.round(width * scale), H = Math.round(box.height * scale);
+      const [top, bottom] = box.rows;
+      const W = Math.round(width * scale), H = bottom - top;
       if (!W || !H) return;
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-      const step = CELL * scale, top = box.top * scale, row0 = Math.floor(top / step);
-      const cols = Math.ceil(W / step) + 1, rows = Math.ceil((top + H) / step) - row0 + 1;
+      // From the row above the first pixel's centre to the row below the
+      // last's, so every pixel blends between two rows of this pass.
+      const step = CELL * scale, row0 = Math.floor(top / step - 0.5);
+      const cols = Math.ceil(W / step) + 1, rows = Math.ceil(bottom / step - 0.5) - row0 + 1;
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, densityTarget);
       if (cols > densityCols || rows > densityRows) {
@@ -163,10 +175,10 @@ void main() {
       const d = densityPass.u;
       gl.uniform1f(d.uCell, step);
       gl.uniform1f(d.uRow0, row0);
-      gl.uniform2f(d.uSpan, top, top + H);
+      gl.uniform2f(d.uSpan, top, bottom);
       gl.uniform2f(d.uEdges, box.edges[0] * scale, box.edges[1] * scale);
       gl.uniform1f(d.uField, FIELD * scale);
-      gl.uniform2f(d.uDrift, DRIFT[0] * seconds * scale, DRIFT[1] * seconds * scale);
+      gl.uniform2f(d.uDrift, flow.offset[0] * scale, flow.offset[1] * scale);
       gl.uniform1f(d.uTime, seconds);
       gl.uniform1f(d.uSeed, seed);
       gl.uniform1f(d.uFade, FADE * scale);
@@ -198,12 +210,33 @@ void main() {
 
     const start = performance.now();
     const elapsed = (now) => reduceMotion ? 0 : (now - start) / 1000;
+    // How far the smoke has flowed, in CSS px; the lean the pointer gives its
+    // flow, in CSS px a second; and the pointer's movement since the last frame.
+    const flow = { offset: [0, 0], lean: [0, 0], moved: [0, 0], pointer: null };
+    if (!reduceMotion) {
+      addEventListener("pointermove", (e) => {
+        if (e.pointerType === "touch") return;
+        if (flow.pointer) { flow.moved[0] += e.clientX - flow.pointer[0]; flow.moved[1] += e.clientY - flow.pointer[1]; }
+        flow.pointer = [e.clientX, e.clientY];
+      });
+    }
+    // Turns the lean towards the pointer's velocity, and carries the smoke on.
+    function stream(dt) {
+      const ease = 1 - Math.exp(-dt / SWAY);
+      let [x, y] = flow.lean.map((lean, i) => lean + ((flow.moved[i] / dt) * STEER - lean) * ease);
+      const speed = Math.hypot(x, y);
+      if (speed > MAX_STEER) { x *= MAX_STEER / speed; y *= MAX_STEER / speed; }
+      flow.lean = [x, y];
+      flow.offset = flow.offset.map((o, i) => o + (DRIFT[i] + flow.lean[i]) * dt);
+      flow.moved = [0, 0];
+    }
     let running = false, last = 0;
     function frame(now) {
       const near = panels.filter((p) => p.near);
       if (!near.length) { running = false; return; }
       requestAnimationFrame(frame);
       if (now - last < FRAME_MS) return;
+      stream(Math.min((now - last) / 1000, 0.1));
       last = now;
       for (const p of near) draw(p, elapsed(now));
     }
