@@ -1,8 +1,8 @@
 "use strict";
-// Draws smoke behind a page's panels, across the window's full width, made
-// from the app's puff (flowNoise and billow in PUFF_GLSL, from puff.glsl.js):
-// banks of smoke with clear paper between them, carved into the puff's wisps
-// and billows. It is one field over the whole page, so the smoke runs on
+// Draws smoke behind a page's panels, across the window's full width: the
+// app's smoke screen (screenDensity in PUFF_GLSL, from puff.glsl.js), banks of
+// smoke with clear paper between them, carved into the puff's wisps and
+// billows. It is one field over the whole page, so the smoke runs on
 // across the borders between panels and each panel shows its own part of it;
 // it fades out where the run of panels starts and ends. The smoke thins to
 // nothing near the elements matching `clear`, so the words sit on clean paper.
@@ -19,7 +19,6 @@
   const CELL = 4;       // CSS px per texel of the density pass
   const FADE = 140;     // CSS px from a cleared element over which the smoke thins to nothing
   const EDGE = 48;      // the same where the run of panels starts and ends
-  const FIELD = 1400;   // CSS px across one unit of the puff's noise
   const DRIFT = 18;     // CSS px a second the smoke flows while the pointer is still
   // Two slow swings of its heading: how far each turns it either way, in
   // radians, and its period in seconds. The periods never line up, so the
@@ -42,34 +41,21 @@ in vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
 precision highp float;
 ${PUFF_GLSL}
 uniform float uCell; uniform float uRow0; uniform vec2 uSpan; uniform vec2 uEdges;
-uniform float uField; uniform vec2 uDrift; uniform float uTime; uniform float uSeed;
+uniform float uScale; uniform vec2 uDrift; uniform float uTime; uniform float uSeed;
 uniform float uFade; uniform vec4 uClear[${MAX_CLEARS}]; uniform int uClears;
 out vec4 fragColor;
 // 0 inside a cleared box (x, y, width, height), rising to 1 at uFade outside the nearest.
 float clearance(vec2 p) {
   float d = uFade;
-  for (int i = 0; i < uClears; i++) {
-    vec2 extent = 0.5 * uClear[i].zw;
-    d = min(d, length(max(abs(p - uClear[i].xy - extent) - extent, 0.0)));
-  }
+  for (int i = 0; i < uClears; i++) d = min(d, boxDistance(p, uClear[i]));
   return smoothstep(0.0, uFade, d);
 }
 // 0 at the panel's edge rising to 1 over len, or 1 throughout where len is 0.
 float rise(float d, float len) { return len > 0.0 ? smoothstep(0.0, len, d) : 1.0; }
-// Opacity of the smoke at 'uv', 0...1. Broad, slow noise says where the banks
-// of smoke lie; the puff's noise eats into them, hardest where they are thin,
-// and its billows round off what is left, as the puff's own body does.
-float smoke(vec2 uv, float time) {
-  float bank = smoothstep(-0.5, 0.2, fbm(vec3(uv * 0.9, 5.0 + time * 0.03)));
-  float n = flowNoise(uv, 0.0, time, radius(0.5));
-  float density = bank * (1.0 - (0.38 + 0.55 * (1.0 - bank)) * (1.0 - n));
-  return 1.0 - exp(-1.9 * billow(uv, time, max(0.0, density - 0.05)));
-}
 void main() {
   vec2 centre = (floor(gl_FragCoord.xy) + vec2(0.5, uRow0 + 0.5)) * uCell;
   float edge = rise(centre.y - uSpan.x, uEdges.x) * rise(uSpan.y - centre.y, uEdges.y);
-  vec2 uv = (centre - uDrift) / uField + vec2(13.1, 7.7) * uSeed;
-  fragColor = vec4(smoke(uv, uTime) * clearance(centre) * edge);
+  fragColor = vec4(screenDensity((centre - uDrift) / uScale, uTime, uSeed) * clearance(centre) * edge);
 }`;
   // The panel's pixels: the density pass's texels blended between, in the ink.
   const PAINT = `#version 300 es
@@ -82,8 +68,7 @@ void main() {
   vec2 page = vec2(gl_FragCoord.x, uTop + uHeight - gl_FragCoord.y);
   vec2 texel = clamp(page / uCell - vec2(0.5, uRow0 + 0.5), vec2(0.0), uLast);
   float s = texture(uDensity, (texel + 0.5) / vec2(textureSize(uDensity, 0))).r;
-  // Half a step of 8-bit alpha either way, so the soft gradients don't band.
-  float a = s > 0.0 ? max(0.0, uInk.a * s + (hash33(vec3(gl_FragCoord.xy, 0.0)).x - 0.5) / 255.0) : 0.0;
+  float a = s > 0.0 ? max(0.0, uInk.a * s + dither(gl_FragCoord.xy)) : 0.0;
   fragColor = vec4(uInk.rgb, 1.0) * a;
 }`;
 
@@ -99,7 +84,7 @@ void main() {
       gl.linkProgram(prog);
       return { prog, u: Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)])) };
     }
-    const densityPass = build(DENSITY, ["uCell", "uRow0", "uSpan", "uEdges", "uField", "uDrift", "uTime", "uSeed", "uFade", "uClear", "uClears"]);
+    const densityPass = build(DENSITY, ["uCell", "uRow0", "uSpan", "uEdges", "uScale", "uDrift", "uTime", "uSeed", "uFade", "uClear", "uClears"]);
     const paintPass = build(PAINT, ["uDensity", "uCell", "uRow0", "uLast", "uTop", "uHeight", "uInk"]);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -182,7 +167,7 @@ void main() {
       gl.uniform1f(d.uRow0, row0);
       gl.uniform2f(d.uSpan, top, bottom);
       gl.uniform2f(d.uEdges, box.edges[0] * scale, box.edges[1] * scale);
-      gl.uniform1f(d.uField, FIELD * scale);
+      gl.uniform1f(d.uScale, scale);
       gl.uniform2f(d.uDrift, flow.offset[0] * scale, flow.offset[1] * scale);
       gl.uniform1f(d.uTime, seconds);
       gl.uniform1f(d.uSeed, seed);

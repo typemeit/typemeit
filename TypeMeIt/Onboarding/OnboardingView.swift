@@ -41,16 +41,20 @@ struct OnboardingView: View {
                 Text("step \(position + 1) of \(Self.steps.count)")
                     .font(DesignTokens.Fonts.micro.monospaced())
                     .foregroundStyle(DesignTokens.Colors.ink3)
+                    .smokeClear()
                 Text(title)
                     .font(DesignTokens.Fonts.display3)
                     .tracking(DesignTokens.Tracking.display3)
                     .foregroundStyle(DesignTokens.Colors.ink)
+                    .smokeClear()
                 Text(body_)
                     .font(DesignTokens.Fonts.body)
                     .foregroundStyle(DesignTokens.Colors.ink2)
                     .fixedSize(horizontal: false, vertical: true)
+                    .smokeClear()
             }
             content
+                .smokeClear()
                 .padding(.top, 24)
                 .id(step)
                 .transition(.opacity)
@@ -58,19 +62,23 @@ struct OnboardingView: View {
             Spacer(minLength: 28)
             HStack(spacing: 8) {
                 StepDots(current: position, count: Self.steps.count)
+                    .smokeClear()
                 Spacer()
                 if step == .tryIt, !dictated {
                     Button("skip") { finished() }
                         .buttonStyle(SquareButtonStyle(kind: .quiet))
+                        .smokeClear()
                 }
                 Button(step == .tryIt ? "finish" : "continue") { continuePressed() }
                     .buttonStyle(SquareButtonStyle(kind: .primary))
                     .keyboardShortcut(.defaultAction)
                     .disabled(!canContinue && !(Sandbox.isStoreBuild && step == .microphone))
+                    .smokeClear()
             }
         }
         .padding(28)
         .frame(width: 520, height: 560)
+        .smokeBehind()
         .background(DesignTokens.Colors.paper)
         .tint(DesignTokens.Colors.ink)
         .animation(.easeOut(duration: DesignTokens.Duration.n2), value: step)

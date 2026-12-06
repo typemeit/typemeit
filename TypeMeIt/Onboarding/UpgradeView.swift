@@ -15,17 +15,21 @@ struct UpgradeView: View {
                     .font(DesignTokens.Fonts.display3)
                     .tracking(DesignTokens.Tracking.display3)
                     .foregroundStyle(DesignTokens.Colors.ink)
+                    .smokeClear()
                 Text(ModelStore.upgradeReason)
                     .font(DesignTokens.Fonts.body)
                     .foregroundStyle(DesignTokens.Colors.ink2)
                     .fixedSize(horizontal: false, vertical: true)
+                    .smokeClear()
             }
             ModelDownloadRows()
+                .smokeClear()
                 .padding(.top, 24)
             Spacer(minLength: 0)
         }
         .padding(28)
         .frame(width: 520, height: 420)
+        .smokeBehind(seed: 5)
         .background(DesignTokens.Colors.paper)
         .tint(DesignTokens.Colors.ink)
         .onAppear { if modelStore.state == .installed { installed() } }

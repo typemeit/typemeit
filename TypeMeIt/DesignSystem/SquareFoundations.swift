@@ -176,6 +176,7 @@ struct SquareGallery: View {
             ("list head", "table header column", AnyView(SquareListHeadSpecimen())),
             ("status", "state progress badge", AnyView(SquareStatusSpecimen())),
             ("puff loader", "loading progress spinner cloud colour", AnyView(SquarePuffLoaderSpecimen())),
+            ("smoke screen", "smoke background texture behind words onboarding", AnyView(SquareSmokeScreenSpecimen())),
             ("sidebar", "navigation nav", AnyView(SquareSidebarSpecimen())),
             ("page header", "title toolbar", AnyView(SquarePageHeaderSpecimen())),
             ("prompt", "input ask composer", AnyView(SquarePromptSpecimen())),
