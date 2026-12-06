@@ -463,18 +463,34 @@ static float dither(float2 p) {
     return half4(white.rgb * side.rgb, white.a) * side.a;
 }
 
-/// The smoke screen (smoke::screenDensity) in `ink` at `opacity`, behind a
-/// window's content, having flowed `offset` points. It thins to nothing
-/// within `fade` points of each box in `clears` (x, y, width, height: four
-/// floats a box), so words sit on clean paper. Draw it over paper.
-[[stitchable]] half4 smokeScreen(float2 position, half4 color, float time, float2 offset, float seed, float fade, device const float *clears, int count, half4 ink, float opacity) {
-    float d = fade;
-    for (int i = 0; i + 3 < count; i += 4) {
-        d = min(d, smoke::boxDistance(position, float4(clears[i], clears[i + 1], clears[i + 2], clears[i + 3])));
+/// How clear of words the smoke screen is at `position`, 0...1. `layouts`
+/// holds one or more layouts of boxes, each as its share of the clearing, its
+/// box count, then four floats a box (x, y, width, height); the shares sum to
+/// 1, so the clearing can fade from one layout to the next. Within a layout
+/// the smoke thins to nothing within `fade` points of its nearest box.
+static float clearance(float2 position, device const float *layouts, int count, float fade) {
+    float clear = 0.0;
+    int i = 0;
+    while (i + 1 < count) {
+        float share = layouts[i];
+        int end = min(count, i + 2 + 4 * int(layouts[i + 1]));
+        float d = fade;
+        for (i += 2; i + 3 < end; i += 4) {
+            d = min(d, smoke::boxDistance(position, float4(layouts[i], layouts[i + 1], layouts[i + 2], layouts[i + 3])));
+        }
+        i = end;
+        clear += share * smoothstep(0.0, fade, d);
     }
-    float clearance = smoothstep(0.0, fade, d);
-    if (clearance <= 0.0) { return half4(0.0); }
-    float s = smoke::screenDensity(position - offset, time, seed) * clearance;
+    return clear;
+}
+
+/// The smoke screen (smoke::screenDensity) in `ink` at `opacity`, behind a
+/// window's content, having flowed `offset` points, kept off words by
+/// `clearance` over `layouts`. Draw it over paper.
+[[stitchable]] half4 smokeScreen(float2 position, half4 color, float time, float2 offset, float seed, float fade, device const float *layouts, int count, half4 ink, float opacity) {
+    float clear = clearance(position, layouts, count, fade);
+    if (clear <= 0.0) { return half4(0.0); }
+    float s = smoke::screenDensity(position - offset, time, seed) * clear;
     if (s <= 0.0) { return half4(0.0); }
     return ink * half(max(0.0, opacity * s + smoke::dither(position)));
 }
