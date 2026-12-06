@@ -6,8 +6,9 @@
 // across the borders between panels and each panel shows its own part of it;
 // it fades out where the run of panels starts and ends. The smoke thins to
 // nothing near the elements matching `clear`, so the words sit on clean paper.
-// It flows slowly across the page and churns as it goes, and its flow leans
-// the way the pointer moves; with reduced motion it holds still.
+// It flows slowly across the page, on a heading that starts at random and
+// wanders, and churns as it goes; its flow leans the way the pointer moves.
+// With reduced motion it holds still.
 //
 // One WebGL context draws every panel: a pass at one texel per few CSS pixels
 // works out the smoke's density, a pass per pixel smooths that over the
@@ -19,7 +20,11 @@
   const FADE = 140;     // CSS px from a cleared element over which the smoke thins to nothing
   const EDGE = 48;      // the same where the run of panels starts and ends
   const FIELD = 1400;   // CSS px across one unit of the puff's noise
-  const DRIFT = [18, -6]; // CSS px a second the smoke flows while the pointer is still: right and up
+  const DRIFT = 18;     // CSS px a second the smoke flows while the pointer is still
+  // Two slow swings of its heading: how far each turns it either way, in
+  // radians, and its period in seconds. The periods never line up, so the
+  // heading never settles into a pattern.
+  const SWINGS = [[1.6, 140], [1.1, 370]];
   const STEER = 0.06;   // share of the pointer's speed the flow takes on
   const MAX_STEER = 40; // CSS px a second the flow leans by at most
   const SWAY = 0.8;     // seconds the flow takes to turn with the pointer, and back
@@ -210,9 +215,13 @@ void main() {
 
     const start = performance.now();
     const elapsed = (now) => reduceMotion ? 0 : (now - start) / 1000;
-    // How far the smoke has flowed, in CSS px; the lean the pointer gives its
-    // flow, in CSS px a second; and the pointer's movement since the last frame.
-    const flow = { offset: [0, 0], lean: [0, 0], moved: [0, 0], pointer: null };
+    // How far the smoke has flowed, in CSS px; where its heading and each of
+    // its swings start, at random; the lean the pointer gives its flow, in CSS
+    // px a second; and the pointer's movement since the last frame.
+    const flow = {
+      offset: [0, 0], heading: Math.random() * 2 * Math.PI, swings: SWINGS.map(() => Math.random() * 2 * Math.PI),
+      lean: [0, 0], moved: [0, 0], pointer: null,
+    };
     if (!reduceMotion) {
       addEventListener("pointermove", (e) => {
         if (e.pointerType === "touch") return;
@@ -220,14 +229,17 @@ void main() {
         flow.pointer = [e.clientX, e.clientY];
       });
     }
-    // Turns the lean towards the pointer's velocity, and carries the smoke on.
-    function stream(dt) {
+    // Turns the lean towards the pointer's velocity, and carries the smoke on
+    // along its heading as it stands `seconds` after the page opened.
+    function stream(dt, seconds) {
       const ease = 1 - Math.exp(-dt / SWAY);
       let [x, y] = flow.lean.map((lean, i) => lean + ((flow.moved[i] / dt) * STEER - lean) * ease);
       const speed = Math.hypot(x, y);
       if (speed > MAX_STEER) { x *= MAX_STEER / speed; y *= MAX_STEER / speed; }
       flow.lean = [x, y];
-      flow.offset = flow.offset.map((o, i) => o + (DRIFT[i] + flow.lean[i]) * dt);
+      const heading = SWINGS.reduce((h, [turn, period], i) => h + turn * Math.sin((2 * Math.PI * seconds) / period + flow.swings[i]), flow.heading);
+      const drift = [DRIFT * Math.cos(heading), DRIFT * Math.sin(heading)];
+      flow.offset = flow.offset.map((o, i) => o + (drift[i] + flow.lean[i]) * dt);
       flow.moved = [0, 0];
     }
     let running = false, last = 0;
@@ -236,7 +248,7 @@ void main() {
       if (!near.length) { running = false; return; }
       requestAnimationFrame(frame);
       if (now - last < FRAME_MS) return;
-      stream(Math.min((now - last) / 1000, 0.1));
+      stream(Math.min((now - last) / 1000, 0.1), elapsed(now));
       last = now;
       for (const p of near) draw(p, elapsed(now));
     }
