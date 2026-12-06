@@ -407,30 +407,32 @@ static half4 render(float2 position, float2 size, float time, float expansion, f
     return half4(half3(rgb * a), half(a));
 }
 
-// MARK: Dot screen
+// MARK: Smoke screen
 
-// Tone of the dot screen at `uv`, 0...1, where 1 is a full dot. Two broad
-// layers of noise slide round circles in opposite directions, so the field
-// drifts and changes shape, and comes back exactly to where it began each
-// turn of `phase` (radians): a seamless loop of any length. `seed` picks
-// which field, so two screens side by side differ.
-static float tone(float2 uv, float phase, float seed) {
-    float2 a = 0.45 * float2(cos(phase), sin(phase));
-    float2 b = 0.3 * float2(cos(1.3 - phase), sin(1.3 - phase));
-    float n = 0.7 * fbm(float3(uv * 1.1 + a, seed)) + 0.3 * fbm(float3(uv * 2.3 + b, seed + 7.0));
-    // Squared so light areas thin out gradually rather than ending at an edge.
-    float t = smoothstep(-0.45, 0.45, n);
-    return t * t;
+// Opacity of the smoke behind the website's panels and the app's windows at
+// `p`, in points (CSS pixels on the website), 0...1. Broad, slow noise says
+// where banks of smoke lie; the puff's flow noise eats into them, hardest
+// where they are thin, and its billows round off what is left, as the puff's
+// own body does. `seed` picks which smoke.
+static float screenDensity(float2 p, float time, float seed) {
+    // 1400 points across one unit of the puff's noise.
+    float2 uv = p / 1400.0 + float2(13.1, 7.7) * seed;
+    float bank = smoothstep(-0.5, 0.2, fbm(float3(uv * 0.9, 5.0 + time * 0.03)));
+    float n = flowNoise(uv, 0.0, time, radius(0.5));
+    float density = bank * (1.0 - (0.38 + 0.55 * (1.0 - bank)) * (1.0 - n));
+    return 1.0 - exp(-1.9 * billow(uv, time, max(0.0, density - 0.05)));
 }
 
-// Coverage of a dot screen with dots every `pitch` units at `position` in a
-// view of `size`, 0...1. Each cell holds one dot whose area follows the tone
-// at its centre, so the darkest dots just touch and the lightest vanish.
-static float dotCover(float2 position, float2 size, float pitch, float phase, float seed) {
-    float2 centre = (floor(position / pitch) + 0.5) * pitch;
-    float t = tone((centre - 0.5 * size) / max(size.x, size.y), phase, seed);
-    float r = 0.56 * pitch * sqrt(t);
-    return saturate(r - length(position - centre) + 0.5);
+// Distance from `p` to the box `box` (x, y, width, height), 0 inside it.
+static float boxDistance(float2 p, float4 box) {
+    float2 extent = 0.5 * box.zw;
+    return length(max(abs(p - box.xy - extent) - extent, 0.0));
+}
+
+// Half a step of 8-bit alpha either way at pixel `p`, added to the smoke's
+// opacity so its soft gradients don't band.
+static float dither(float2 p) {
+    return (hash33(float3(p, 0.0)).x - 0.5) / 255.0;
 }
 
 } // namespace smoke
@@ -461,8 +463,18 @@ static float dotCover(float2 position, float2 size, float pitch, float phase, fl
     return half4(white.rgb * side.rgb, white.a) * side.a;
 }
 
-/// The dot screen in `ink`, see smoke::dotCover. Draw it over paper: the
-/// gaps are clear, so whatever is behind shows through.
-[[stitchable]] half4 dotScreen(float2 position, half4 color, float2 size, float pitch, float phase, float seed, half4 ink) {
-    return ink * half(smoke::dotCover(position, size, pitch, phase, seed));
+/// The smoke screen (smoke::screenDensity) in `ink` at `opacity`, behind a
+/// window's content, having flowed `offset` points. It thins to nothing
+/// within `fade` points of each box in `clears` (x, y, width, height: four
+/// floats a box), so words sit on clean paper. Draw it over paper.
+[[stitchable]] half4 smokeScreen(float2 position, half4 color, float time, float2 offset, float seed, float fade, device const float *clears, int count, half4 ink, float opacity) {
+    float d = fade;
+    for (int i = 0; i + 3 < count; i += 4) {
+        d = min(d, smoke::boxDistance(position, float4(clears[i], clears[i + 1], clears[i + 2], clears[i + 3])));
+    }
+    float clearance = smoothstep(0.0, fade, d);
+    if (clearance <= 0.0) { return half4(0.0); }
+    float s = smoke::screenDensity(position - offset, time, seed) * clearance;
+    if (s <= 0.0) { return half4(0.0); }
+    return ink * half(max(0.0, opacity * s + smoke::dither(position)));
 }
