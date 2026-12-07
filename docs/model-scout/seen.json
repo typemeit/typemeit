@@ -7527,6 +7527,310 @@
         }
       },
       "verdict": "near miss: api and number (streaming, last on Voice Arena)"
+    },
+    {
+      "id": "spokenly/cleanup-1 (also -coreml, -gguf; ghostwriter-app/cleanup-1-gguf)",
+      "date": "2026-12-07",
+      "role": "clean-up",
+      "tldr": "Spokenly's dictation clean-up model: a LoRA fine-tune of Qwen3-0.6B-Base that drops fillers and repeats, applies spoken corrections and writes punctuation, capitals and digits. Published 2026-10-10 with Core ML (8-bit), GGUF and MLX builds; a GGUF mirror appeared 2026-12-07. Apache-2.0, 1.19 GB at 16-bit. The card shows examples but no score.",
+      "effect": "Would replace the Apple Foundation Models clean-up pass (TypeMeIt/PostProcessor.swift), but it is built on the same Qwen3-0.6B base as S1-mini, rejected on 2026-09-25 at 270 of 335 eval cases, and publishes no clean-up score, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML 8-bit, GGUF and MLX builds"
+        },
+        "english": {
+          "pass": true,
+          "why": "English is its best language; six others at lower quality"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B parameters, 1.19 GB at 16-bit, smaller at 8-bit"
+        },
+        "number": {
+          "pass": false,
+          "why": "examples only; no score against Apple's model or a clean-up benchmark"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-0.6B fine-tune, the base of S1-mini, rejected 2026-09-25 (270/335 cases)"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark published"
+        }
+      },
+      "verdict": "near miss: notRejected and number (Qwen3-0.6B fine-tune like the rejected S1-mini; no score)"
+    },
+    {
+      "id": "Muesli-HQ/muesli-pro-asr-v1-mlx-8bit (also muesli-lite-asr-v1-mlx-4bit)",
+      "date": "2026-12-07",
+      "role": "speech recognition",
+      "tldr": "Muesli's one-pass dictation models, uploaded 2026-12-06: LiquidAI's LFM3-Audio-2B decoder tuned to write cleaned-up English text straight from audio, run as an MLX decoder (1.84 GB at 8-bit, 0.97 GB at 4-bit) beside FluidInference's Core ML audio encoder. LFM Open License v1.0. Neither card gives a WER.",
+      "effect": "Would replace Parakeet Ultra and the Apple clean-up pass for dictation with one model (TypeMeIt/ModelStore.swift, PostProcessor.swift), but it publishes no accuracy number and the 8-bit decoder alone is over the 1.5 GB file budget, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX decoder with a Core ML audio encoder"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "LFM Open License v1.0, which allows commercial use only under a revenue threshold"
+        },
+        "fits": {
+          "pass": null,
+          "why": "Pro decoder 1.84 GB, over the 1.5 GB file budget; Lite decoder 0.97 GB plus an encoder of unstated size"
+        },
+        "number": {
+          "pass": false,
+          "why": "no WER on either card"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "no LFM3-Audio trial in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark published"
+        }
+      },
+      "verdict": "near miss: number (no WER published)"
+    },
+    {
+      "id": "vanshnawander/sapc2-streaming-fastconformer-114m-accurate (also the balanced and low-latency points)",
+      "date": "2026-12-07",
+      "role": "speech recognition",
+      "tldr": "A 114M NeMo FastConformer streaming model fine-tuned from NVIDIA's stt_en_fastconformer_hybrid_large_streaming_multi for dysarthric and other atypical speech, built for Track 2 of the Speech Accessibility Project Challenge and uploaded 2026-12-06. 13.23% WER on SAPC Dev at 160 ms chunks. CC-BY-4.0, NeMo checkpoint only.",
+      "effect": "Would replace Parakeet Ultra for dictation (TypeMeIt/ModelStore.swift), but it ships only as a NeMo checkpoint, is tuned for atypical speech, and is scored only on SAPC Dev with no comparison to Parakeet, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "NeMo checkpoint only; no Core ML, MLX, GGUF or ONNX build"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "114M parameters"
+        },
+        "number": {
+          "pass": false,
+          "why": "SAPC Dev 13.23% WER only; no Open ASR Leaderboard row or Parakeet comparison"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "no FastConformer streaming trial in model-trials.md"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "trained on SAPC Train, scored on SAPC Dev"
+        }
+      },
+      "verdict": "near miss: onDevice and number (NeMo only; scored on atypical speech only)"
+    },
+    {
+      "id": "wcygan/Nemotron-3.5-Transcribe-30B-A4B-MLX-Nemo-4bit",
+      "date": "2026-12-07",
+      "role": "speech recognition",
+      "tldr": "A 4-bit MLX build of NVIDIA's Nemotron 3.5 Transcribe 30B-A4B, a mixture-of-experts speech-to-text model with about 4B active parameters, uploaded 2026-12-07. 19.5 GB on disk. The model ranks 9th on Voice Arena US English at 2.61% semantic WER, against Parakeet-TDT-0.6B's 3.01%.",
+      "effect": "Would replace Parakeet Ultra for meetings (TypeMeIt/ModelStore.swift), but at 19.5 GB it is far over the 6 GB meeting peak and 1.5 GB file budgets and leaves no room beside the app in 24 GB, so it does not apply. The model is already tracked as an eval reference candidate (DeepInfra, 2026-11-25).",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX 4-bit"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "NVIDIA licence marked 'other'; not read"
+        },
+        "fits": {
+          "pass": false,
+          "why": "19.5 GB at 4-bit"
+        },
+        "number": {
+          "pass": true,
+          "why": "Voice Arena US English 2.61% semantic WER vs Parakeet-TDT-0.6B 3.01%"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "no Nemotron Transcribe trial in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "training data not checked"
+        }
+      },
+      "verdict": "near miss: fits (19.5 GB at 4-bit)"
+    },
+    {
+      "id": "theaifactorybv/murmel-flash-l-v7",
+      "date": "2026-12-07",
+      "role": "speech recognition",
+      "tldr": "A Dutch and English FastConformer CTC-attention model with punctuation from The AI Factory, uploaded 2026-12-06 behind a manual access gate. About 1.6 GB of files. The card and any scores are not public.",
+      "effect": "Would replace Parakeet Ultra for dictation and meetings (TypeMeIt/ModelStore.swift), but its card is gated and it has no public score, so it does not apply.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "safetensors listed; no Core ML, MLX, GGUF or ONNX build visible"
+        },
+        "english": {
+          "pass": true,
+          "why": "Dutch and English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "'other', behind a gate"
+        },
+        "fits": {
+          "pass": null,
+          "why": "1.59 GB of files; formats not visible"
+        },
+        "number": {
+          "pass": false,
+          "why": "gated card; no public score"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "no Murmel trial in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark visible"
+        }
+      },
+      "verdict": "near miss: number (gated, no public score)"
+    },
+    {
+      "id": "Copies and conversions, 2026-12-06 to 2026-12-07 (xpchu/Qwen3-ASR-0.6B-CoreML-ANE, xinyuan-h/Qwen3-ASR-1.7B-Whisper, 42ailab Qwen3-ASR GGUFs, redenbacher LiteRT builds of Parakeet v3, Qwen3-ASR and Whisper, dan-el-7/qwen3-asr-0.6b-qnn, danyalmalik/Qwen3-ASR-1.7B-ONNX-WebGPU, AUXOUT-TEAM/parakeet-ultra-gguf and whisper-large-v3-turbo-ggml, slipwave/parakeet-ultra-int8-onnx, ghostwriter-app GGUFs of Parakeet v2, Nemotron 3.5 streaming, Canary 1B v2, Canary-Qwen 2.5B, Cohere Transcribe, Sortformer 4spk v2.1, GigaAM v3 and Whisper medium, Serkan007 SenseVoice Core ML and ONNX, kevinhermawan Whisper CoreAI builds, merodoa/whisper-medium-q8, shtarty OpenVINO Whisper, mekpro/canary_en_261205_full_3e5)",
+      "date": "2026-12-07",
+      "role": "speech recognition",
+      "tldr": "Format conversions and mirrors, uploaded 2026-12-06 to 2026-12-07, of models already seen or tried: Parakeet, Qwen3-ASR, Whisper, Canary, Cohere Transcribe, Nemotron, Sortformer, SenseVoice and GigaAM in GGUF, Core ML, ONNX, LiteRT, QNN or OpenVINO. None publishes a new score.",
+      "effect": "None would change anything in type me it: each is another runtime's copy of a model whose original is already in seen.json or model-trials.md, and the Qwen3-ASR builds are variants of Qwen3-ASR-0.6B, rejected on 2026-10-12.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed: GGUF, Core ML and ONNX run on Apple Silicon; LiteRT, QNN and OpenVINO builds do not"
+        },
+        "english": {
+          "pass": null,
+          "why": "mixed; originals mostly English or multilingual"
+        },
+        "licence": {
+          "pass": null,
+          "why": "as the originals"
+        },
+        "fits": {
+          "pass": null,
+          "why": "mostly under 1.5 GB"
+        },
+        "number": {
+          "pass": false,
+          "why": "copies and conversions with no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "Qwen3-ASR builds fail: Qwen3-ASR-0.6B rejected 2026-10-12; the rest pass"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no new benchmark"
+        }
+      },
+      "verdict": "near miss: number (copies and conversions with no new score)"
+    },
+    {
+      "id": "Non-English and domain ASR uploads, 2026-12-06 to 2026-12-07 (trysem/koyal-ml-120m-1.0, apabiekun/ohun-stt-v3 and v3.1, naiss-se/tillsammans, mrrtmob/kiri-asr-medium, MichaaAI/sylla-600m-litert-portable and gigaam-v4-ctc-litert-g4, cooking3279/verbena-phoneme-wav2vec2-int8, yuri-rod and mlx-community nemotron-3.5-asr-ptbr, umairmukati Urdu models, unbre4kab1e Darija Whisper, udyogmandir/indicconformer-sherpa-onnx, V3SPER Hindi Whisper, aoiandroid Tamil Whisper, AUXOUT-TEAM/haas-ja-v1.0-gguf, jojonki Haas-ja ONNX, simonlkch Cantonese Qwen3-ASR, ripram Farsi models, Hrt-freeman Persian Whisper, tie-wan88 Vietnamese Whisper, tchamna Nufi Whisper, jatinbishla Hinglish LoRA, claire-sys77 Korean Whisper, Nelxie Fongbe models, krut42 Thai CTC, aman4014 German Whisper, KhaledAlMarri Emirati Whisper, Dilmukhammed Karakalpak, malinali-app French Whisper, x4k and restless712 Russian models, ayoubb/sawt-voxtral-turbo-8l-onnx)",
+      "date": "2026-12-07",
+      "role": "speech recognition",
+      "tldr": "Speech models for languages other than English, or for narrow tasks (lyrics alignment, phoneme scoring), uploaded 2026-12-06 to 2026-12-07. Kiri ASR Medium is CC-BY-NC-4.0, Ohun v3.1 is CC-BY-SA-4.0 and Sylla is GPL-3.0. None publishes an English score against Parakeet.",
+      "effect": "None would change anything in type me it: the app transcribes English only, and none has an English number against Parakeet Ultra.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed formats"
+        },
+        "english": {
+          "pass": false,
+          "why": "other languages, or English only as a minor second language"
+        },
+        "licence": {
+          "pass": null,
+          "why": "mixed; Kiri CC-BY-NC-4.0, Ohun CC-BY-SA-4.0, Sylla GPL-3.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "mostly small"
+        },
+        "number": {
+          "pass": false,
+          "why": "no English score against Parakeet"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked per model"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: english and number"
+    },
+    {
+      "id": "General LLMs and classifiers, 2026-12-06 to 2026-12-07, with no clean-up score (Qwen4-35B-A3B fine-tunes and quants including mlx-community oQ4h/oQ8h, Takzen/magpie-1.7b, helloman7/Koder-K1-Flash-2.6b and Koder-K1-12B-GGUF, gatilin/MiniCPM5-15B-A2.5B-URRA-GGUF, ChuckMcSneed/Hy4-GGUF, doran-ai/Midm-2.0-Mini-Instruct-GGUF, amekhrishvili/FRIDA-Decisions-V2-1.8B-GGUF, oneiron-dev/Qwen3-4B-DFlash2-GGUF, mradermacher fine-tune GGUFs)",
+      "date": "2026-12-07",
+      "role": "clean-up",
+      "tldr": "Text models uploaded 2026-12-06 to 2026-12-07: quants and fine-tunes of Qwen4-35B-A3B and MiniCPM5 15B-A2.5B, small chat and coding models, and Magpie 1.7B, a Qwen3-1.7B LoRA that scores whether a RAG answer is grounded in its context. None publishes a dictation clean-up or text-normalisation score.",
+      "effect": "Would replace the Apple Foundation Models clean-up pass (TypeMeIt/PostProcessor.swift), but none has a clean-up score, and the 15B and 35B mixture-of-experts models are over the 1.5 GB clean-up budget, so none applies.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF or MLX"
+        },
+        "english": {
+          "pass": null,
+          "why": "mostly multilingual"
+        },
+        "licence": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "fits": {
+          "pass": null,
+          "why": "MoE models fail: Qwen4-35B-A3B was 24.3 GB at 3-bit (seen 2026-12-04); small models pass"
+        },
+        "number": {
+          "pass": false,
+          "why": "no clean-up score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked per model"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: number (no clean-up score) and fits for the MoE models"
     }
   ]
 }
