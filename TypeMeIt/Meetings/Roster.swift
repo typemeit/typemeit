@@ -105,15 +105,18 @@ final class Roster: @unchecked Sendable {
     /// which one to record. Empty for an app that is not a Meet browser.
     static func meetCalls(owner: ProcessOwner.Owner) -> [RosterRules.Meet.Call] {
         guard Target.of(owner) == .meet, let pid = pid(of: owner) else { return [] }
-        var areas: [(address: String, title: String?)] = [], tabTitles: [String] = []
-        for window in children(AXUIElementCreateApplication(pid), kAXWindowsAttribute) {
-            for area in webAreas(under: window) {
-                guard let address = url(of: area), address.host == "meet.google.com" else { continue }
-                areas.append((address.absoluteString, string(area, kAXTitleAttribute)))
-            }
-            tabTitles += tabButtons(under: window).compactMap { string($0, kAXTitleAttribute) }
+        let windows = children(AXUIElementCreateApplication(pid), kAXWindowsAttribute).map { window in
+            RosterRules.Meet.Window(
+                areas: webAreas(under: window).compactMap { area in
+                    guard let address = url(of: area), address.host == "meet.google.com" else { return nil }
+                    return (address.absoluteString, string(area, kAXTitleAttribute))
+                },
+                // A tab button's value is 1 for the window's selected tab.
+                tabs: tabButtons(under: window).compactMap { tab in
+                    string(tab, kAXTitleAttribute).map { ($0, number(tab, kAXValueAttribute) == 1) }
+                })
         }
-        return RosterRules.Meet.calls(areas: areas, tabTitles: tabTitles)
+        return RosterRules.Meet.calls(in: windows)
     }
 
     func start() {
@@ -331,5 +334,11 @@ final class Roster: @unchecked Sendable {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success, let text = value as? String, !text.isEmpty else { return nil }
         return text
+    }
+
+    private static func number(_ element: AXUIElement, _ attribute: String) -> Int? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
+        return (value as? NSNumber)?.intValue
     }
 }
