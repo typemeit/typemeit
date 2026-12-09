@@ -8497,6 +8497,616 @@
         }
       },
       "verdict": "near miss: english and number"
+    },
+    {
+      "id": "CohereLabs/cohere-transcribe-2.0-nano",
+      "date": "2026-12-09",
+      "role": "speech recognition",
+      "pick": true,
+      "tldr": "Cohere's 450M-parameter speech recognition model (FastConformer encoder, small Transformer decoder, 14 languages), released 2026-12-07 and picked on 2026-12-08. Back on 2026-12-09 with its first independent number: Voice Arena's US English conversational test puts it 6th of 53 at 1.72% private OI-WER (CI 1.52-1.95) against NVIDIA Parakeet's 2.37% (CI 2.12-2.65). Argmax published a 404 MB W6A16 Core ML build (argmaxinc/coherekit-pro) and transcribe.cpp 0.6.0 loads it.",
+      "effect": "Would replace Parakeet Ultra for dictation and meetings (TypeMeIt/ModelStore.swift, Transcriber.swift) through FluidAudio 0.18.6's CoherePipeline, or through transcribe.cpp 0.6.0 for a first eval. Untested on our 62 clips; the Voice Arena set is phone calls, not meetings or dictation.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML in FluidAudio 0.18.6 (505 MB) and argmaxinc/coherekit-pro (404 MB, W6A16); MLX in mlx-audio 0.6.10; GGUF in transcribe.cpp 0.6.0"
+        },
+        "english": {
+          "pass": true,
+          "why": "English is one of its 14 languages; Voice Arena row is US English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "456M parameters, 404-505 MB Core ML against the 1.5 GB budget; dictation p95 unmeasured"
+        },
+        "number": {
+          "pass": true,
+          "why": "Voice Arena conversational private OI-WER 1.72% vs Parakeet 2.37%, intervals apart; Open ASR Leaderboard average 5.77 vs Ultra 6.56"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "new architecture and training from 03-2026, which was rejected for text in silence; HushBench 0.61% vs 48.71%"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "Voice Arena's private set is unpublished, so held out; the leaderboard's AMI gain is still unconfirmed (training data undisclosed)"
+        }
+      },
+      "verdict": "pick: an independent held-out number now backs the leaderboard claim; run make asr-eval"
+    },
+    {
+      "id": "CohereLabs/cohere-transcribe-2.0",
+      "date": "2026-12-09",
+      "role": "speech recognition",
+      "pick": true,
+      "tldr": "Cohere's 2B sibling of Transcribe 2 Nano, released 2026-12-07. Voice Arena's US English conversational test puts it 2nd of 53 at 1.51% private OI-WER, behind Zoom Scribe v2.1 Pro (1.43%) and ahead of AssemblyAI STT-3.7 (1.58%), all three within each other's intervals.",
+      "effect": "Would replace Parakeet Ultra for meetings only, but at about 4.3 GB FP16 and about 1.3 s per 35 s window it breaks the file budget and the dictation speed budget, and one model must serve both. Worth running only if Nano wins, to see what the budgets cost.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "FP16 Core ML in FluidAudio 0.18.6; MLX and GGUF ports"
+        },
+        "english": {
+          "pass": true,
+          "why": "English among 14 languages"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "about 4.3 GB FP16 against the 1.5 GB file budget; about 1.3 s per window against the 300 ms dictation p95"
+        },
+        "number": {
+          "pass": true,
+          "why": "Voice Arena 1.51% vs Parakeet 2.37%; leaderboard average 4.97 vs Ultra 6.56"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "same new architecture as Nano"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "Voice Arena private set is unpublished; AMI held-out status unknown"
+        }
+      },
+      "verdict": "pick below Nano: over the file and dictation speed budgets"
+    },
+    {
+      "id": "BuzzASR/english (saostad/buzzasr-english-onnx)",
+      "date": "2026-12-09",
+      "role": "speech recognition",
+      "tldr": "BuzzASR English is a full fine-tune of Whisper large-v3 (1.55B) by Lemn Lab with EleutherAI, one of 102 single-language models released in September 2026 (Findings of EMNLP 2026). saostad uploaded an INT8 ONNX export of it on 2026-12-08 for the Dictate app. Its own card shows FLEURS CER 3.23 against 1.7 for Whisper large-v3 zero-shot.",
+      "effect": "Nothing: it is worse than the Whisper model it starts from, has no number against Parakeet, and at 1.55B parameters would not replace Ultra for dictation speed.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "INT8 ONNX export"
+        },
+        "english": {
+          "pass": true,
+          "why": "English-only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "MIT"
+        },
+        "fits": {
+          "pass": null,
+          "why": "1.55B parameters; ONNX size not read"
+        },
+        "number": {
+          "pass": false,
+          "why": "FLEURS WER 7.33, CER 3.23 vs Whisper zero-shot CER 1.7; nothing against Parakeet"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Whisper fine-tune; no Whisper trial rejected"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "trained on FLEURS and Common Voice, its own test sets' sources"
+        }
+      },
+      "verdict": "near miss: number"
+    },
+    {
+      "id": "Xsysrith/VesperASR",
+      "date": "2026-12-09",
+      "role": "speech recognition",
+      "tldr": "VesperASR (uploaded 2026-12-09) runs NVIDIA Nemotron 3.5 ASR Streaming 0.6B frozen, with 98M parameters of extra heads that decide end of turn, barge-in and whispering for voice agents. It is 3rd of 13 for end of turn on TurnBench v2 (8 December 2026). ONNX, OpenMDW-1.1 plus NVIDIA's licence.",
+      "effect": "Nothing: the app has no voice agent or turn-taking role, and its transcript is the streaming Nemotron base, last of 53 on Voice Arena's conversational test.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX, CPU"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "OpenMDW-1.1 and NVIDIA licence files; not read"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.7B"
+        },
+        "number": {
+          "pass": false,
+          "why": "only turn-taking scores; base Nemotron 3.5 Streaming 5.70% vs Parakeet 2.37% on Voice Arena"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "Nemotron ASR rejected 2026-09-30; streaming variant not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (no role in the app)"
+    },
+    {
+      "id": "Lucasgitguy-co/Rumble-2.2 (also -GGUF, -ONNX, -OpenVINO)",
+      "date": "2026-12-09",
+      "role": "speech recognition",
+      "tldr": "Reson8's Rumble-2-Flash (0.5B, 45 languages) with one multilingual LoRA merged in, trained on Welsh, Swahili and YouTube speech in 13 languages labelled by Cohere Transcribe 2; uploaded 2026-12-08. The maker's own gate failed: English 5.07 vs 5.51 for the base on 300 FLEURS clips, within noise (CI -1.12 to +0.06).",
+      "effect": "Nothing: no English gain over Rumble-2-Flash, which Voice Arena already ranks behind Cohere Transcribe 2 Nano (2.15% vs 1.72%).",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, ONNX, OpenVINO"
+        },
+        "english": {
+          "pass": true,
+          "why": "English included"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.5B"
+        },
+        "number": {
+          "pass": false,
+          "why": "English 5.07 vs base 5.51 on 300 FLEURS clips, within noise; no number against Parakeet"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Rumble-2-Flash not tried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number"
+    },
+    {
+      "id": "kindlingai EXLR8 builds (nemotron-3.5-asr-streaming-0.6b-exlr8, nemotron-3.5-transcribe-30b-a4b-exlr8-k2-k3-k4)",
+      "date": "2026-12-09",
+      "role": "speech recognition",
+      "tldr": "Trellis-quantized (3- and 4-bit) re-packs of NVIDIA's Nemotron 3.5 ASR Streaming 0.6B and Nemotron 3.5 Transcribe 30B-A4B, uploaded 2026-12-08, that load only in kindlingai's own tessera runtime. The 0.6B K4 build is 373 MB and matches FP32 on the maker's 142-clip set.",
+      "effect": "Nothing: neither base beats Parakeet within our budgets, and the format needs a runtime the app does not have.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "custom EXLR8 format for kindlingai/tessera, not Core ML, MLX, GGUF or ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English among 26 languages"
+        },
+        "licence": {
+          "pass": null,
+          "why": "licence other"
+        },
+        "fits": {
+          "pass": null,
+          "why": "0.6B fits; 30B-A4B does not"
+        },
+        "number": {
+          "pass": false,
+          "why": "only against its own FP32 base"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "Nemotron ASR rejected 2026-09-30"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: onDevice"
+    },
+    {
+      "id": "dev-amarnadh-gandham/flex-speaker-diarization",
+      "date": "2026-12-09",
+      "role": "diarization",
+      "tldr": "A Python pipeline uploaded 2026-12-09 that runs pyannote community-1 for speaker turns and Bodhan AI's Indic-Transcribe Flex for the words; 4.9 GB, CUDA first, licence other.",
+      "effect": "Nothing: it bundles a diarizer the app already runs (pyannote community-1 via FluidAudio) with an Indic ASR model, and publishes no DER.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "PyTorch, CUDA first"
+        },
+        "english": {
+          "pass": null,
+          "why": "Indic-focused; English accepted"
+        },
+        "licence": {
+          "pass": null,
+          "why": "licence other"
+        },
+        "fits": {
+          "pass": false,
+          "why": "4.9 GB"
+        },
+        "number": {
+          "pass": false,
+          "why": "no DER"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "pyannote community-1 is shipped, not rejected"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number"
+    },
+    {
+      "id": "injaneity/cohere-transcribe-2.0-nano-sg and cohere-transcribe-2.0-sg",
+      "date": "2026-12-09",
+      "role": "speech recognition",
+      "tldr": "Singapore English, Singlish and code-switching fine-tunes of Cohere Transcribe 2 Nano and 2, uploaded 2026-12-09, Apache-2.0. Scored only on the maker's 582-clip Singapore set, where the Nano fine-tune cuts error from 32.70% to 18.91%.",
+      "effect": "Nothing: tuned for Singapore speech, with no score on general English against the base or Parakeet.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "PyTorch transformers; no Apple build"
+        },
+        "english": {
+          "pass": null,
+          "why": "Singapore English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "450M and 2B"
+        },
+        "number": {
+          "pass": false,
+          "why": "Singapore set only"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "base is a current pick"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number"
+    },
+    {
+      "id": "HushyHq/hushy-cleanup-4b-r10d-6bit and hushy-cleanup-2b-r5d2blr2-4bit",
+      "date": "2026-12-09",
+      "role": "clean-up",
+      "tldr": "New MLX quantizations, uploaded 2026-12-08, of HushyHq's dictation clean-up fine-tunes of Qwen3.5 4B and 2B, seen on 2026-12-08.",
+      "effect": "Nothing: CC-BY-NC-4.0 rules them out, and both bases were rejected on 2026-09-05.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": false,
+          "why": "CC-BY-NC-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "2-4B quantized"
+        },
+        "number": {
+          "pass": false,
+          "why": "no clean-up score against Apple's model"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3.5 2B and 4B rejected 2026-09-05"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: licence"
+    },
+    {
+      "id": "nvtai-hus/redimnet2-b0-vi-speaker",
+      "date": "2026-12-09",
+      "role": "speaker embeddings",
+      "tldr": "A ReDimNet2-B0 speaker-embedding model for Vietnamese, ONNX, uploaded 2026-12-08, gated, CC-BY-NC-4.0.",
+      "effect": "Nothing: non-commercial licence, Vietnamese training, no EER against the shipped WeSpeaker model.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": false,
+          "why": "Vietnamese"
+        },
+        "licence": {
+          "pass": false,
+          "why": "CC-BY-NC-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "B0 size"
+        },
+        "number": {
+          "pass": false,
+          "why": "no EER against WeSpeaker"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: licence"
+    },
+    {
+      "id": "General LLMs, 2026-12-02 to 2026-12-09, with no clean-up score (luka0x12/Lyra-326M-Instruct, Akahsizrr/voltron-1.2-mini, abhisheke203/cadence-9b, AGofficial/Qwen4-9b-Preview, benchflow/Feynman-0-Flash, peonist-ai/halogen-qwen4-35b-a3b-ht4, Gryphe/Qwen4-35B-A3B-StyleTune)",
+      "date": "2026-12-09",
+      "role": "clean-up",
+      "tldr": "General-purpose text models trending on Hugging Face this week, from a 326M chat model to Qwen4 35B-A3B fine-tunes. None publishes a dictation clean-up or text-normalisation score.",
+      "effect": "Nothing: the clean-up role needs a clean-up score against Apple's model before a trial; the 9B and 35B models would also break the 1.5 GB memory budget.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "mixed; Lyra-326M-Instruct is CC-BY-NC-4.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "number": {
+          "pass": false,
+          "why": "no clean-up score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number"
+    },
+    {
+      "id": "Cohere Transcribe 2 and 2 Nano copies and conversions, 2026-12-08 to 2026-12-09 (argmaxinc/coherekit-pro, twmht CT2, kaptionai Metal and speech.cpp, appautomaton MLX 6-bit, mmimazin iOS, rittikb, BuilderHelm Core ML, yeojeonghun sherpa-onnx, ryusei-46, gn64 and onnx-community ONNX, smdesai, Kamo23, jcbutter, mmahdi-sz and Abdelkareem GGUF, AustinJiangH voixful, whisperstream, mweinbach1 Core AI, carterprince)",
+      "date": "2026-12-09",
+      "role": "speech recognition",
+      "tldr": "Re-uploads and format conversions of Cohere Transcribe 2 and 2 Nano, with no new score. argmaxinc/coherekit-pro is the notable one: a 404 MB W6A16 Core ML build of Nano with no card.",
+      "effect": "Nothing beyond the Nano pick, whose report lists the Argmax build as a smaller Core ML option.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0 base"
+        },
+        "fits": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "number": {
+          "pass": false,
+          "why": "no new score"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "base is a current pick"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (copies)"
+    },
+    {
+      "id": "Other copies and conversions, 2026-12-08 to 2026-12-09 (Tryll/parakeet-tdt-0.6b-v3-GGUF, bonsaiai/whisper-large-v3-turbo, loscrossos/whisper-large-v3-turbo, gaber and Muhammadaziz3101 GigaAM-Multilingual-v2 ONNX, diarizeapp ishiki-asr-1.0-spontaneous ONNX and QNN, Riksrevisjonen and gustavtostie NB-Whisper, pinglabong/minutes-models, laion/Nemotron-3.5-Transcribe-Expressive-DoRA-128-v2, 65hugginDaface/moonshine-tiny-ml)",
+      "date": "2026-12-09",
+      "role": "speech recognition",
+      "tldr": "Re-uploads, format conversions and small fine-tunes of models already seen, tried or shipped, uploaded 2026-12-08 to 2026-12-09.",
+      "effect": "Nothing: no new model and no new score against Parakeet.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "english": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "licence": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "fits": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "number": {
+          "pass": false,
+          "why": "no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (copies)"
+    },
+    {
+      "id": "Non-English and domain ASR uploads, 2026-12-08 to 2026-12-09 (ddcnb/Iris-ASR-0.8B, atlantica/atlantica-asr-1.0, Singlate/Singlate-ASR-Mongolian-1.7B-v29, ai4kazakh, minpeter/koasr-nano-450m, ihainan Hainanese, nailyzero Hakka, PyRin/kanis-asr-ja, FazonNexus/parakeet-ja-fazon, geniustree/pruksa, cacaosteve Thai, NaresSup visai, poevy and ridloabelian Indonesian, abishek-aiml and mervinpraison Tamil, MinhLe999/gipformer, manasdutta04 Indic, TujiaNLP, V3SPER and jssaluja sravaani, Nelxie Fongbe, altslate and vikasghodke Hinglish, vidit04/boring-speech, saostad/buzzasr-persian-onnx, Suhail1011 Malayalam, nepalgetonline Nepali, Abdullah1422 and onnx-community Arabic, temmuzx/bitig-large-v1.0, Synapsr/komz-max-v0.5, tobiasos Swiss German, PL-HFT Korean dysarthria, noideas960)",
+      "date": "2026-12-09",
+      "role": "speech recognition",
+      "tldr": "Speech models for languages other than English or for narrow domains, uploaded 2026-12-08 to 2026-12-09.",
+      "effect": "Nothing: the app transcribes English only, and none has an English score against Parakeet.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "english": {
+          "pass": false,
+          "why": "other languages or domains"
+        },
+        "licence": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "fits": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "number": {
+          "pass": false,
+          "why": "no English score against Parakeet"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: english and number"
+    },
+    {
+      "id": "handy-computer/transcribe.cpp v0.6.0",
+      "date": "2026-12-09",
+      "role": "speech recognition runtime",
+      "tldr": "transcribe.cpp release of 2026-12-07 (ggml, Metal). Adds Cohere Transcribe 2 (cohere_v2), GigaAM v4, GigaAM Multilingual v2, Nemotron Labs Unified ASR 0.6B, a streaming diarize API and a port of Nemotron 3 Diarization.",
+      "effect": "No new model for the app. Gives a second way to run the Cohere Transcribe 2 Nano pick in make asr-eval, and a ggml copy of the Nemotron 3 diarizer the app already runs through FluidAudio.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ggml on Metal"
+        },
+        "english": {
+          "pass": true,
+          "why": "English models included"
+        },
+        "licence": {
+          "pass": true,
+          "why": "MIT runtime"
+        },
+        "fits": {
+          "pass": true,
+          "why": "runtime"
+        },
+        "number": {
+          "pass": null,
+          "why": "runtime, no score"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not a model"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (runtime, no new model)"
+    },
+    {
+      "id": "pyannote/pyannote-audio 4.2.0",
+      "date": "2026-12-09",
+      "role": "diarization runtime",
+      "tldr": "pyannote-audio release of 2026-12-03 that adds a relative speaker-count error to its CLI and fixes doc links.",
+      "effect": "Nothing: the app runs pyannote community-1 through FluidAudio's Core ML build, not pyannote-audio, and the release adds no model.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "PyTorch library"
+        },
+        "english": {
+          "pass": true,
+          "why": "language-agnostic"
+        },
+        "licence": {
+          "pass": true,
+          "why": "MIT"
+        },
+        "fits": {
+          "pass": true,
+          "why": "library"
+        },
+        "number": {
+          "pass": null,
+          "why": "no model"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not a model"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: no new model"
     }
   ]
 }
