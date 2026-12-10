@@ -9107,6 +9107,613 @@
         }
       },
       "verdict": "near miss: no new model"
+    },
+    {
+      "id": "lab260/redimnet2-plus (ONNX: chrissmartin/redimnet2-plus-onnx)",
+      "date": "2026-12-10",
+      "role": "speaker embeddings",
+      "tldr": "ReDimNet2+ from LAB260 in Moscow: a 12.3M-parameter model that turns a clip of speech into 192 numbers for telling people apart. Weights from 2026-06-14, plain ONNX export on 2026-12-08. Its authors measure 0.351% equal error rate on VoxCeleb1-O with 4-second windows, against 0.814% for WeSpeaker ResNet34-LM.",
+      "effect": "Could replace the WeSpeaker embeddings behind learned voice names (VoiceLibrary, Diarizer.voice(of:)) and SpeakerMerge, mostly helping short clips. Nemotron 3 Diarization would still decide the turns. FluidAudio does not load it, so it needs our own Core ML build, and learned voices must be relearned.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "51 MB ONNX; Mindtalk, a Mac app, ships a 13 MB copy"
+        },
+        "english": {
+          "pass": true,
+          "why": "language-agnostic"
+        },
+        "licence": {
+          "pass": true,
+          "why": "weights Apache-2.0, code MIT; the training sets have their own terms, to read before shipping"
+        },
+        "fits": {
+          "pass": true,
+          "why": "51 MB file"
+        },
+        "number": {
+          "pass": true,
+          "why": "Vox1-O EER 0.351% vs 0.814% for WeSpeaker ResNet34-LM, run by the authors, not repeated independently"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "no ReDimNet in model-trials.md"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "VoxCeleb1 is not in the seven training sets; the checkpoint was chosen on the VoxCeleb1 dev set"
+        }
+      },
+      "verdict": "pick: less than half the shipped model's error on the authors' 4-second test",
+      "pick": true
+    },
+    {
+      "id": "SperoAI/odesa-1-mini",
+      "date": "2026-12-10",
+      "role": "speech recognition",
+      "tldr": "A 2.04B English speech model from Spero (PatientDesk AI), on the Qwen3-ASR architecture. Repo created 2026-11-29, on the Open ASR Leaderboard since 2026-12-09 at 5.53 average WER and 6.60 on AMI.",
+      "effect": "Would compete with Parakeet Ultra for dictation and meetings, but it is over the file budget and shares the architecture of Qwen3-ASR 0.6B, which lost badly on both. Changes nothing.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "safetensors for vLLM; no Apple Silicon build published, though Qwen3-ASR GGUF and Core ML ports exist"
+        },
+        "english": {
+          "pass": true,
+          "why": "English only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "4.1 GB against the 1.5 GB file budget"
+        },
+        "number": {
+          "pass": true,
+          "why": "5.53 average and 6.60 AMI vs 6.56 and 8.42 for Parakeet Ultra"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR architecture, rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "card lists AMI, GigaSpeech, SPGISpeech and VoxPopuli as datasets and claims no test audio was used"
+        }
+      },
+      "verdict": "near miss: notRejected and fits"
+    },
+    {
+      "id": "SperoAI/odesa-1-fast",
+      "date": "2026-12-10",
+      "role": "speech recognition",
+      "tldr": "A 26.6B mixture-of-experts English speech model from Spero, built on Salesforce SOV-Transcribe-1. On the Open ASR Leaderboard since 2026-12-09 at 5.83 average WER and 8.29 on AMI.",
+      "effect": "Nothing: at 53 GB it cannot run beside the app on a 24 GB Mac.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "vLLM plugin on NVIDIA GPUs"
+        },
+        "english": {
+          "pass": true,
+          "why": "English only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "53 GB checkpoint"
+        },
+        "number": {
+          "pass": true,
+          "why": "5.83 average and 8.29 AMI vs 6.56 and 8.42 for Parakeet Ultra"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "no such architecture in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "card lists AMI among its datasets and claims no test audio was used"
+        }
+      },
+      "verdict": "near miss: fits"
+    },
+    {
+      "id": "SperoAI/odesa-1-pro (eval reference)",
+      "date": "2026-12-10",
+      "role": "eval reference",
+      "tldr": "Spero's hosted speech-to-text API at $0.09 an hour, which merges several models' transcripts. 3rd on the Open ASR Leaderboard of 2026-12-09: 4.96 average WER, 6.58 on AMI, 11.60 on private conversations. Weights are out under CC-BY-NC-4.0.",
+      "effect": "Could have replaced AssemblyAI STT-3.7 as the reference for make asr-eval, but without speaker labels it cannot score diarization. Comes back if the API adds speaker labels and word timestamps.",
+      "checks": {
+        "api": {
+          "pass": false,
+          "why": "self-serve, up to 60 minutes but 25 MiB per file; verbose_json returns segments only, with no speaker labels or word timestamps"
+        },
+        "number": {
+          "pass": true,
+          "why": "AMI 6.58 and private conversational 11.60 on the Open ASR Leaderboard; STT-3.7 has no row there, Universal-3.5 Pro has 10.63 and 12.62"
+        }
+      },
+      "verdict": "near miss: api (no speaker labels or word timestamps)"
+    },
+    {
+      "id": "Coot-AI/coot-scribe-0.8b",
+      "date": "2026-12-10",
+      "role": "clean-up",
+      "tldr": "A dictation clean-up model from Codeacious for its Coot AI app, uploaded 2026-12-10. A fine-tune of Qwen3.5 0.8B, 510 MB as Q4 GGUF, about 0.3 s a sentence on an M-series Mac. 29 of 30 and 19 of 20 on its maker's own tests.",
+      "effect": "Would replace Apple Foundation Models in PostProcessor.swift. It is the smallest size of a family whose 2B and 4B models already lost on make eval, and its tests are 50 sentences written by its maker.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, llama.cpp on Apple Silicon"
+        },
+        "english": {
+          "pass": true,
+          "why": "English only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "MIT, base Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "510 MB; median about 0.3 s, p95 not published"
+        },
+        "number": {
+          "pass": true,
+          "why": "29/30 and 19/20 vs 28/30 and 16/20 for Gemma 4 E2B; no score against Apple's model"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3.5 2B and 4B rejected 2026-09-05"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "card says near-duplicates of the test sentences were filtered out"
+        }
+      },
+      "verdict": "near miss: notRejected (Qwen3.5 family)"
+    },
+    {
+      "id": "ELRazz/whyspersync-cleanup-GGUF",
+      "date": "2026-12-10",
+      "role": "clean-up",
+      "tldr": "A fine-tune of spokenly/cleanup-1 that also applies spoken self-corrections, made for the Windows app WhysperSync and uploaded 2026-12-09. 639 MB GGUF. 59 of 60 corrections right on its maker's test, against 50 for the base.",
+      "effect": "Would handle self-corrections in clean-up. The base is Qwen3-0.6B, as in S1-mini, which lost on make eval.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF"
+        },
+        "english": {
+          "pass": true,
+          "why": "English file, plus a Spanish one"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "639 MB"
+        },
+        "number": {
+          "pass": true,
+          "why": "59/60 corrections vs 58/60 for Qwen3-4B-Instruct-2507; no score against Apple's model"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-0.6B, the base of S1-mini, rejected 2026-09-25"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "test lines kept out of training, per the card"
+        }
+      },
+      "verdict": "near miss: notRejected (Qwen3-0.6B)"
+    },
+    {
+      "id": "dchaitanyapavan/localflow-cleanup-qwen3-0.6b (8bit, bf16, lora)",
+      "date": "2026-12-10",
+      "role": "clean-up",
+      "tldr": "The clean-up model of LocalFlow, a local Mac dictation app, uploaded 2026-12-09. A LoRA on Qwen3-0.6B for MLX, 630 MB at 8-bit. 12.6% character error on its own 1,000-example test, with 14% of self-corrections left in.",
+      "effect": "Would replace Apple Foundation Models for clean-up. Same base as S1-mini, which lost on make eval.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "630 MB; median 0.38 s on an M1 Pro"
+        },
+        "number": {
+          "pass": true,
+          "why": "CER 12.6% vs 48.0% for untuned Qwen3-0.6B; no score against Apple's model"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-0.6B, the base of S1-mini, rejected 2026-09-25"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "1,000 held-out examples, but the references come from the model that wrote the training data"
+        }
+      },
+      "verdict": "near miss: notRejected (Qwen3-0.6B)"
+    },
+    {
+      "id": "dihmaxxer/handy-plus-speech",
+      "date": "2026-12-10",
+      "role": "speech recognition and clean-up",
+      "tldr": "Qwen3-ASR 1.7B trained to write cleaned-up dictation straight from audio, for the Handy++ app. Q8 GGUF, uploaded 2026-12-09.",
+      "effect": "Would do recognition and clean-up in one step. The licence bars commercial use.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF for transcribe.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": false,
+          "why": "CC-BY-NC-SA-4.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "file size not checked"
+        },
+        "number": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR architecture, rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "trained on AMI and Earnings-22"
+        }
+      },
+      "verdict": "near miss: licence and notRejected"
+    },
+    {
+      "id": "YushiWang2025/FAME",
+      "date": "2026-12-10",
+      "role": "speech recognition",
+      "tldr": "Transcribes one chosen person out of overlapping speech, given a sample of their voice. WavLM-Large with the Qwen3-ASR 1.7B decoder, uploaded 2026-12-09.",
+      "effect": "Could one day help with people talking over each other in meetings. It was trained only on synthetic LibriSpeech mixes and its makers have not tested it on anything else.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "PyTorch only"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "no licence on the card"
+        },
+        "fits": {
+          "pass": null,
+          "why": "size not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "synthetic LibriSpeech mixes only; nothing against Parakeet"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR decoder, rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number and onDevice"
+    },
+    {
+      "id": "voicing-ai/Ear-2",
+      "date": "2026-12-10",
+      "role": "speech recognition",
+      "tldr": "A documentation page for Voicing AI's speech-to-text product, put up 2026-12-09. The repo holds no model files.",
+      "effect": "Nothing: there is nothing to run.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "no weights"
+        },
+        "english": {
+          "pass": null,
+          "why": "not stated in what was read"
+        },
+        "licence": {
+          "pass": null,
+          "why": "none given"
+        },
+        "fits": {
+          "pass": null,
+          "why": "no weights"
+        },
+        "number": {
+          "pass": null,
+          "why": "card has a vendor benchmark; not assessed without weights"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "architecture not given"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: onDevice (no weights)"
+    },
+    {
+      "id": "glossa-live/glossa-worship-asr-1.7b",
+      "date": "2026-12-10",
+      "role": "speech recognition",
+      "tldr": "Qwen3-ASR 1.7B fine-tuned by Glossa for church services, uploaded 2026-12-09. 11.5% WER on its own English speech in 5-second pieces, against 15.1% for the base.",
+      "effect": "Nothing: made for sermons and worship songs, on an architecture we rejected.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "transformers weights; no Apple Silicon build checked"
+        },
+        "english": {
+          "pass": true,
+          "why": "English and Spanish"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "size not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "only against its own base"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR architecture, rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: notRejected"
+    },
+    {
+      "id": "sumergoconicio/Clairvoyance-2b",
+      "date": "2026-12-10",
+      "role": "speech recognition",
+      "tldr": "LFM3-VL 2B with the speech encoder of LFM3-Omni attached, so one 2.04B model takes text, images and speech. Uploaded 2026-12-08.",
+      "effect": "Nothing: a general model whose speech part had only a small adapter trained on VoxPopuli.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF by mradermacher"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "\"other\"; terms not read"
+        },
+        "fits": {
+          "pass": null,
+          "why": "2.04B; file size not checked"
+        },
+        "number": {
+          "pass": null,
+          "why": "no number against Parakeet seen"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "LFM2.5 was rejected for clean-up; LFM3 is untried"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number"
+    },
+    {
+      "id": "Deepgram Nova-3 English streaming update 2026-12-09 (eval reference)",
+      "date": "2026-12-10",
+      "role": "eval reference",
+      "tldr": "Deepgram replaced its Nova-3 English streaming model on 2026-12-09, with no numbers published.",
+      "effect": "Nothing: the eval sends recorded files, and the English update covers streaming only.",
+      "checks": {
+        "api": {
+          "pass": null,
+          "why": "self-serve API; the update does not touch English batch"
+        },
+        "number": {
+          "pass": false,
+          "why": "none published"
+        }
+      },
+      "verdict": "near miss: number"
+    },
+    {
+      "id": "Nanbeige/Nanbeige4.3-3B and Rhine-AI/basil-1b",
+      "date": "2026-12-10",
+      "role": "clean-up",
+      "tldr": "Two general language models uploaded 2026-12-08: a 3B model from Nanbeige, and a 1B diffusion model for maths and code from Rhine AI Lab in Basel.",
+      "effect": "Neither publishes a dictation clean-up score, so there is no reason to expect a gain over Apple Foundation Models.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "Nanbeige has GGUF and MLX builds; Basil not checked"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "Nanbeige Apache-2.0; Basil gives none in its metadata"
+        },
+        "fits": {
+          "pass": null,
+          "why": "file sizes not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "no clean-up score"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "neither is in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number"
+    },
+    {
+      "id": "k2-fsa/sherpa-onnx v2.0.3 and v2.0.4",
+      "date": "2026-12-10",
+      "role": "runtime",
+      "tldr": "sherpa-onnx releases of 2026-12-09. They add per-stream diarization settings, w2v-BERT 2.0 CTC support and fixes.",
+      "effect": "Nothing: the app does not use sherpa-onnx and the releases bring no new model for it.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX Runtime"
+        },
+        "english": {
+          "pass": true,
+          "why": "English models supported"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": true,
+          "why": "runtime"
+        },
+        "number": {
+          "pass": null,
+          "why": "runtime, no score"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not a model"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not applicable"
+        }
+      },
+      "verdict": "near miss: no new model"
+    },
+    {
+      "id": "Copies and conversions, 2026-12-09 to 2026-12-10 (Cohere Transcribe 2 and 2 Nano by ultragtx, sakurasui, Kayuzashi, jamesmura, Casual764636, ArifiLabs, Sporer, FastFlowLM, devopsfortunato, ShahirHF, quangminhmd, NatiCha, mortenfc, hpal007, k41ch3n, humintlabs, j-m-h, rasaboun, yeeyaen, Norixp, choppli, Vana-Labs, TypeWhisper; ghostwriter-app Whisper, Parakeet and Orukeet GGUFs; Half-a-Revolution Parakeet v2 ONNX; trishtan, Point-Break-Z and kindlingai Nemotron 3 Diarization; transcrisper Nemotron 3.5 streaming)",
+      "date": "2026-12-10",
+      "role": "speech recognition and diarization",
+      "tldr": "Repackaged copies of models already logged, in ONNX, GGUF, Core ML, MLX and other formats.",
+      "effect": "No new accuracy numbers. The Cohere copies are more ways to run the Nano pick; FluidAudio's own build is still the one to try.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "varies by copy"
+        },
+        "english": {
+          "pass": true,
+          "why": "English bases"
+        },
+        "licence": {
+          "pass": null,
+          "why": "as their sources; not checked per copy"
+        },
+        "fits": {
+          "pass": null,
+          "why": "varies by copy"
+        },
+        "number": {
+          "pass": false,
+          "why": "no new score seen; cards not read one by one"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "as their sources"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (copies)"
+    },
+    {
+      "id": "Non-English ASR uploads, 2026-12-09 to 2026-12-10 (Parakeet-Inc/kanaria, hoshiishi/Breeze-ASR-26, Synapsr komz-mini and komz-pro v0.5, wojtke Polish FastConformer, manueldona/aria-stt, Kushtrim Albanian, sohamvjadhav Hinglish and Marathi, JUNGU Korean, naiss-se Swedish, uctnlp Zulu, milwork and Nelxie Fongbe, Arefxp Bangla, ripram and Abol0pati Persian, echovastudio and abdullah090809 Urdu, John-Elliot Hindi and Telugu, Momolio Swiss German, VISAI and paxalabs Thai ports, others)",
+      "date": "2026-12-10",
+      "role": "speech recognition",
+      "tldr": "Speech models and fine-tunes for languages other than English.",
+      "effect": "Nothing: the app is English only.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "varies"
+        },
+        "english": {
+          "pass": false,
+          "why": "other languages are the target; judged from names and tags"
+        },
+        "licence": {
+          "pass": null,
+          "why": "varies"
+        },
+        "fits": {
+          "pass": null,
+          "why": "varies"
+        },
+        "number": {
+          "pass": null,
+          "why": "not checked per model"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked per model"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: english"
     }
   ]
 }
