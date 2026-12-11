@@ -9714,6 +9714,82 @@
         }
       },
       "verdict": "near miss: english"
+    },
+    {
+      "id": "17slever17/Nemotron-3.5-ForcedAligner-Ultra-V2",
+      "date": "2026-12-11",
+      "role": "none (forced alignment)",
+      "tldr": "A community forced aligner built from the encoder and CTC timestamp parts of NVIDIA's Nemotron 3.5 Transcribe 30B. It lines up a known transcript with audio to give word times. Uploaded 2026-12-11.",
+      "effect": "None: type me it has no forced-alignment step; Parakeet Ultra already returns word timestamps.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "no number against anything the app ships"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (no role in the app)"
+    },
+    {
+      "id": "Copies and conversions, 2026-12-10 to 2026-12-11 (jth01/parakeet-ultra Cactus CQ4, BuilderHelm/parakeet-realtime-eou-120m-coreml, coffeecatai and Xylene33 Cohere Transcribe 2 Nano Core ML, GGUF and Metal builds, no1s-aip-hf, skywood and IteraCompute Cohere Transcribe 2 builds, Emerald7664 sherpa-onnx Parakeet v3, KTrox Qwen3-ASR MLX, GreenIO-On-Device QNN builds, Xylolabs Granite Speech Tenstorrent)",
+      "date": "2026-12-11",
+      "role": "speech recognition",
+      "tldr": "Re-packagings of models already seen or tried: Parakeet Ultra, Parakeet Realtime EOU 120M, Cohere Transcribe 2 and 2 Nano, Parakeet v3, Qwen3-ASR and Granite Speech, in Core ML, GGUF, MLX, ONNX, QNN and Cactus formats.",
+      "effect": "None new: each base model is already in seen.json or model-trials.md; Cohere Transcribe 2 Nano stays the open speech recognition pick from 2026-12-09.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "no new numbers beyond the base models'"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (copies)"
     }
   ]
 }
