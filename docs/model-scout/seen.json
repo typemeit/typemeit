@@ -9790,6 +9790,158 @@
         }
       },
       "verdict": "near miss: number (copies)"
+    },
+    {
+      "id": "AISpeech/aispeech-ASR-pro-1212-hf",
+      "date": "2026-12-12",
+      "role": "Speech recognition",
+      "tldr": "An ensemble of eight resident models from AISpeech (base: aispeech-ASR-1206-hf, plus Whisper turbo, Granite Speech 5 2B, a speech enhancer and others), uploaded 2026-12-11. 20.39B parameters in total; claims 4.07% average WER on the Open ASR Leaderboard's 7 public sets, measured on an 80 GB A800 at 59 GiB peak VRAM.",
+      "effect": "Would replace Parakeet Ultra in TypeMeIt/ModelStore.swift, but it is a CUDA ensemble near 60 GB of VRAM and carries NVIDIA's non-commercial NSCLv1 licence on one part, so it cannot ship.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "Triton/CUDA ensemble, measured on A800"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": false,
+          "why": "apache-2.0-and-cc-by-4.0-and-mit-and-nsclv1; NSCLv1 is non-commercial"
+        },
+        "fits": {
+          "pass": false,
+          "why": "20.39B params, 58.98 GiB peak VRAM"
+        },
+        "number": {
+          "pass": true,
+          "why": "4.07% average WER, 7 public leaderboard sets"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "ensemble of several families"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "training data curated by SURE-Tagger; not stated"
+        }
+      },
+      "verdict": "Out: licence and size"
+    },
+    {
+      "id": "KittenML/kitten-asr-small-enhanced (also kitten-asr-medium-enhanced; LordRimuru-kun and rsxdalv ONNX ports)",
+      "date": "2026-12-12",
+      "role": "Speech recognition",
+      "tldr": "KittenML's 780M (small) and 2.0B (medium) ASR models that write the transcript with inline tags for emotion, delivery, emphasis, pauses and accent; small created 2026-09-04, medium 2026-11-25, ONNX ports uploaded 2026-12-10. Apache-2.0. The cards publish no WER.",
+      "effect": "Would replace Parakeet Ultra in TypeMeIt/ModelStore.swift. The markup does not serve dictation or meetings, and with no WER there is nothing to rank it against.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX ports, int8 encoder 188 MB"
+        },
+        "english": {
+          "pass": true,
+          "why": "English plus 5 others"
+        },
+        "licence": {
+          "pass": true,
+          "why": "apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "780M params"
+        },
+        "number": {
+          "pass": false,
+          "why": "no WER on either card"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "Out: no published number"
+    },
+    {
+      "id": "Copies and conversions, 2026-12-10 to 2026-12-12 (Cohere Transcribe 2 and 2 Nano by ggml-org, csukuangfj sherpa-onnx, ultragtx, symphonics, Pentode, avion23, twn39 Core ML, Muesli-HQ, snakebird Metal, prithivMLmods, mradermacher GGUF, and many ONNX builds; Younicorn ONNX of Parakeet v3, Nemotron 3.5 streaming, Qwen3-ASR, Nemotron 3 Diarization and pyannote community-1; BuilderHelm Core ML of Nemotron 3 Diarization and community-1; andrzejmontano Nemotron 3.5 Transcribe MLX; onemira ONNX; Muesli-HQ muesli ASR Metal builds)",
+      "date": "2026-12-12",
+      "role": "Speech recognition and diarization",
+      "tldr": "Reuploads and format conversions of models already in seen.json or shipped. None adds a new model or a new benchmark.",
+      "effect": "None: Cohere Transcribe 2 is already listed (FluidAudio 0.18.6), and the diarization copies are of the shipped Nemotron 3 Diarization and pyannote community-1.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML, ONNX, GGUF, MLX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English models"
+        },
+        "licence": {
+          "pass": null,
+          "why": "inherits the base model's"
+        },
+        "fits": {
+          "pass": true,
+          "why": "same sizes as the bases"
+        },
+        "number": {
+          "pass": false,
+          "why": "no new numbers"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "copies"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no new benchmark"
+        }
+      },
+      "verdict": "Out: copies with no new number"
+    },
+    {
+      "id": "Non-English and domain ASR uploads, 2026-12-10 to 2026-12-12 (sakasegawa/KLab-ASR-v1.0-GGUF Japanese, CC-BY-NC; ShamsNabih Arabic Whisper; Maxkuo zh-TW Qwen3-ASR; l52mas Nahuatl Canary; milwork Fongbe; pantafive GigaAM MLX; tawankri, GreenIO and anusoft Thai builds; inspirebek Uzbek; nphearum Khmer; others)",
+      "date": "2026-12-12",
+      "role": "Speech recognition",
+      "tldr": "Models for languages other than English, or narrow domains, uploaded in the window.",
+      "effect": "None: the app transcribes English only.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "english": {
+          "pass": false,
+          "why": "non-English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "mixed; KLab is CC-BY-NC"
+        },
+        "fits": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "number": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "Out: not English"
     }
   ]
 }
