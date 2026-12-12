@@ -30,10 +30,9 @@ shutil.copy(here / "Package.swift", scratch / "Package.swift")
 # app path is unchanged by default. Only the scratch copy of Transcriber.swift is edited.
 transcriber = sources / "Transcriber.swift"
 text = transcriber.read_text()
-old = "        return Transcript(words: Transcriber.words(from: timings.map { Token(text: $0.token, confidence: $0.confidence, start: $0.startTime, end: $0.endTime) }))"
-new = """        let heard = Transcriber.words(from: timings.map { Token(text: $0.token, confidence: $0.confidence, start: $0.startTime, end: $0.endTime) })
-        guard Boost.session != nil else { return Transcript(words: heard) }
-        return await Boost.rescored(heard: heard, text: result.text, timings: timings, pcm: pcm)"""
+old = "            tokens = timings.map { Token(text: $0.token, confidence: $0.confidence, start: $0.startTime, end: $0.endTime) }"
+new = """            tokens = timings.map { Token(text: $0.token, confidence: $0.confidence, start: $0.startTime, end: $0.endTime) }
+            if Boost.session != nil { return await Boost.rescored(heard: Transcriber.words(from: tokens), text: result.text, timings: timings, pcm: pcm) }"""
 assert old in text
 transcriber.write_text(text.replace(old, new))
 
@@ -57,16 +56,23 @@ def block(source, header):
 settings = (app / "Settings.swift").read_text()
 store = (app / "ModelStore.swift").read_text()
 envelope = re.search(r"static let peakEnvelopeMs = (\d+)", (app / "Meetings/MeetingTranscriber.swift").read_text()).group(1)
-version = re.search(r'static let version = "([^"]+)"', store).group(1)
+versions = dict(zip(["ultra", "nano"], re.findall(r'version: "([^"]+)"', store)))
 (sources / "Stubs.swift").write_text(f"""import AVFoundation
 import Foundation
 
-final class ModelStoreStub {{ func modelLoaded() {{}} }}
+// TYPEMEIT_SPEECH_MODEL=nano runs the app's Nano path; TYPEMEIT_ASR_DIR names the model's folder.
+enum SpeechModel: String {{
+    case ultra, nano
+    struct Pin {{ let version: String }}
+    var pin: Pin {{ Pin(version: self == .ultra ? "{versions['ultra']}" : "{versions['nano']}") }}
+    var directory: URL {{
+        URL(fileURLWithPath: ProcessInfo.processInfo.environment["TYPEMEIT_ASR_DIR"]
+            ?? NSHomeDirectory() + "/Library/Application Support/TypeMeIt/models/asr/\\(pin.version)")
+    }}
+}}
 enum ModelStore {{
-    static let shared = ModelStoreStub()
-    static let version = "{version}"
-    static let directory = URL(fileURLWithPath: ProcessInfo.processInfo.environment["TYPEMEIT_ASR_DIR"]
-        ?? NSHomeDirectory() + "/Library/Application Support/TypeMeIt/models/asr/\\(version)")
+    static var active: SpeechModel? {{ SpeechModel(rawValue: ProcessInfo.processInfo.environment["TYPEMEIT_SPEECH_MODEL"] ?? "ultra") }}
+    static func modelLoaded(_ model: SpeechModel) async {{}}
 }}
 enum AudioCapture {{
     static let targetFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16000, channels: 1, interleaved: false)!

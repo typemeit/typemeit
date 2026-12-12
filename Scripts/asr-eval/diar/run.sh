@@ -7,18 +7,23 @@
 # SpeakerFrames.swift, SpeakerMerge.swift and SpeakerCount.swift are copied in as they are; the
 # few types they reach and the constants are taken from the app's sources, so the Nemotron
 # baseline cannot drift from the app.
-# FLUIDAUDIO_VERSION builds against another FluidAudio tag (default: the one project.yml pins).
+# FLUIDAUDIO_VERSION builds against another FluidAudio tag or commit (default: the one project.yml pins).
 set -eu
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
-PINNED="$(awk '/FluidAudio:/ { found = 1 } found && /exactVersion:/ { gsub(/"/, "", $2); print $2; exit }' "$ROOT/project.yml")"
+PINNED="$(awk '/FluidAudio:/ { found = 1 } found && /(exactVersion|revision):/ { gsub(/"/, "", $2); print $2; exit }' "$ROOT/project.yml")"
 VERSION="${FLUIDAUDIO_VERSION:-$PINNED}"
 SCRATCH="$ROOT/build/asr-eval-diar-$VERSION"
 mkdir -p "$SCRATCH/Sources/diar"
 cp "$ROOT/TypeMeIt/Meetings/SpeakerFrames.swift" "$ROOT/TypeMeIt/Meetings/SpeakerMerge.swift" "$ROOT/TypeMeIt/Meetings/SpeakerCount.swift" \
    "$HERE/Sources/diar/main.swift" "$SCRATCH/Sources/diar/"
-sed "s/exact: \"[0-9.]*\"/exact: \"$VERSION\"/" "$HERE/Package.swift" > "$SCRATCH/Package.swift"
+# A 40-character commit hash is a revision, anything else a release tag.
+case "$VERSION" in
+    ????????????????????????????????????????) PIN="revision: \"$VERSION\"" ;;
+    *) PIN="exact: \"$VERSION\"" ;;
+esac
+sed "s/exact: \"[0-9.]*\"/$PIN/" "$HERE/Package.swift" > "$SCRATCH/Package.swift"
 
 python3 - "$ROOT" "$SCRATCH" <<'PY'
 import pathlib, re, sys

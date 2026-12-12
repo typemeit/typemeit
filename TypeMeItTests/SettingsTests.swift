@@ -29,6 +29,7 @@ private func snapshot(_ settings: Settings) -> [String: String] {
         "screenContextEnabled": String(describing: settings.screenContextEnabled),
         "onboardingComplete": String(describing: settings.onboardingComplete),
         "speechModelVersion": String(describing: settings.speechModelVersion),
+        "speechModel": String(describing: settings.speechModel),
         "copyLastShortcut": String(describing: settings.copyLastShortcut),
         "undoneWords": String(describing: settings.undoneWords),
         "meetingAsk": String(describing: settings.meetingAsk),
@@ -87,6 +88,7 @@ private func changeEverySetting(_ settings: Settings) {
     settings.screenContextEnabled.toggle()
     settings.onboardingComplete.toggle()
     settings.speechModelVersion = "v9"
+    settings.speechModel = .nano
     settings.copyLastShortcut = KeyCombo(keyCode: 8, modifiers: [.command, .shift], keyLabel: "C")
     settings.undoneWords = ["teh"]
     settings.meetingAsk.toggle()
@@ -136,6 +138,7 @@ struct SettingsTests {
                 "screenContextEnabled": "false",
                 "onboardingComplete": "false",
                 "speechModelVersion": "nil",
+                "speechModel": "ultra",
                 "copyLastShortcut": "nil",
                 "undoneWords": "[]",
                 "meetingAsk": "true",
@@ -182,7 +185,7 @@ struct SettingsTests {
                 "postProcessingEnabled", "customWords", "writingStyles", "learnFromCorrections",
                 "historyLimit", "keepRecordings", "autoUpdate", "askBeforeUpdating", "launchAtLogin",
                 "appearance", "cloudColorEnabled", "cloudColor", "lastBackdrop", "cloudPosition",
-                "screenContextEnabled", "onboardingComplete", "speechModelVersion", "copyLastShortcut",
+                "screenContextEnabled", "onboardingComplete", "speechModelVersion", "speechModel", "copyLastShortcut",
                 "undoneWords", "meetingAsk", "meetingPreRoll", "meetingsMCP", "mcpOffTools",
                 "meetingKeepAudio", "meetingLearnVoices", "meetingLearnVoicesDeclined", "meetingAskBeforeTranscribing", "meetingLimit",
                 "askClaude", "meetingHooks", "askClaudeSystemPrompt", "askClaudePermissionMode",
@@ -228,6 +231,7 @@ struct SettingsTests {
                 "screenContextEnabled": true,
                 "onboardingComplete": true,
                 "speechModelVersion": "v9",
+                "speechModel": "nano",
                 "undoneWords": ["teh"],
                 "meetingAsk": false,
                 "meetingPreRoll": false,

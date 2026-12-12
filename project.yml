@@ -33,12 +33,14 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     from: "2.6.0"
-  # The speech model (Parakeet Ultra) and the speaker diarizer (docs/meetings.md
-  # 8.2). Pinned exactly: their model files are mirrored per revision and
-  # loaded from disk.
+  # The speech models (Parakeet Ultra, Cohere Transcribe 2.0 Nano) and the
+  # speaker diarizer (docs/meetings.md 8.2). Pinned exactly: their model files
+  # are mirrored per revision and loaded from disk. A main revision, not a
+  # release: Nano's word times (#1240) and their speed fix (#1248) are in no
+  # release yet (latest 0.18.6).
   FluidAudio:
     url: https://github.com/FluidInference/FluidAudio
-    exactVersion: "0.18.5"
+    revision: 21da845be254c736aa7f02e68e0b5e129f8deb6f
   # Renders Claude's replies: lists, tables and code blocks.
   Textual:
     url: https://github.com/gonzalezreal/textual

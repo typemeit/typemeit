@@ -89,6 +89,13 @@ class PinnedDownload: NSObject, URLSessionDownloadDelegate {
         start()
     }
 
+    /// Its folders were deleted by something else: shows it as missing,
+    /// unless a download is under way.
+    func markRemoved() {
+        guard state == .installed else { return }
+        state = .missing
+    }
+
     func cancel() {
         reconnecting = false
         endActivity()

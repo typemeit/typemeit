@@ -18,6 +18,11 @@ make asr-eval ARGS="run bark-pro --like fluid-ultra"  # Underdog Bark 3.0 Pro th
 make asr-eval ARGS="run bark-plus --like fluid-ultra"  # Bark 3.0 Plus through its own Python runner; BARK_PLUS_DIR=<extracted coreml/ane/>, default build/bark-plus/ane; first run builds build/asr-eval-venv-bark
 make asr-eval ARGS="run fluid-orukeet"  # needs ORUKEET_DIR=<extracted orukeet-r3-coreml-greedy/>; compiles its packages on first run
 make asr-eval ARGS="run cohere"          # Cohere Transcribe 2B, MLX int8; first run builds a venv and downloads ~2 GB
+make asr-eval ARGS="run cohere2"         # Cohere Transcribe 2 (2B), transformers on MPS, verbatim; first run builds build/asr-eval-venv-cohere2 and downloads 4.3 GB
+make asr-eval ARGS="run cohere2-nano"    # Cohere Transcribe 2 Nano (450M), same runner; downloads 912 MB
+make asr-eval ARGS="run cohere2-nano-coreml"        # Nano through FluidAudio's Core ML export (cohereasr), 35 s sliding windows; needs the q8 files in build/asr-eval-models
+make asr-eval ARGS="run cohere2-nano-coreml-pause"  # the same, windows of at most 30 s cut at the quietest point, as the app runs it
+make asr-eval ARGS="run shipped_nano"     # the app's Transcriber with Nano chosen; needs make asr-model MODEL=nano
 make asr-eval ARGS="run fluid-speech-mini"  # FluidVoice's Fluid Speech Mini, Core ML through fluidasr local; first run downloads 243 MB
 make asr-eval ARGS="run fluid-speech-pro --like fluid-ultra"  # FluidVoice's Fluid Speech Pro, Core ML through fluidasr local; first run downloads 652 MB
 make asr-eval ARGS="run granite-nar"     # Granite Speech 4.1 2B NAR, transcribe.cpp Q8_0 on Metal; first run builds transcribe.cpp and downloads 2.5 GB

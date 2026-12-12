@@ -10,11 +10,11 @@ REPO = pathlib.Path(__file__).resolve().parents[3]
 PACKAGE = pathlib.Path(__file__).resolve().parents[1] / 'fluidasr'
 SCRATCH = REPO / 'build/asr-eval-fluidasr'
 
-def binary():
-    subprocess.run(['swift', 'build', '-c', 'release', '--package-path', str(PACKAGE), '--scratch-path', str(SCRATCH)], check=True)
-    out = subprocess.run(['swift', 'build', '-c', 'release', '--package-path', str(PACKAGE), '--scratch-path', str(SCRATCH), '--show-bin-path'],
+def binary(package=PACKAGE, scratch=SCRATCH):
+    subprocess.run(['swift', 'build', '-c', 'release', '--package-path', str(package), '--scratch-path', str(scratch)], check=True)
+    out = subprocess.run(['swift', 'build', '-c', 'release', '--package-path', str(package), '--scratch-path', str(scratch), '--show-bin-path'],
                          capture_output=True, text=True, check=True).stdout.strip()
-    return os.path.join(out, 'fluidasr')
+    return os.path.join(out, package.name)
 
 def wav(path, clip_id):
     target = store.sub('wav') / f'{clip_id}.wav'
