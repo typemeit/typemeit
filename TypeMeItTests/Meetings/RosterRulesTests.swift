@@ -160,9 +160,9 @@ struct RosterRulesTests {
     }
 
     @Test func callsComeFromVisibleTabsAndTabsBehindThem() {
-        let calls = RosterRules.Meet.calls(
+        let calls = RosterRules.Meet.calls(in: [.init(
             areas: [("https://meet.google.com/meet/abc-defg-hij?authuser=0", "Meet – Design review")],
-            tabTitles: ["Meet – Design review", "Google Meet", "Meet – xyz-wxyz-xyz", "Inbox", "Meet – Weekly sync"])
+            tabs: [("Meet – Design review", false), ("Google Meet", false), ("Meet – xyz-wxyz-xyz", false), ("Inbox", false), ("Meet – Weekly sync", false)])])
         #expect(calls == [
             .init(code: "abc-defg-hij", name: "Design review"),
             .init(code: "xyz-wxyz-xyz", name: nil),
@@ -172,17 +172,33 @@ struct RosterRulesTests {
     }
 
     @Test func theVisibleTabInTheTabStripIsTheSameCall() {
-        let calls = RosterRules.Meet.calls(
+        let calls = RosterRules.Meet.calls(in: [.init(
             areas: [("https://meet.google.com/meet/abc-defg-hij", "Meet – Design review")],
-            tabTitles: ["Meet – Design review - Camera or microphone recording", "Meet – Design review 2"])
+            tabs: [("Meet – Design review - Camera or microphone recording", false), ("Meet – Design review 2", false)])])
         #expect(calls == [
             .init(code: "abc-defg-hij", name: "Design review"),
             .init(code: nil, name: "Design review 2"),
         ])
     }
 
+    /// A page read with an address and no title: the selected tab is that
+    /// page, not a second call. A window showing no Meet page keeps its
+    /// selected tab.
+    @Test func theSelectedTabIsTheCallItsWindowShows() {
+        let calls = RosterRules.Meet.calls(in: [
+            .init(areas: [("https://meet.google.com/abc-defg-hij", nil)],
+                  tabs: [("Meet – Design review - Camera or microphone recording", true), ("Meet – Weekly sync", false)]),
+            .init(areas: [], tabs: [("Meet – Planning", true)]),
+        ])
+        #expect(calls == [
+            .init(code: "abc-defg-hij", name: nil),
+            .init(code: nil, name: "Weekly sync"),
+            .init(code: nil, name: "Planning"),
+        ])
+    }
+
     @Test func meetsHomePageIsNotACall() {
-        #expect(RosterRules.Meet.calls(areas: [("https://meet.google.com/landing", "Google Meet")], tabTitles: ["Google Meet"]).isEmpty)
+        #expect(RosterRules.Meet.calls(in: [.init(areas: [("https://meet.google.com/landing", "Google Meet")], tabs: [("Google Meet", true)])]).isEmpty)
     }
 
     @Test func aPickedCallReadsOnlyItsOwnTab() {

@@ -177,27 +177,43 @@ enum RosterRules {
         /// tab's state: `Meet – Design review - Camera or microphone recording`.
         static let tabStateSeparator = " - "
 
+        /// One browser window: the Meet pages it shows, each a web area with
+        /// an address and title, and every tab in its tab strip, with whether
+        /// it is the selected one.
+        struct Window: Sendable {
+            var areas: [(address: String, title: String?)]
+            var tabs: [(title: String, selected: Bool)]
+        }
+
         /// The calls open across a browser's windows. A window's visible tab
-        /// is its web area, with an address (`areas`); a tab behind it is
-        /// only its title in the tab strip (`tabTitles`), which names the call
-        /// or shows its code. The visible tab is in the tab strip too, under
-        /// its page title with any state after it, and is skipped there. So
-        /// is a tab already read, and one that is not a call (Meet's home
+        /// is its web area, with an address; a tab behind it is only its
+        /// title in the tab strip, which names the call or shows its code.
+        /// The visible tab is in the tab strip too, as the selected tab, and
+        /// is skipped there when its window showed a Meet call. Its title
+        /// can't be relied on to match the page's: the prompt reads before a
+        /// recording switches Chrome's tree on, and on 7 December the page
+        /// read that way did not match its own tab. A tab whose title is a
+        /// page's title, alone or with its state after it, is skipped too,
+        /// as is a tab already read and one that is not a call (Meet's home
         /// page, "Google Meet").
-        static func calls(areas: [(address: String, title: String?)], tabTitles: [String]) -> [Call] {
+        static func calls(in windows: [Window]) -> [Call] {
             var calls: [Call] = []
             func add(_ call: Call) {
                 guard call.code != nil || call.name != nil else { return }
                 let known = calls.contains { ($0.code != nil && $0.code == call.code) || ($0.name != nil && $0.name == call.name) }
                 if !known { calls.append(call) }
             }
-            for area in areas {
+            for area in windows.flatMap(\.areas) {
                 guard let code = code(in: area.address) else { continue }
                 add(Call(code: code, name: area.title.flatMap(name(inTitle:))))
             }
-            let pageTitles = areas.compactMap(\.title)
-            for title in tabTitles where !pageTitles.contains(where: { title == $0 || title.hasPrefix($0 + tabStateSeparator) }) {
-                add(Call(code: code(inTitle: title), name: name(inTitle: title)))
+            let pageTitles = windows.flatMap(\.areas).compactMap(\.title)
+            for window in windows {
+                let shown = window.areas.contains { code(in: $0.address) != nil }
+                for tab in window.tabs where !(shown && tab.selected)
+                    && !pageTitles.contains(where: { tab.title == $0 || tab.title.hasPrefix($0 + tabStateSeparator) }) {
+                    add(Call(code: code(inTitle: tab.title), name: name(inTitle: tab.title)))
+                }
             }
             return calls
         }
