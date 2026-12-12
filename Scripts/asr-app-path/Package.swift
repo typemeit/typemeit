@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
     name: "appasr",
     platforms: [.macOS(.v15)],
-    dependencies: [.package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.5")],
+    dependencies: [.package(url: "https://github.com/FluidInference/FluidAudio.git", revision: "21da845be254c736aa7f02e68e0b5e129f8deb6f")],
     targets: [
         .executableTarget(name: "appasr", dependencies: [.product(name: "FluidAudio", package: "FluidAudio")], path: "Sources/appasr", swiftSettings: [.swiftLanguageMode(.v5), .unsafeFlags(["-enable-bare-slash-regex"])]),
     ]

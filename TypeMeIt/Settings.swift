@@ -110,6 +110,10 @@ final class Settings {
     /// before the first install, and on a Mac that still has only the
     /// model this one replaced.
     var speechModelVersion: String? { didSet { Stored.speechModelVersion.save(speechModelVersion, defaults) } }
+    /// The speech model chosen in settings. `ModelStore.active` is the one running.
+    var speechModel: SpeechModel { didSet { Stored.speechModel.save(speechModel, defaults) } }
+    /// `speechModel` for code off the main actor: `ModelStore.active`.
+    nonisolated static var storedSpeechModel: SpeechModel { Stored.speechModel.load(.standard) }
     /// Copies the newest transcript to the clipboard. Nil means no shortcut.
     var copyLastShortcut: KeyCombo? {
         didSet { Stored.copyLastShortcut.save(copyLastShortcut, defaults) }
@@ -205,6 +209,7 @@ final class Settings {
         screenContextEnabled = Stored.screenContextEnabled.load(d)
         onboardingComplete = Stored.onboardingComplete.load(d)
         speechModelVersion = Stored.speechModelVersion.load(d)
+        speechModel = Stored.speechModel.load(d)
         copyLastShortcut = Stored.copyLastShortcut.load(d)
         dictationShortcut = Stored.dictationShortcut.load(d)
         undoneWords = Stored.undoneWords.load(d)
@@ -335,6 +340,7 @@ extension Settings {
         static let screenContextEnabled = StoredSetting.bool("screenContextEnabled", default: false)
         static let onboardingComplete = StoredSetting.bool("onboardingComplete", default: false)
         static let speechModelVersion = StoredSetting<String?>.optionalString("speechModelVersion")
+        static let speechModel = StoredSetting.raw("speechModel", default: SpeechModel.ultra)
         static let copyLastShortcut = StoredSetting<KeyCombo?>.optionalJSON("copyLastShortcut")
         static let dictationShortcut = StoredSetting.json("dictationShortcut", default: KeyCombo.optionSpace)
         static let undoneWords = StoredSetting.strings("undoneWords")

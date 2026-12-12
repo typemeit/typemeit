@@ -21,7 +21,7 @@ model to update it.
 
 | Role | Model | Configured at | Eval that proves "better" |
 |---|---|---|---|
-| Speech recognition | FluidAudio Parakeet Ultra (Core ML, Neural Engine), HF revision `95eaa59a`, via FluidAudio 0.18.5 | `TypeMeIt/ModelStore.swift`, `Scripts/asr-model.sh`, `project.yml` | `make asr-eval` (Scripts/asr-eval): WER against an AssemblyAI reference with disagreements hand-checked; add the candidate as one file in `systems/` |
+| Speech recognition | FluidAudio Parakeet Ultra (Core ML, Neural Engine), HF revision `95eaa59a`, the default; Cohere Transcribe 2.0 Nano (FluidAudio q8 Core ML export), HF revision `98f452ae`, opt in from settings; both via FluidAudio main `21da845b` | `TypeMeIt/ModelStore.swift`, `Scripts/asr-model.sh`, `project.yml` | `make asr-eval` (Scripts/asr-eval): WER against an AssemblyAI reference with disagreements hand-checked; add the candidate as one file in `systems/` |
 | Clean-up | Apple Foundation Models, permissive guardrails | `TypeMeIt/PostProcessor.swift` | `make eval` (Scripts/cleanup-eval) |
 | Meeting summaries and titles | Apple Foundation Models | `TypeMeIt/Meetings/MeetingSummary.swift` | `make meeting-eval` |
 | Opening "Can" check | Apple Foundation Models | `TypeMeIt/OpeningCan.swift` | `make eval` cases |

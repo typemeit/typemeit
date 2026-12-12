@@ -268,6 +268,12 @@ struct OnePageSettings: View {
             SquareSettingsRow(label: "microphone", help: "meetings record your side from it too") {
                 SquareMenu(selection: microphoneID, options: [""] + devices.map(\.id), label: microphoneName)
             }
+            SquareSettingsRow(label: "speech model", help: OnePageSettings.speechModelHelp, caption: speechModelCaption) {
+                SquareMenu(selection: Binding(get: { settings.speechModel }, set: { chosen in
+                    settings.speechModel = chosen
+                    if chosen.isInstalled { Task { await Transcriber.shared.preload() } } else { ModelStore.shared.download() }
+                }), options: SpeechModel.allCases, label: \.label)
+            }
             SquareSettingsRow(label: "mute audio", help: "mutes your speakers while you dictate · not during meetings") { toggle("mute audio", $settings.muteWhileRecording) }
             if Sandbox.postsKeys {
                 SquareSettingsRow(label: "pause audio", help: "pauses music or video while you dictate · not during meetings") { toggle("pause audio", $settings.pauseWhileRecording) }
@@ -452,10 +458,8 @@ struct OnePageSettings: View {
                         if let url = URL(string: Fixed.releaseURL(AppVersion.current)) { NSWorkspace.shared.open(url) }
                     }
                     Group {
-                        Text(OnePageSettings.linked([("parakeet ultra", "https://huggingface.co/FluidInference/parakeet-ultra-coreml"),
-                                                     (" cc-by-4.0", "https://creativecommons.org/licenses/by/4.0"),
-                                                     (" · ", nil),
-                                                     ("apple intelligence", "https://www.apple.com/apple-intelligence/")]))
+                        Text(OnePageSettings.linked(speechModelCredit + [(" · ", nil),
+                                                                         ("apple intelligence", "https://www.apple.com/apple-intelligence/")]))
                         // The speaker models' weights are OpenMDW-1.1 and CC-BY-4.0: attribution is owed (docs/meetings.md 8.2).
                         Text(OnePageSettings.linked([("speakers: nvidia nemotron 3 diarization · ", nil),
                                                      ("openmdw-1.1", "https://openmdw.ai/license/"),
@@ -503,6 +507,30 @@ struct OnePageSettings: View {
         }
     }
 
+
+    static let speechModelHelp = "parakeet: fastest for dictation · cohere nano: fewer mistakes in meetings, now and then a phrase at the wrong time, dictation about 0.1 s slower · one model on this mac: switching downloads the other, then deletes this one"
+
+    /// The chosen model's download while it runs; the one still in use until then.
+    private var speechModelCaption: String? {
+        let chosen = ModelStore.shared
+        switch chosen.state {
+        case .installed, .missing: return nil
+        case .downloading(let received, let total):
+            return "\(ModelStore.sizeLabel(received)) of \(ModelStore.sizeLabel(total)) · \(ModelStore.active?.label ?? "nothing") until then"
+        case .verifying: return "checking the model"
+        case .failed: return "didn’t download · using \(ModelStore.active?.label ?? "nothing")"
+        }
+    }
+
+    /// The chosen speech model and the licence its weights ship under.
+    private var speechModelCredit: [(String, String?)] {
+        switch settings.speechModel {
+        case .ultra: [("parakeet ultra", "https://huggingface.co/FluidInference/parakeet-ultra-coreml"),
+                      (" cc-by-4.0", "https://creativecommons.org/licenses/by/4.0")]
+        case .nano: [("cohere transcribe 2.0 nano", "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano"),
+                     (" apache-2.0", "https://www.apache.org/licenses/LICENSE-2.0")]
+        }
+    }
 
     // MARK: Each group's line
 
