@@ -9942,6 +9942,158 @@
         }
       },
       "verdict": "Out: not English"
+    },
+    {
+      "id": "FluidInference/FluidAudio v0.18.7",
+      "date": "2026-12-13",
+      "role": "Speech recognition runtime",
+      "tldr": "FluidAudio release of 2026-12-12, 24 commits ahead of the pin 21da845b. It fixes Parakeet seam gaps that dropped utterances, re-exports Cohere Transcribe 2.0 to stop garbage output on some Neural Engines, flattens Cohere memory over repeated calls, and adds decode-time custom vocabulary for TDT v3.",
+      "effect": "No new model. Bumping the pin in project.yml could cut deletions in Parakeet Ultra meeting transcripts, and fixes the opt-in Cohere Nano on affected Macs. Needs make asr-eval to confirm.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML library we ship"
+        },
+        "english": {
+          "pass": true,
+          "why": "English models"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "same models as shipped"
+        },
+        "number": {
+          "pass": null,
+          "why": "release notes: LibriSpeech WER 1.42 to 1.40% for Unified; seam-gap fix has no WER"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "runtime update"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not stated"
+        }
+      },
+      "verdict": "FluidAudio finding: bump the pin and re-run asr-eval"
+    },
+    {
+      "id": "AxionLabsAI/solan-stt-148m",
+      "date": "2026-12-13",
+      "role": "Speech recognition",
+      "tldr": "A 148M English ASR model from Sennoric, trained from scratch and shipped as ONNX for in-browser dictation. Apache-2.0. Claims 12.30% WER on AMI and 18.98% on Earnings-22.",
+      "effect": "Would replace Parakeet Ultra in TypeMeIt/ModelStore.swift, but AMI is in its training data and it publishes no leaderboard average to compare with Parakeet.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "148M"
+        },
+        "number": {
+          "pass": false,
+          "why": "AMI 12.30% only; no Open ASR Leaderboard average"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "new from-scratch model"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "card lists edinburghcstr/ami as a training set"
+        }
+      },
+      "verdict": "near miss: heldOut"
+    },
+    {
+      "id": "Other English ASR uploads, 2026-12-12 to 2026-12-13 (EXAiStudio/EX-AI-STT-English, dotieuthien/zipformer-streaming-en, OddBitLab/mox, onnx-community/CrisperWhisper2.0_turbo-ONNX, KTrox/VoxNexus-ASR-en-24M-v1-mnn)",
+      "date": "2026-12-13",
+      "role": "Speech recognition",
+      "tldr": "A 10M research wav2vec2, a re-upload of the 2023 icefall streaming Zipformer, a Cohere Nano English/French fine-tune, a non-commercial CrisperWhisper ONNX port, and a registration-licensed 24M streaming model.",
+      "effect": "None would replace Parakeet Ultra: none publishes a WER against it, and two carry licences the app cannot use.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX, GGUF or MNN"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "CrisperWhisper non-commercial; VoxNexus needs registration; others permissive"
+        },
+        "fits": {
+          "pass": true,
+          "why": "all under 1B"
+        },
+        "number": {
+          "pass": false,
+          "why": "no WER against Parakeet"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not stated"
+        }
+      },
+      "verdict": "near miss: number"
+    },
+    {
+      "id": "Copies, conversions and non-English ASR uploads, 2026-12-12 to 2026-12-13 (Cohere Transcribe 2 and Nano builds by aufklarer, Nondual-Observer, shameez, theoyinbooke, sakurasui, ultragtx, symphonics, jiangzhuo9357, graadient, humintlabs; Nemotron 3.5 Transcribe MLX by aufklarer and andrzejmontano; pipit-ai Parakeet v3 Core ML; Enntity Parakeet DGX build; Maxkuo Qwen3-ASR zh-TW; Thai, Japanese, Arabic, Tamil, Persian, Urdu and other ports)",
+      "date": "2026-12-13",
+      "role": "Speech recognition",
+      "tldr": "Re-packagings of models already seen, plus non-English fine-tunes.",
+      "effect": "No change: same weights as models already logged, or not English.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "english": {
+          "pass": null,
+          "why": "many non-English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "fits": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "number": {
+          "pass": false,
+          "why": "copies, no new number"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "copies"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "n/a"
+        }
+      },
+      "verdict": "near miss: number (copies)"
     }
   ]
 }
