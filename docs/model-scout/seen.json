@@ -10094,6 +10094,272 @@
         }
       },
       "verdict": "near miss: number (copies)"
+    },
+    {
+      "id": "ai-sage/GigaAM-Multilingual-v2 (Open ASR Leaderboard row)",
+      "role": "speech recognition",
+      "tldr": "A 776M-parameter dual-head RNN-T model from SberDevices (ai-sage) for 21 languages, released 2026-11-26 under MIT, with ONNX export. Its first Open ASR Leaderboard row (version 12-12-2026) gives 7.44% average WER and 7.12 on AMI, against Parakeet Ultra's 6.56% and 8.42.",
+      "effect": "Would replace Parakeet Ultra in TypeMeIt/ModelStore.swift for meetings. It loses on the leaderboard average and on the private conversational set (14.63 vs 13.03), so it is not expected to beat Ultra on our meeting tracks; the AMI gain alone does not carry it.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX export and community Core ML, MLX and GGUF ports"
+        },
+        "english": {
+          "pass": true,
+          "why": "English among 21 languages; card English WER 5.42 vs Parakeet Ultra 5.62"
+        },
+        "licence": {
+          "pass": true,
+          "why": "MIT"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.78B params"
+        },
+        "number": {
+          "pass": false,
+          "why": "leaderboard average 7.44 vs Ultra 6.56 and parakeet-tdt-0.6b-v2 6.93; private conversational 14.63 vs 13.03; AMI 7.12 vs 8.42"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "no GigaAM trial in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "leaderboard training data disclosure NA; 155k h supervised data not listed"
+        }
+      },
+      "verdict": "near miss: number (worse average and private conversational WER than Parakeet Ultra; AMI gain only)",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "netease-youdao/Confucius4-R2T2-0.6B",
+      "role": "speech recognition",
+      "tldr": "NetEase Youdao's stable-prefix streaming ASR, created 2026-12-14, fine-tuned from Qwen3-ASR-0.6B with SFT and GRPO on Chinese and English. Claims 6.95% macro error over 13 English and Chinese sets at 160 ms chunks.",
+      "effect": "Would replace Parakeet Ultra for dictation. Same Qwen3-ASR architecture the trials rejected, and a custom NetEase model licence.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "PyTorch release; no Apple Silicon build seen"
+        },
+        "english": {
+          "pass": true,
+          "why": "Chinese and English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "NetEase Model Use License Agreement, not read"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B"
+        },
+        "number": {
+          "pass": false,
+          "why": "macro average over its own 13 sets, no Open ASR Leaderboard number"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR architecture, rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not stated"
+        }
+      },
+      "verdict": "near miss: notRejected (Qwen3-ASR-0.6B fine-tune)",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "Trelis/streaming-transcription-1 (GGUF)",
+      "role": "speech recognition",
+      "tldr": "Trelis's streaming ASR model, GGUF builds uploaded 2026-12-14 for llama.cpp, Apache-2.0, built on the Qwen3-ASR architecture (about 1.5-2.3 GiB quantised).",
+      "effect": "Would replace Parakeet Ultra. Qwen3-ASR architecture was rejected, and no WER against Parakeet is published on the card.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF for llama.cpp, Metal"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "Q4_K_M + mmproj Q8_0 ~1.52 GiB"
+        },
+        "number": {
+          "pass": false,
+          "why": "no WER on the card"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3ASRForConditionalGeneration, rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: notRejected (Qwen3-ASR architecture)",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "oruk/oruk-fourier-2b-v2",
+      "role": "speech recognition",
+      "tldr": "Oruk's second 2.1B adaptation of Cohere Transcribe 2 for English meetings, uploaded 2026-12-14, Apache-2.0, 8.61 GB, run through a PyTorch loader (CUDA BF16 or CPU FP32).",
+      "effect": "Would replace Parakeet Ultra for meetings, but 8.6 GB breaks the 1.5 GB file budget and there is no Apple Silicon build.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "PyTorch, CUDA or CPU only"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "8.61 GB download, over the 1.5 GB budget"
+        },
+        "number": {
+          "pass": null,
+          "why": "not read"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Cohere Transcribe 2 base not rejected"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: fits (8.6 GB, no Apple Silicon build); v1 seen earlier",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "argmaxinc/coherekit-pro",
+      "role": "speech recognition",
+      "tldr": "Argmax's Cohere Transcribe 2 Core ML build, uploaded 2026-12-08, usable only with the paid Argmax Pro SDK.",
+      "effect": "None: the app already loads Cohere Transcribe 2.0 Nano through FluidAudio, and this build needs a commercial SDK.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML"
+        },
+        "english": {
+          "pass": true,
+          "why": "multilingual"
+        },
+        "licence": {
+          "pass": false,
+          "why": "license other; Argmax Pro SDK only"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not stated"
+        },
+        "number": {
+          "pass": false,
+          "why": "no number on the card"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Cohere not rejected"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "near miss: licence (Argmax Pro SDK only)",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "Lucasgitguy-co/Rumble-2.3",
+      "role": "speech recognition",
+      "tldr": "A community Rumble-2-Flash build with a Welsh and Swahili LoRA merged at half strength, uploaded 2026-12-15 with GGUF, ONNX and OpenVINO; English FLEURS 5.05 vs base 5.51 (within noise per its own interval).",
+      "effect": "None: Rumble-2-Flash is a Qwen3-ASR model, rejected, and the change targets Welsh and Swahili.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "multilingual"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.5B"
+        },
+        "number": {
+          "pass": false,
+          "why": "FLEURS only, no Open ASR Leaderboard number"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3-ASR architecture"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: notRejected (Qwen3-ASR family, Welsh/Swahili LoRA)",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "Copies, conversions and non-English uploads, 2026-12-13 to 2026-12-15 (Cohere Transcribe 2 and 2 Nano Core ML, Metal, GGUF, NVFP4 and sherpa-onnx builds by douinc, cserb, freemanjiang, coffeecatai, kaptionai, KeisukeMiyamoto, AEmotionStudio, gegegi, KharanHF; cattworks/kiita-nano-gguf; VoiceScribe/parakeet-ultra-mlx; Half-a-Revolution Parakeet and Whisper GGUFs; FastFlowLM Parakeet NPU builds; GigaAM Multilingual v2 MLX, ONNX and Core ML ports; Xylolabs Whisper and Qwen3-ASR device builds; Thai, Japanese, Vietnamese, Danish, Mongolian, Yiddish and other language models)",
+      "role": "speech recognition",
+      "tldr": "Ports and re-uploads of models already seen, plus non-English fine-tunes, from the last three days.",
+      "effect": "None: no new score for an English model the app could ship.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "english": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "no new score"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (copies and non-English uploads with no new score)",
+      "date": "2026-12-15"
     }
   ]
 }
