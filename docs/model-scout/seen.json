@@ -10360,6 +10360,272 @@
       },
       "verdict": "near miss: number (copies and non-English uploads with no new score)",
       "date": "2026-12-15"
+    },
+    {
+      "id": "freyavoice/miskal-en",
+      "role": "speech recognition",
+      "tldr": "A tiny English speech recognizer (5.9 MB, 7.7 MB with a language model) from freyavoice, published 2026-12-15 as a pip package that runs on CPU with NumPy only. Mean WER 11.34 (10.67 with the LM) over seven test sets.",
+      "effect": "Would replace Parakeet Ultra for dictation and meetings, but its WER is roughly double Parakeet's on the same kind of sets, so it cannot win on accuracy; size is not a deciding axis.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "NumPy CPU runtime, runs on macOS"
+        },
+        "english": {
+          "pass": true,
+          "why": "English only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "5.9 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "mean WER 11.34 over seven sets vs Parakeet TDT ~6 on the Open ASR Leaderboard"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "new architecture, not a rejected one"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "training data not listed on the card"
+        }
+      },
+      "verdict": "number: far less accurate than shipped",
+      "date": "2026-12-16"
+    },
+    {
+      "id": "Cloudflare/clef-2 (mlx-community/clef-2-4bit, -8bit)",
+      "role": "clean-up",
+      "tldr": "Cloudflare's Clef-2, a Qwen4-based decision model that scores every option of a typed schema in one forward pass; MLX 4- and 8-bit ports appeared 2026-12-14. It is a classifier, not a text generator.",
+      "effect": "Could only stand in for an Apple Foundation Models yes/no check such as OpeningCan; it publishes no dictation clean-up or text-normalisation score, and an earlier Clef ran 1.8x slower than the rewrite on the M4.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX build"
+        },
+        "english": {
+          "pass": true,
+          "why": "English supported"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "peak memory per variant on the card; not checked against the 1.5 GB budget"
+        },
+        "number": {
+          "pass": false,
+          "why": "no clean-up or normalisation score"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not a rejected architecture"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark to check"
+        }
+      },
+      "verdict": "number: classifier with no clean-up score",
+      "date": "2026-12-16"
+    },
+    {
+      "id": "LoyalAI/loyal-6gb",
+      "role": "clean-up / summaries",
+      "tldr": "A ternary-weight build of Qwen3.8-27B from LoyalAI, one 6.16 GB GGUF with thinking and tool calls, published 2026-12-16 and trending on Hugging Face.",
+      "effect": "Would replace Apple Foundation Models for clean-up or meeting summaries, but at 6.16 GB it is over the 1.5 GB file and memory budgets and publishes no clean-up score.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, llama.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "6.16 GB file, over the 1.5 GB budget"
+        },
+        "number": {
+          "pass": false,
+          "why": "general LLM benchmarks only"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not rejected"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no relevant benchmark"
+        }
+      },
+      "verdict": "fits: 6.16 GB over the 1.5 GB budget",
+      "date": "2026-12-16"
+    },
+    {
+      "id": "davia1337/FonLume-4-ASR-2B",
+      "role": "speech recognition",
+      "tldr": "A research adapter on Cohere Transcribe 2.0 (2B) by davia1337, MLX, published 2026-12-15, trained on Portuguese and English recordings including AMI. Its own paired 95% intervals all include zero against the base model.",
+      "effect": "Would sit on the 2B Cohere model, not the Nano the app offers; it shows no gain over its base and trained on AMI, so nothing to try.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English and Portuguese"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "2B base is over the 1.5 GB file budget"
+        },
+        "number": {
+          "pass": false,
+          "why": "no significant gain over Cohere Transcribe 2.0 on six sets"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not rejected"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "AMI in its training data"
+        }
+      },
+      "verdict": "number: no gain over its base",
+      "date": "2026-12-16"
+    },
+    {
+      "id": "ArifiLabs/Nemotron-3-Diarization-GGUF",
+      "role": "diarization",
+      "tldr": "A GGUF conversion of NVIDIA's Nemotron 3 Diarization by ArifiLabs, published 2026-12-16, with no card numbers.",
+      "effect": "Same model the app already ships as Core ML in Diarizer.swift; a GGUF copy changes nothing.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF"
+        },
+        "english": {
+          "pass": true,
+          "why": "language-independent"
+        },
+        "licence": {
+          "pass": null,
+          "why": "inherits NVIDIA's licence"
+        },
+        "fits": {
+          "pass": true,
+          "why": "small"
+        },
+        "number": {
+          "pass": false,
+          "why": "no numbers; a copy of the shipped model"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "shipped, not rejected"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "n/a"
+        }
+      },
+      "verdict": "number: copy of the shipped diarizer",
+      "date": "2026-12-16"
+    },
+    {
+      "id": "Copies, conversions and non-English uploads, 2026-12-15 to 2026-12-16 (Xylolabs Whisper, distil-Whisper, SenseVoice and Qwen3-ASR device builds; Ray00000 Qwen3-ASR CoreAI-ANE; cohere-transcribe-2 nano 3-bit GGUF, short10 Core ML, Metal, NVFP4 and Nordic builds; NoteBridge Parakeet v3 int8 ORT; FastFlowLM Parakeet NPU2; Rumble-2.3 ports; diktu (Czech, CC-BY-NC), Tok234 (Nigerian, CC-BY-NC-SA), Beluga (Thai), See-stt (Arabic), Edda (Danish) and other language models; Phonon small TTS models in mlx-audio 0.6.12; sherpa-onnx forced-alignment models)",
+      "role": "speech recognition",
+      "tldr": "Ports, quantisations and fine-tunes of models already seen or shipped, plus models for other languages and TTS or alignment releases.",
+      "effect": "None changes type me it: the English models are copies of ones already tried or shipped, the rest are not English speech recognition.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "english": {
+          "pass": false,
+          "why": "mostly non-English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "fits": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "number": {
+          "pass": false,
+          "why": "no new numbers against Parakeet"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "n/a"
+        }
+      },
+      "verdict": "english / number: copies and non-English",
+      "date": "2026-12-16"
+    },
+    {
+      "id": "Guided Speaker Embedding (arXiv 2410.12182)",
+      "role": "speaker embeddings",
+      "tldr": "A 2024 paper on conditioning speaker embeddings on a guide speaker, reposted on r/speechtech 2026-12-15.",
+      "effect": "No released weights found for Apple Silicon; would touch the WeSpeaker embeddings in Diarizer.swift if it had them.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "no weights checked"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "unknown"
+        },
+        "fits": {
+          "pass": null,
+          "why": "unknown"
+        },
+        "number": {
+          "pass": null,
+          "why": "paper numbers not against WeSpeaker"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not rejected"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "unknown"
+        }
+      },
+      "verdict": "onDevice: no released weights",
+      "date": "2026-12-16"
     }
   ]
 }
