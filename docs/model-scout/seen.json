@@ -10626,6 +10626,82 @@
       },
       "verdict": "onDevice: no released weights",
       "date": "2026-12-16"
+    },
+    {
+      "id": "tetiai/euphon-vad-r",
+      "date": "2026-12-17",
+      "role": "voice activity detection",
+      "tldr": "A 6.5M-parameter causal ONNX model from TetiAI, released 2026-12-17, that scores speech, end of turn, barge-in and backchannels every 20 ms. Claims VAD AUC 0.983 against Silero VAD v6.3's 0.963 on its own held-out sets; 9.4 MB int8.",
+      "effect": "None today: type me it ships no VAD model in any role in the shipped table (dictation is push-to-talk; meetings run Parakeet and Nemotron on whole tracks). It would only matter if a VAD-chunked meeting path is revived.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "int8 ONNX, 3.3 ms CPU per 20 ms frame"
+        },
+        "english": {
+          "pass": true,
+          "why": "29 languages incl. English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache 2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "9.4 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "AUC vs Silero, not a number against any shipped role"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "no VAD in model-trials.md as rejected"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "trained on AMI and ICSI dialogue acts"
+        }
+      },
+      "verdict": "near miss: no shipped role to replace (number)"
+    },
+    {
+      "id": "New uploads 2026-12-16 to 2026-12-17 (gipformer1.5 Vietnamese RNNT, sakra-s150m Indonesian conformer, shruti-1, Indic/Urdu/Hebrew/Persian/Darija Whisper and conformer fine-tunes; Parakeet v3 ONNX w8 and sherpa ro-en int8, Cohere Transcribe 2.0 GGUF/Hexagon/DictionLabs copies, faster-whisper conversions; onnx-community Phonon TTS)",
+      "date": "2026-12-17",
+      "role": "speech recognition",
+      "tldr": "Community conversions of models already seen and fine-tunes for other languages, posted to Hugging Face in the last day. None publishes an English number against parakeet-tdt-0.6b-v2.",
+      "effect": "None: copies of models already tried or seen, or non-English, which the app does not transcribe.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed ONNX/GGUF/CT2"
+        },
+        "english": {
+          "pass": false,
+          "why": "most are other languages"
+        },
+        "licence": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "fits": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "no English number against the shipped model"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "copies of seen models"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "n/a"
+        }
+      },
+      "verdict": "near miss: non-English or copies without a number"
     }
   ]
 }
