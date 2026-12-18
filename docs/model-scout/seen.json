@@ -10702,6 +10702,118 @@
         }
       },
       "verdict": "near miss: non-English or copies without a number"
+    },
+    {
+      "id": "mikwiseman/openramble-voice-v5-gguf",
+      "date": "2026-12-18",
+      "role": "Speech recognition",
+      "tldr": "A GGUF fine-tune of Parakeet Ultra and Parakeet TDT v3 for target-speaker ASR, published 2026-12-18 by an individual. With a voice profile on, it transcribes one enrolled speaker through talk-over; it reports its own sealed suites, not Open ASR Leaderboard sets.",
+      "effect": "Would not replace Parakeet Ultra: it needs an enrolled voice profile and is tuned to drop other speakers, while dictation and meetings transcribe everyone. No number on LibriSpeech, AMI or the leaderboard to compare with what we ship.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, transcribe.cpp/llama.cpp family"
+        },
+        "english": {
+          "pass": true,
+          "why": "25 languages incl. en"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B Parakeet base"
+        },
+        "number": {
+          "pass": false,
+          "why": "own talk-over suites only (CR-TalkOver-EN 13.42% vs Whisper v3 turbo); no leaderboard WER"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "own sealed sets, says held out"
+        }
+      },
+      "verdict": "number: no comparable WER, and target-speaker only"
+    },
+    {
+      "id": "AirCaps/live-1",
+      "date": "2026-12-18",
+      "role": "Eval reference (paid, cloud)",
+      "tldr": "A streaming speech-to-text API from AirCaps for voice agents, with turn detection; the HF card claims 3.41% WER on 9,205 voice-agent clips against ElevenLabs Scribe v3 Live at 4.10%. Weights are not released; use is under AirCaps API terms.",
+      "effect": "Not usable on-device. As an eval reference it is a streaming voice-agent API with no stated 1-hour file upload, speaker labels or AMI number, so it cannot replace AssemblyAI STT-3.7.",
+      "checks": {
+        "api": {
+          "pass": false,
+          "why": "streaming only; no 1-hour batch upload or speaker labels stated"
+        },
+        "number": {
+          "pass": false,
+          "why": "vendor's own voice-agent set, no AMI or leaderboard row"
+        }
+      },
+      "verdict": "api: streaming only, no speaker labels"
+    },
+    {
+      "id": "Deepgram Flux STT v1.5",
+      "date": "2026-12-18",
+      "role": "Eval reference (paid, cloud)",
+      "tldr": "Deepgram's conversational streaming STT, v1.5 released 2026-12-17 with cross-turn context and 55 languages (Deepgram changelog).",
+      "effect": "Streaming turn-based model for voice agents; not a batch meeting transcriber with diarization, so it does not replace AssemblyAI STT-3.7 as the eval reference.",
+      "checks": {
+        "api": {
+          "pass": false,
+          "why": "streaming voice-agent API, no batch diarized 1-hour file"
+        },
+        "number": {
+          "pass": null,
+          "why": "no AMI or leaderboard number in the changelog"
+        }
+      },
+      "verdict": "api: streaming only"
+    },
+    {
+      "id": "Other uploads 2026-12-17 to 2026-12-18 (getwavery Whisper GGUFs, StargateAfrica Afrikaans/Zulu/Xhosa Whisper fine-tunes under an academic licence, Haas-ja v1.5 Japanese ports, jbmkmbrlb/TinyASR GPL-3.0, KovaML and strangelab Cohere Transcribe 2 Nano builds, ArifiLabs Moonshine and Whisper GGUFs, skierdu Parakeet v2 ONNX, avanevis Qwen3-ASR GGUFs, Indic/Armenian/Thai/Hausa models)",
+      "date": "2026-12-18",
+      "role": "Speech recognition",
+      "tldr": "Copies, quantisations and non-English fine-tunes uploaded to Hugging Face in the last day; none adds a new English model with a published number.",
+      "effect": "Nothing to try: copies of models already seen or tried, non-English, or licences that bar a commercial app (academic, GPL-3.0).",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF/ONNX/MLX/Core ML builds"
+        },
+        "english": {
+          "pass": false,
+          "why": "mostly non-English"
+        },
+        "licence": {
+          "pass": false,
+          "why": "academic and GPL-3.0 among them"
+        },
+        "fits": {
+          "pass": true,
+          "why": "small"
+        },
+        "number": {
+          "pass": false,
+          "why": "no new comparable numbers"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "n/a"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "n/a"
+        }
+      },
+      "verdict": "copies or non-English; no new numbers"
     }
   ]
 }
