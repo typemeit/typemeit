@@ -10814,6 +10814,82 @@
         }
       },
       "verdict": "copies or non-English; no new numbers"
+    },
+    {
+      "id": "FluidAudio main after 21da845b: Cohere Transcribe 2.0 Nano q8 INT8 v5 decoder weights (#1281, 2026-12-18)",
+      "date": "2026-12-19",
+      "role": "Speech recognition",
+      "tldr": "FluidInference changed the decoder weights of its Core ML Cohere Transcribe 2.0 Nano q8 export to INT8 on FluidAudio main on 2026-12-18, after v0.18.7 and our pin. It is a smaller encoding of the same model, with no published WER change.",
+      "effect": "Would only touch the opt-in Cohere Nano path in TypeMeIt/ModelStore.swift; the default Parakeet Ultra is unchanged. Not in a release yet, and no accuracy number, so nothing to trial.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML on Apple Silicon"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "same licence as the shipped Cohere Nano export"
+        },
+        "fits": {
+          "pass": true,
+          "why": "smaller than the shipped q8 decoder"
+        },
+        "number": {
+          "pass": false,
+          "why": "no WER published for the INT8 decoder"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "same model we already ship as opt in"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "No number; watch for the next FluidAudio release notes"
+    },
+    {
+      "id": "Other items 2026-12-18 to 2026-12-19 (simulacra-inc/chibi-asr Japanese CTC, mlx-community LLM quantisations, nvidia Nemotron-Labs-Cascade-3-30B-A3B, OpenAI GPT-Live-1.1, sherpa-onnx v2.0.4 runtime fixes, AASIST4 deepfake study)",
+      "date": "2026-12-19",
+      "role": "Speech recognition",
+      "tldr": "Uploads and releases from the last day: a 27.7M-parameter Japanese streaming recogniser, LLM quantisations of 9B+ models, a realtime voice API update and runtime bug fixes. None is an English on-device model with a number against what we ship.",
+      "effect": "No change to type me it: Japanese only, LLMs over the 1.5 GB clean-up budget, a voice-chat API without speaker labels for the eval reference, or runtime fixes for code paths we do not use.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "english": {
+          "pass": false,
+          "why": "chibi-asr is Japanese only"
+        },
+        "licence": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "fits": {
+          "pass": false,
+          "why": "LLMs are 9B+ parameters, over 1.5 GB"
+        },
+        "number": {
+          "pass": false,
+          "why": "no number against Parakeet, Nemotron or Apple Foundation Models"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "none rejected before"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no benchmark"
+        }
+      },
+      "verdict": "Fails english, fits or number"
     }
   ]
 }
