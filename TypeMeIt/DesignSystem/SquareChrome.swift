@@ -286,13 +286,31 @@ struct SquarePageHeader: View {
     var onLink: () -> Void = {}
     var big = true
 
+    nonisolated private static let smallTitleSize: CGFloat = 20
+    nonisolated private static let statusSize: CGFloat = 11
+
+    /// The middle of a line's lowercase letters, so the small status sits level
+    /// with the title's letters, not with its box, which leaves room for descenders.
+    private enum LetterMiddle: AlignmentID {
+        static func defaultValue(in d: ViewDimensions) -> CGFloat { d[VerticalAlignment.center] }
+    }
+    private static let letterMiddle = VerticalAlignment(LetterMiddle.self)
+
+    nonisolated private static func letterMiddle(_ d: ViewDimensions, size: CGFloat, weight: NSFont.Weight) -> CGFloat {
+        d[.firstTextBaseline] - NSFont.monospacedSystemFont(ofSize: size, weight: weight).xHeight / 2
+    }
+
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: Self.letterMiddle, spacing: 12) {
             Text(title)
-                .font(big ? DesignTokens.Fonts.display2 : Square.mono(20, weight: .medium))
+                .font(big ? DesignTokens.Fonts.display2 : Square.mono(Self.smallTitleSize, weight: .medium))
                 .tracking(big ? DesignTokens.Tracking.display2 : 0)
                 .foregroundStyle(DesignTokens.Colors.ink)
                 .lineLimit(1)
+                .alignmentGuide(Self.letterMiddle) {
+                    big ? Self.letterMiddle($0, size: DesignTokens.Fonts.display2Size, weight: .regular)
+                        : Self.letterMiddle($0, size: Self.smallTitleSize, weight: .medium)
+                }
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 0) {
                 if let count { Text(count).foregroundStyle(DesignTokens.Colors.ink).monospacedDigit() }
@@ -302,8 +320,9 @@ struct SquarePageHeader: View {
                     SquareLink(title: linkTitle, color: DesignTokens.Colors.ink2, action: onLink)
                 }
             }
-            .font(Square.mono(11))
+            .font(Square.mono(Self.statusSize))
             .lineLimit(1)
+            .alignmentGuide(Self.letterMiddle) { Self.letterMiddle($0, size: Self.statusSize, weight: .regular) }
             // The status says what the page holds; the title gives way first.
             .layoutPriority(1)
         }

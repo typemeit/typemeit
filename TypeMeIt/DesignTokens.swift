@@ -36,7 +36,8 @@ enum DesignTokens {
 
     enum Fonts {
         static let display1 = Font.system(size: 56, weight: .regular, design: .monospaced)
-        static let display2 = Font.system(size: 40, weight: .regular, design: .monospaced)
+        static let display2Size: CGFloat = 40
+        static let display2 = Font.system(size: display2Size, weight: .regular, design: .monospaced)
         static let display3 = Font.system(size: 30, weight: .regular, design: .monospaced)
         static let title = Font.system(size: 22, weight: .semibold, design: .default)
         static let heading = Font.system(size: 17, weight: .semibold, design: .default)
