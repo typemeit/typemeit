@@ -275,7 +275,7 @@ private struct StormCloud: View {
     }
 }
 
-/// A page's title over a hairline, and on its right the page's count in ink,
+/// A page's title over a double ink rule, a thick line over a hairline, and on its right the page's count in ink,
 /// its state, and a link to its settings. `big` is the pages' 40 pt title;
 /// otherwise 20 pt, for a page inside a page.
 struct SquarePageHeader: View {
@@ -288,6 +288,10 @@ struct SquarePageHeader: View {
 
     nonisolated private static let smallTitleSize: CGFloat = 20
     nonisolated private static let statusSize: CGFloat = 11
+    /// The double rule's proportions, from a printed masthead's measured
+    /// 2.4 hairlines thick and 3.2 apart, rounded to whole half points.
+    private static let thickRule: CGFloat = DesignTokens.hairline * 2.5
+    private static let ruleGap: CGFloat = DesignTokens.hairline * 3
 
     /// The middle of a line's lowercase letters, so the small status sits level
     /// with the title's letters, not with its box, which leaves room for descenders.
@@ -329,7 +333,13 @@ struct SquarePageHeader: View {
         .padding(.horizontal, 20)
         .padding(.top, big ? 18 : 14)
         .padding(.bottom, big ? 16 : 14)
-        .overlay(alignment: .bottom) { SquareRule() }
+        .padding(.bottom, Self.thickRule + Self.ruleGap + DesignTokens.hairline)
+        .overlay(alignment: .bottom) {
+            VStack(spacing: Self.ruleGap) {
+                Rectangle().fill(DesignTokens.Colors.ink).frame(height: Self.thickRule)
+                SquareRule(color: DesignTokens.Colors.ink)
+            }
+        }
     }
 }
 
