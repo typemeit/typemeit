@@ -308,7 +308,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         Task { @MainActor in NotificationCenter.default.post(name: MenuBarLabel.openSettings, object: nil) }
+        #if DEBUG
+        if let path = arguments["snapshot"] as? String { snapshot(to: path, arguments: arguments) }
+        #endif
     }
+
+    #if DEBUG
+    /// `-snapshot <png path>` with `-snapshotWidth` and `-snapshotHeight` in
+    /// points: once the page has settled, sizes the settings window, draws it
+    /// into the PNG and quits. The app draws its own window, so the website
+    /// shots (Scripts/store/app/meeting.py) need no Accessibility or Screen
+    /// Recording grant for whatever runs them.
+    private func snapshot(to path: String, arguments: [String: Any]) {
+        let size = NSSize(width: (arguments["snapshotWidth"] as? String).flatMap(Double.init) ?? 0,
+                          height: (arguments["snapshotHeight"] as? String).flatMap(Double.init) ?? 0)
+        Task { @MainActor in
+            // Long enough for the page to load its meeting and for the
+            // screen-fill resize, which runs a turn after the window opens.
+            try? await Task.sleep(for: Self.snapshotSettle)
+            guard let window = NSApp.windows.first(where: { $0.title == "settings" }),
+                  let frameView = window.contentView?.superview else {
+                Log.app.error("Snapshot: no settings window")
+                exit(1)
+            }
+            if size.width > 0, size.height > 0 { window.setContentSize(size) }
+            // Key, so the traffic lights draw in colour as on a window in use.
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+            frameView.layoutSubtreeIfNeeded()
+            try? await Task.sleep(for: Self.snapshotRedraw)
+            // At Retina scale whatever screen the app runs on, so a machine
+            // with a 1x display, such as a CI runner, gives the same pixels.
+            let bounds = frameView.bounds
+            guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(bounds.width * Self.snapshotScale),
+                                                pixelsHigh: Int(bounds.height * Self.snapshotScale), bitsPerSample: 8,
+                                                samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { exit(1) }
+            bitmap.size = bounds.size
+            frameView.cacheDisplay(in: bounds, to: bitmap)
+            do {
+                try bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            } catch {
+                Log.app.error("Snapshot: \(error.localizedDescription)")
+                exit(1)
+            }
+            exit(0)
+        }
+    }
+
+    /// Borrowed from the waits meeting.py used before this flag: 6 s before it
+    /// placed the window, 2 s before the capture.
+    private static let snapshotSettle: Duration = .seconds(6)
+    private static let snapshotRedraw: Duration = .seconds(2)
+    /// A Retina Mac's backing scale, which the shots were first taken at.
+    private static let snapshotScale: CGFloat = 2
+    #endif
 
     /// The app is in the Dock and the app switcher only while one of its
     /// windows is open, so closing the last one leaves just the puff in the

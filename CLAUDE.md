@@ -125,11 +125,12 @@ A string that shows a count next to a noun goes through `counted(n, "word")`
 
 ## UI changes check the website shots
 
-When a change alters anything the app draws, check whether `web/shots/`
-shows it: read `Scripts/store/app/meeting.py` for what each shot seeds and
-captures, and compare with the change. If a shot would come out different,
-retake it with `make site-shots` in the same change; if none would, say so
-in the PR description, naming what you checked.
+When a change alters anything the app draws, run `make site-shots` in the
+same change, before calling it done, and commit whatever it changes in
+`web/shots/`. Don't judge by reading whether a shot would change: run it.
+It needs no Accessibility or Screen Recording grant (the dev app saves its
+own window through `-snapshot`), so it runs from any shell, this one
+included. If no shot changes, say so in the PR description.
 
 ## New models join the model scout
 
