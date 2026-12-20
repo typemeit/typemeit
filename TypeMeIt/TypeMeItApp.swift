@@ -361,7 +361,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let snapshotSettle: Duration = .seconds(6)
     private static let snapshotRedraw: Duration = .seconds(2)
     /// A Retina Mac's backing scale, which the shots were first taken at.
-    private static let snapshotScale: CGFloat = 2
+    static let snapshotScale: CGFloat = 2
     #endif
 
     /// The app is in the Dock and the app switcher only while one of its
