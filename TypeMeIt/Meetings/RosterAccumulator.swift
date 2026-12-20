@@ -45,6 +45,13 @@ struct RosterAccumulator: Equatable {
         self.holdMs = holdMs
     }
 
+    /// The reading shows this meeting's call: its Meet code or huddle
+    /// channel was read, and is the one the meeting locked to. An unread key
+    /// never matches.
+    func showsThisCall(_ reading: RosterReading) -> Bool {
+        reading.call != nil && reading.call == call
+    }
+
     /// False for a reading of another call, which is left out: the meeting
     /// is the first call read. On 7 October the user left one Meet and
     /// joined the next in 28 s, and the next call's code and name were

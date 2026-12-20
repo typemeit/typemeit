@@ -434,7 +434,7 @@ private struct HistoryRow: View {
                         .foregroundStyle(DesignTokens.Colors.ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 6) {
-                        Text(HistoryTab.app(of: entry)).lineLimit(1)
+                        Text(HistoryTab.app(of: entry)).lineLimit(1).help(HistoryTab.app(of: entry))
                         if entry.edited != nil { SquareTag(text: "edited") }
                         if entry.question != nil { SquareTag(text: "claude") }
                     }

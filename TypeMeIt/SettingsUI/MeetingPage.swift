@@ -31,8 +31,12 @@ struct MeetingPage: View {
     @State private var clip = 0
     /// People named in the other meetings, read when a field first opens.
     @State private var past: [SpeakerAssign.Person] = []
-    /// Names the voice model suggests for unknown speakers, by speaker id (8.7).
+    /// Names the voice model offers for unknown speakers but is not sure
+    /// of, by speaker id (8.7). Those it is sure of are given straight away.
     @State private var suggested: [String: String] = [:]
+    /// "learn voices" was switched on from the offer under the people and
+    /// is still learning the meetings kept so far.
+    @State private var learningVoices = false
     @State private var settings = Settings.shared
     /// The `.tmi` file the share menu is showing.
     @State private var sharing: URL?
@@ -52,12 +56,21 @@ struct MeetingPage: View {
         self.back = back
         self.nameFirst = nameFirst
         _find = State(initialValue: find)
+        _openedSummary = State(initialValue: meeting.summary)
     }
+
+    /// The summary when the page opened: a different one landed while it
+    /// was open, and arrives scrambled.
+    @State private var openedSummary: String?
 
     private static let railWidth: CGFloat = 344
     /// Between the fingerprint and the title beside it.
     private static let fingerprintGap: CGFloat = 24
     private static let titleSize: CGFloat = 30
+    /// Above the puff that stands in for the transcript while it is read.
+    private static let readingPuffInset: CGFloat = 64
+    /// The side of one of its pixels.
+    private static let readingPuffCell: CGFloat = 8
     private static let dateSize: CGFloat = 12
     /// Between the title and the date line under it.
     private static let dateGap: CGFloat = 10
@@ -109,8 +122,13 @@ struct MeetingPage: View {
             coordinator.summarise(meeting.id)
             if nameFirst { openNaming(SpeakerAssign.nextUnknown(after: nil, in: meeting)) }
         }
-        .task(id: [store.revision, settings.meetingLearnVoices ? 1 : 0]) {
-            suggested = settings.meetingLearnVoices ? await VoiceLibrary.shared.suggestions(for: meeting, among: store.meetings) : [:]
+        .task(id: [store.revision, settings.meetingLearnVoices ? 1 : 0, learningVoices ? 1 : 0]) {
+            guard settings.meetingLearnVoices, !learningVoices else { suggested = [:]; return }
+            let matches = await VoiceLibrary.shared.suggestions(for: meeting, among: store.meetings)
+            // A change since restarted this task, whose own answer is the current one.
+            guard !Task.isCancelled, let matches else { return }
+            store.nameByVoice(matches.filter(\.value.sure).mapValues(\.name), in: meeting.id)
+            suggested = matches.filter { !$0.value.sure }.mapValues(\.name)
         }
     }
 
@@ -129,30 +147,36 @@ struct MeetingPage: View {
                         onSubmit: step, onCancel: { if find.isEmpty { back() } else { find = "" } })
                 .frame(width: 200)
                 .padding(.trailing, 4)
-            if ClaudeDesktop.installed, meeting.isDone, !meeting.paragraphs.isEmpty, !live {
+            // Each action keeps its place while the meeting records,
+            // transcribes and summarises, disabled until it applies, so the
+            // find field beside them never moves.
+            if ClaudeDesktop.installed {
                 SquareClaudeButton(title: "open in claude", iconOnly: true) {
                     if let prompt = ClaudeDesktop.prompt(meeting: meeting.id) { ClaudeDesktop.open(prompt: prompt) }
                 }
+                .disabled(!meeting.isDone || meeting.paragraphs.isEmpty || live)
             }
             PageCopyButton(help: "copy the transcript") { Output.copyToClipboard(meeting.transcriptText) }
                 .disabled(meeting.paragraphs.isEmpty)
-            if shareReady {
-                // The share menu under the button, after asking whether
-                // Claude's part goes too; the button can also be dragged,
-                // which drops the transcript-only `.tmi` file into a message
-                // or a folder (docs/meetings.md 7.16).
-                Button {
-                    if MeetingShare.hasClaude(meeting) { askingShare = true } else { share(includingClaude: false) }
-                } label: {
-                    SquareIcon("akar-share-box", size: 14)
-                }
-                .buttonStyle(SquareIconButtonStyle())
-                .help("share")
-                .accessibilityLabel("share")
-                .background(SharePicker(file: sharing) { sharing = nil })
-                .squarePopover(isPresented: $askingShare) { shareConfirm }
-                .onDrag { store.shareFile(meeting.id).flatMap(NSItemProvider.init(contentsOf:)) ?? NSItemProvider() }
+            // The share menu under the button, after asking whether
+            // Claude's part goes too; the button can also be dragged,
+            // which drops the transcript-only `.tmi` file into a message
+            // or a folder (docs/meetings.md 7.16).
+            Button {
+                if MeetingShare.hasClaude(meeting) { askingShare = true } else { share(includingClaude: false) }
+            } label: {
+                SquareIcon("akar-share-box", size: 14)
             }
+            .buttonStyle(SquareIconButtonStyle())
+            .help("share")
+            .accessibilityLabel("share")
+            .background(SharePicker(file: sharing) { sharing = nil })
+            .squarePopover(isPresented: $askingShare) { shareConfirm }
+            .onDrag {
+                guard shareReady else { return NSItemProvider() }
+                return store.shareFile(meeting.id).flatMap(NSItemProvider.init(contentsOf:)) ?? NSItemProvider()
+            }
+            .disabled(!shareReady)
             // Edits the title and every speaker's name, those the meeting gave too.
             Button {
                 if renaming {
@@ -160,7 +184,7 @@ struct MeetingPage: View {
                     renaming = false
                     openNaming(nil)
                 } else {
-                    title = meeting.title
+                    title = meeting.shownTitle
                     titleFocused = true
                     renaming = true
                 }
@@ -170,13 +194,12 @@ struct MeetingPage: View {
             .buttonStyle(SquareIconButtonStyle())
             .help(renaming ? "done" : "edit")
             .accessibilityLabel(renaming ? "done" : "edit")
-            if !live {
-                Button { deleting.toggle() } label: { SquareIcon("akar-trash-can", size: 14) }
-                    .buttonStyle(SquareIconButtonStyle())
-                    .help("delete")
-                    .accessibilityLabel("delete")
-                    .squarePopover(isPresented: $deleting) { deleteConfirm }
-            }
+            Button { deleting.toggle() } label: { SquareIcon("akar-trash-can", size: 14) }
+                .buttonStyle(SquareIconButtonStyle())
+                .help("delete")
+                .accessibilityLabel("delete")
+                .squarePopover(isPresented: $deleting) { deleteConfirm }
+                .disabled(live)
         }
     }
 
@@ -220,7 +243,7 @@ struct MeetingPage: View {
         guard all.indices.contains(hit) else { return }
         // A hit in an aside scrolls to the turn it is shown in.
         let turn = TranscriptRender.rows(meeting.paragraphs).first { $0.contains(all[hit].paragraph) }?[0] ?? all[hit].paragraph
-        withAnimation(.easeOut(duration: DesignTokens.Duration.n2)) { proxy.scrollTo(turn, anchor: .center) }
+        proxy.scrollTo(turn, anchor: .center)
     }
 
     /// While the audio is kept, it can go on its own and the transcript stay.
@@ -246,9 +269,15 @@ struct MeetingPage: View {
     private var article: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: MeetingPage.fingerprintGap) {
-                MeetingPageFingerprint(meeting: meeting, content: .of(meeting, meeting.fingerprint, coordinator: coordinator), audio: audioURLs,
-                                       side: MeetingPage.fingerprintSide)
-                    .padding(.top, MeetingPage.titleCapInset)
+                Group {
+                    if recording {
+                        LiveLevelsSquare(side: MeetingPage.fingerprintSide)
+                    } else {
+                        MeetingPageFingerprint(meeting: meeting, content: .of(meeting, meeting.fingerprint, coordinator: coordinator), audio: audioURLs,
+                                               side: MeetingPage.fingerprintSide)
+                    }
+                }
+                .padding(.top, MeetingPage.titleCapInset)
                 VStack(alignment: .leading, spacing: 0) {
                     titleView
                     Text(dateLine)
@@ -260,23 +289,33 @@ struct MeetingPage: View {
             state.padding(.top, 20)
             asking
             hooks
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .lastTextBaseline) {
-                    SquareSubhead(text: "transcript", first: true)
-                    Spacer()
-                    if recording {
-                        Button(coordinator.transcribingSoFar ? "transcribing…" : "transcribe now") {
-                            Task { await coordinator.transcribeSoFar() }
+            // The first track is read before any line can show who said it.
+            // The tracks are as long as each other, so all but the last are
+            // this share of the chunks, and the puff is full as lines arrive.
+            if let run = coordinator.transcribing, run.id == meeting.id, meeting.paragraphs.isEmpty {
+                let reading = Double(max(meeting.tracks.count - 1, 1)) / Double(max(meeting.tracks.count, 1))
+                SquarePuffLoader(fraction: min(1, run.fraction / reading), side: MeetingPage.readingPuffCell * CGFloat(PuffPixels.size))
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, MeetingPage.readingPuffInset)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .lastTextBaseline) {
+                        SquareSubhead(text: "transcript", first: true)
+                        Spacer()
+                        if recording {
+                            Button(coordinator.transcribingSoFar ? "transcribing…" : "transcribe now") {
+                                Task { await coordinator.transcribeSoFar() }
+                            }
+                            .buttonStyle(SquareButtonStyle(kind: .quiet))
+                            .disabled(coordinator.transcribingSoFar)
                         }
-                        .buttonStyle(SquareButtonStyle(kind: .quiet))
-                        .disabled(coordinator.transcribingSoFar)
                     }
+                    MeetingTranscript(meeting: meeting, audio: audioURLs, find: query,
+                                      current: hits.indices.contains(hit) ? hits[hit] : nil,
+                                      naming: naming)
                 }
-                MeetingTranscript(meeting: meeting, audio: audioURLs, find: query,
-                                  current: hits.indices.contains(hit) ? hits[hit] : nil,
-                                  naming: naming)
+                .padding(.top, 26)
             }
-            .padding(.top, 26)
         }
         .padding(.top, 26)
         .padding(.leading, 44)
@@ -472,12 +511,20 @@ struct MeetingPage: View {
                 .padding(.bottom, 2)
                 .overlay(alignment: .bottom) { SquareRule(color: DesignTokens.Colors.ink) }
         } else {
-            Text(meeting.title)
-                .font(Square.mono(MeetingPage.titleSize))
-                .tracking(-0.6)
+            SquarePixelText(text: meeting.shownTitle, writing: writingTitle, size: MeetingPage.titleSize, tracking: -0.6)
                 .foregroundStyle(DesignTokens.Colors.ink)
                 .textSelection(.enabled)
         }
+    }
+
+    /// Whether the app is writing this meeting a title in place of the one
+    /// it gave: the pass's summary step, or a catch-up summary. A title the
+    /// user typed is kept, and stays still.
+    private var writingTitle: Bool {
+        if let run = coordinator.transcribing, run.id == meeting.id {
+            return run.progress == .summarising && meeting.titleSource == .app
+        }
+        return coordinator.summarising.contains(meeting.id) && (meeting.titleSource == .app || meeting.titleSource == .roster)
     }
 
     /// "thursday 24 september · 10:21–10:32".
@@ -486,20 +533,27 @@ struct MeetingPage: View {
         let time = Date.FormatStyle.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
         if recording { return "\(day) · \(meeting.started.formatted(time))– · live" }
         let end = meeting.ended ?? meeting.started.addingTimeInterval(Double(meeting.durationMs) / 1000)
-        return "\(day) · \(meeting.started.formatted(time))–\(end.formatted(time)) · \(Meeting.durationLabel(meeting.duration))"
+        // A word joiner after the dash keeps the two times on one line.
+        return "\(day) · \(meeting.started.formatted(time))–\u{2060}\(end.formatted(time)) · \(Meeting.durationLabel(meeting.duration))"
     }
 
     /// How far its transcription has got, what it still needs, or its summary.
     @ViewBuilder private var state: some View {
         switch MeetingState.phase(meeting, coordinator: coordinator, store: store, diarizer: DiarizerModelStore.shared) {
         case .transcribing(let run):
-            HStack(spacing: 12) {
-                Text(run.stopRequested ? "pausing…" : run.progress.label)
+            // Finding speakers and summarising show in the square, the
+            // people and the title, not in words. A pause takes effect
+            // between chunks, so it shows only while there are chunks left.
+            if case .transcribing = run.progress {
+                HStack(spacing: 12) {
+                    // As wide as at 100%, so the bar and pause hold still as the percentage grows.
+                    ZStack(alignment: .leading) {
+                        Text(MeetingTranscriber.Progress.transcribing(1).label).hidden()
+                        Text(run.stopRequested ? "pausing…" : run.progress.label)
+                    }
                     .font(Square.mono(12))
                     .monospacedDigit()
                     .foregroundStyle(DesignTokens.Colors.ink2)
-                // A pause takes effect between chunks, so only while there are chunks left.
-                if case .transcribing = run.progress {
                     SquareBar(fraction: run.fraction, width: 220)
                     if !run.stopRequested {
                         Button("pause") { coordinator.stopTranscribing(meeting.id) }
@@ -511,20 +565,20 @@ struct MeetingPage: View {
         case .queued:
             Text(MeetingPhase.queuedLabel).font(Square.sans(14)).foregroundStyle(DesignTokens.Colors.ink3)
         case .summarising:
-            Text(MeetingPhase.summarisingLabel).font(Square.sans(14)).foregroundStyle(DesignTokens.Colors.ink3)
+            EmptyView()
         case .needs:
             MeetingChips(meeting: meeting)
         // The rail names unknown speakers here, so the summary shows over them.
         case .unknownSpeakers, .summary:
             if let summary = meeting.summary, !summary.isEmpty {
-                Text(summary)
-                    .font(Square.sans(15))
+                SquareDescramble(text: summary, font: Square.sans(15), arriving: summary != openedSummary)
                     .lineSpacing(6)
                     .foregroundStyle(DesignTokens.Colors.ink)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-        case .none:
+        // The rail's call line names the call.
+        case .live, .none:
             EmptyView()
         }
     }
@@ -533,7 +587,10 @@ struct MeetingPage: View {
 
     private var rail: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !people.isEmpty {
+            if findingSpeakers {
+                SquareSubhead(text: "people", first: true)
+                findingPeople
+            } else if !people.isEmpty {
                 let fingerprint = meeting.fingerprint
                 SquareSubhead(text: "people", first: true)
                 VStack(spacing: 8) {
@@ -542,6 +599,14 @@ struct MeetingPage: View {
                     }
                 }
                 .onChange(of: name) { old, new in typed(old, new) }
+                let offered = suggested.filter { id, _ in people.contains { $0.id == id && SpeakerAssign.isUnknown($0) } }
+                if offered.count > 1 {
+                    Button("accept all") { store.assign(offered.mapValues { .name($0) }, in: meeting.id) }
+                        .buttonStyle(SquareButtonStyle(small: true))
+                        .help("gives each speaker the name under it")
+                        .padding(.top, 12)
+                }
+                if learningVoices || (settings.offersLearnVoices() && !SpeakerAssign.unknown(in: meeting).isEmpty) { voicesOffer }
             }
             if !backgroundVoices.isEmpty {
                 SquareSubhead(text: SpeakerAssign.backgroundLabel, first: people.isEmpty)
@@ -583,6 +648,7 @@ struct MeetingPage: View {
     }
 
     private static let nameHeight: CGFloat = 20
+    private static let personNameWidth: CGFloat = 144
 
     /// The speakers in the people list: everyone but the background voices.
     private var people: [Meeting.Speaker] { meeting.speakers.filter { $0.background != true } }
@@ -641,20 +707,8 @@ struct MeetingPage: View {
                         .help(unknown ? "name" : speaker.name)
                     }
                 }
-                .frame(width: 144, alignment: .leading)
-                Rectangle()
-                    .fill(DesignTokens.Colors.inkA08)
-                    .frame(height: 6)
-                    .overlay(alignment: .leading) {
-                        GeometryReader { geo in
-                            Rectangle().fill(colour).frame(width: geo.size.width * share)
-                        }
-                    }
-                Text("\(Int((share * 100).rounded()))%")
-                    .font(Square.mono(11))
-                    .monospacedDigit()
-                    .foregroundStyle(DesignTokens.Colors.ink2)
-                    .frame(width: 34, alignment: .trailing)
+                .frame(width: MeetingPage.personNameWidth, alignment: .leading)
+                talkShare(share, fill: .colour(colour))
             }
             if naming == speaker.id {
                 SpeakerNames(meetingID: meeting.id, clips: clips, clip: clip, options: nameOptions, pick: pick,
@@ -671,6 +725,79 @@ struct MeetingPage: View {
                 .buttonStyle(.plain)
                 .help("matched by voice · click to accept")
             }
+        }
+    }
+
+    /// A speaker's share of the talking: their bar, and the percentage.
+    @ViewBuilder private func talkShare(_ share: Double, fill: SquareTalkBar.Fill) -> some View {
+        SquareTalkBar(share: share, fill: fill)
+        Text("\(Int((share * 100).rounded()))%")
+            .font(Square.mono(11))
+            .monospacedDigit()
+            .foregroundStyle(DesignTokens.Colors.ink2)
+            .frame(width: 34, alignment: .trailing)
+    }
+
+    private var findingSpeakers: Bool {
+        guard let run = coordinator.transcribing, run.id == meeting.id else { return false }
+        return run.progress == .findingSpeakers
+    }
+
+    /// While the speakers are found: each recording's share of the talking,
+    /// yours in ink and the call's shuffling colours until it splits into
+    /// the people on it.
+    private var findingPeople: some View {
+        let talk = Dictionary(grouping: meeting.paragraphs, by: \.speaker).mapValues { $0.reduce(0) { $0 + max(0, $1.endMs - $1.startMs) } }
+        let total = max(1, talk.values.reduce(0, +))
+        return VStack(spacing: 8) {
+            ForEach(meeting.tracks.map(\.role), id: \.self) { role in
+                HStack(spacing: 10) {
+                    Text(MeetingTranscriber.defaultName(for: role))
+                        .font(Square.mono(12))
+                        .foregroundStyle(DesignTokens.Colors.ink)
+                        .lineLimit(1)
+                        .frame(width: MeetingPage.personNameWidth, height: MeetingPage.nameHeight, alignment: .leading)
+                    talkShare(Double(talk[MeetingTranscriber.speakerID(for: role)] ?? 0) / Double(total),
+                              fill: role == .mic ? .colour(DesignTokens.Colors.ink) : .shuffling)
+                }
+            }
+        }
+    }
+
+    /// Offers "learn voices" under the people while one is unknown. Not now
+    /// puts it away for a month.
+    private var voicesOffer: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if learningVoices {
+                HStack(spacing: 10) {
+                    SquarePuffLoader(side: 20)
+                    Text("learning voices").font(Square.mono(11)).foregroundStyle(DesignTokens.Colors.ink3)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("name speakers by voice?").font(Square.sans(13)).foregroundStyle(DesignTokens.Colors.ink)
+                    Text("matches voices to people you've named · voiceprints stay on this mac").font(Square.mono(11)).foregroundStyle(DesignTokens.Colors.ink3)
+                }
+                HStack(spacing: 8) {
+                    Button("turn on", action: learnVoices).buttonStyle(SquareButtonStyle(kind: .primary, small: true))
+                    Button("not now") { settings.meetingLearnVoicesDeclined = .now }.buttonStyle(SquareButtonStyle(kind: .quiet, small: true))
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(Rectangle().strokeBorder(DesignTokens.Colors.ink, lineWidth: DesignTokens.hairline))
+        .padding(.top, 14)
+    }
+
+    /// Switches "learn voices" on and learns every kept meeting, so this
+    /// page's unknown speakers get their suggestions when it is done.
+    private func learnVoices() {
+        settings.meetingLearnVoices = true
+        learningVoices = true
+        Task {
+            await store.learnVoices()
+            learningVoices = false
         }
     }
 
@@ -798,6 +925,7 @@ struct MeetingPage: View {
         if sources.contains(.captions) { return "captions" }
         if sources.contains(.speaking) { return "speaking indicator" }
         if sources.contains(.roster) { return "who was there" }
+        if sources.contains(.voice) { return "voice" }
         if sources.contains(.user) { return "you" }
         return nil
     }
@@ -835,10 +963,19 @@ struct MeetingPage: View {
 
 extension SquareFingerprint.Content {
     /// What a meeting's square shows for where it has got to: `fingerprint`
-    /// (the page's, or the list's folded one) once it is transcribed.
+    /// (the page's, or the list's folded one) once it is transcribed; the
+    /// words it has so far while it is; the call's cells shuffling while the
+    /// speakers are found; and their colours from when they are saved.
     @MainActor static func of(_ meeting: Meeting, _ fingerprint: MeetingFingerprint?, coordinator: MeetingCoordinator) -> Self {
         if coordinator.recording?.id == meeting.id { return .recording }
-        if let run = coordinator.transcribing, run.id == meeting.id { return .transcribing(run.fraction) }
+        if let run = coordinator.transcribing, run.id == meeting.id {
+            guard let fingerprint else { return .transcribing(run.fraction) }
+            return switch run.progress {
+            case .transcribing: .heard(fingerprint, run.fraction)
+            case .findingSpeakers: .finding(fingerprint)
+            case .summarising: .done(fingerprint)
+            }
+        }
         switch meeting.transcription.state {
         case .failed: return .failed
         case .pending, .running: return .transcribing(0)

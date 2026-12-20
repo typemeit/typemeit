@@ -16,6 +16,9 @@ final class OverlayModel {
         /// The text had nowhere to land. `cantType` when the paste itself could
         /// not be posted, which means the accessibility grant is missing.
         case copyPrompt(cantType: Bool)
+        /// The store build put the transcript on the clipboard for the user
+        /// to paste, since it presses no keys (`Sandbox.postsKeys`).
+        case copied
         case learned(batchId: UUID, words: [String])
         case undone
         /// An update is downloaded and waiting for the install button.
@@ -108,7 +111,7 @@ final class OverlayModel {
         switch state {
         case .hidden: .none
         case .arming, .recording, .pinned, .transcribing, .cleaningUp: .cloud
-        case .copyPrompt, .learned, .undone, .updateReady, .updateFailed, .micFailed: .pill
+        case .copyPrompt, .copied, .learned, .undone, .updateReady, .updateFailed, .micFailed: .pill
         case .meetingPrompt, .meetingSystemAudioOff, .meetingSaved, .meetingHooksDone, .meetingTranscribeAsk, .meetingFailed, .meetingDiskFull, .meetingResumed, .meetingFolderUnavailable, .claudeCheckFailed: .pill
         case .meetingQuestion, .meetingAsking, .meetingAnswer: .pill
         }

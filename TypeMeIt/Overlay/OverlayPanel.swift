@@ -130,6 +130,7 @@ final class OverlayPanel {
         updateClickThrough()
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.1
+            ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
             panel.animator().alphaValue = 1
         }
     }
@@ -170,7 +171,7 @@ final class OverlayPanel {
         if shrinking, model.departedAt == nil { model.departedAt = Date() }
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = shrinking ? PuffView.departureDuration : DesignTokens.Duration.n1
-            ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
             panel.animator().alphaValue = 0
         }, completionHandler: { [weak self] in
             Task { @MainActor in

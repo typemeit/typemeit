@@ -46,6 +46,7 @@ enum MediaPause {
     }
 
     static func pause() {
+        guard Sandbox.postsKeys else { return }
         switch press {
         case .paused:
             return

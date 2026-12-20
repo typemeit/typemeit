@@ -87,8 +87,11 @@ enum EchoFold {
         var droppedFromOthers: Int
     }
 
-    /// `micEnvelope` and `othersEnvelope` are RMS at `envelopeHz`, over meeting time.
-    static func fold(mic: [Transcriber.Word], others: [Transcriber.Word], micEnvelope: [Float], othersEnvelope: [Float], envelopeHz: Int) -> Result {
+    /// `micEnvelope` and `othersEnvelope` are RMS at `envelopeHz`, over meeting
+    /// time. `lag` is read from them when not given; a caller folding a
+    /// meeting a stretch at a time reads it once.
+    static func fold(mic: [Transcriber.Word], others: [Transcriber.Word], micEnvelope: [Float], othersEnvelope: [Float], envelopeHz: Int,
+                     lag: EchoLag? = nil) -> Result {
         let pairs = matches(mic: mic, others: others)
         var dropMic: Set<Int> = []
         var dropOthers: Set<Int> = []
@@ -101,7 +104,7 @@ enum EchoFold {
             }
         }
         let keptOthers = others.enumerated().filter { !dropOthers.contains($0.offset) }.map(\.element)
-        let lag = EchoLag.read(micEnvelope: micEnvelope, othersEnvelope: othersEnvelope, envelopeHz: envelopeHz)
+        let lag = lag ?? EchoLag.read(micEnvelope: micEnvelope, othersEnvelope: othersEnvelope, envelopeHz: envelopeHz)
         let envelopes = Envelopes(mic: micEnvelope, others: othersEnvelope, hz: envelopeHz)
         for island in islands(mic.indices.filter { !dropMic.contains($0) }, of: mic)
         where isEcho(island.map { mic[$0] }, others: keptOthers, lag: lag, envelopes: envelopes) {

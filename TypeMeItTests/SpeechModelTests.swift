@@ -56,6 +56,13 @@ struct SpeechModelTests {
         #expect(transcript.matcherWords.map(\.confidence) == [0.8, 0.9])
     }
 
+    @Test func nanoWordMarksBecomeSpacesAndItsConfidenceIsDropped() {
+        let words = Transcriber.words(from: [Transcriber.cohereToken(text: "\u{2581}Hello,", start: 0, end: 0.4),
+                                             Transcriber.cohereToken(text: "\u{2581}world.", start: 0.5, end: 0.9)])
+        #expect(words.map(\.text) == ["Hello,", "world."])
+        #expect(Transcriber.Transcript(words: words).matcherWords.map(\.confidence) == [nil, nil])
+    }
+
     @Test func aMacThatFinishedOnboardingWithoutTheCurrentModelNeedsTheUpgrade() {
         #expect(ModelStore.needsUpgrade(onboardingComplete: true, currentInstalled: false))
         #expect(!ModelStore.needsUpgrade(onboardingComplete: true, currentInstalled: true))

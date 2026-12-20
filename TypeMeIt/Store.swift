@@ -30,11 +30,14 @@ final class Store {
     private(set) var revision = 0
     private(set) var learned: [LearnedWord] = []
 
-    private var learnedURL: URL { SupportPaths.directory.appendingPathComponent("learned-words.json") }
+    static let learnedName = "learned-words.json"
+    /// The files read and written; a debug build's fixtures point them elsewhere.
+    private var historyURL = SupportPaths.historyFile
+    private var learnedURL = SupportPaths.directory.appendingPathComponent(Store.learnedName)
 
     private init() {
         try? FileManager.default.createDirectory(at: SupportPaths.directory, withIntermediateDirectories: true)
-        history = load(SupportPaths.historyFile) ?? []
+        history = load(historyURL) ?? []
         learned = load(learnedURL) ?? []
     }
 
@@ -62,7 +65,7 @@ final class Store {
         guard limit >= 0 else { return }
         history.append(entry)
         prune(limit: limit)
-        save(history, to: SupportPaths.historyFile)
+        save(history, to: historyURL)
     }
 
     /// A limit of 0 keeps everything.
@@ -82,7 +85,7 @@ final class Store {
     func update(_ entry: HistoryEntry) {
         guard let i = history.firstIndex(where: { $0.id == entry.id }) else { return }
         history[i] = entry
-        save(history, to: SupportPaths.historyFile)
+        save(history, to: historyURL)
     }
 
     func delete(id: UUID) {
@@ -92,7 +95,7 @@ final class Store {
     func delete(ids: Set<UUID>) {
         RecordingArchive.delete(history.filter { ids.contains($0.id) }.compactMap(\.recordingFile))
         history.removeAll { ids.contains($0.id) }
-        save(history, to: SupportPaths.historyFile)
+        save(history, to: historyURL)
     }
 
     /// Deletes a dictation's audio and keeps its text.
@@ -100,33 +103,37 @@ final class Store {
         guard let i = history.firstIndex(where: { $0.id == id }), let file = history[i].recordingFile else { return }
         RecordingArchive.delete([file])
         history[i].recordingFile = nil
-        save(history, to: SupportPaths.historyFile)
+        save(history, to: historyURL)
     }
 
     func deleteAllHistory() {
         history.removeAll()
+        #if DEBUG
+        // A fixture's dictations have no audio, and the archive is the real one.
+        if historyURL != SupportPaths.historyFile { save(history, to: historyURL); return }
+        #endif
         RecordingArchive.deleteAll()
-        save(history, to: SupportPaths.historyFile)
+        save(history, to: historyURL)
     }
 
     func toggleStar(id: UUID) {
         guard let i = history.firstIndex(where: { $0.id == id }) else { return }
         history[i].starred.toggle()
-        save(history, to: SupportPaths.historyFile)
+        save(history, to: historyURL)
     }
 
     func setEdited(id: UUID, text: String) {
         guard let i = history.firstIndex(where: { $0.id == id }) else { return }
         history[i].edited = text
         history[i].editedAt = Date()
-        save(history, to: SupportPaths.historyFile)
+        save(history, to: historyURL)
     }
 
     /// What became of the question a dictation asked by name.
     func setQuestion(_ question: Meeting.Question, onDictation id: UUID) {
         guard let i = history.firstIndex(where: { $0.id == id }) else { return }
         history[i].question = question
-        save(history, to: SupportPaths.historyFile)
+        save(history, to: historyURL)
     }
 
     var newest: HistoryEntry? { history.last }
@@ -202,3 +209,16 @@ final class Store {
         if changed { save(learned, to: learnedURL) }
     }
 }
+
+#if DEBUG
+extension Store {
+    /// Reads the dictations and learned words from `folder` instead of the
+    /// real files, and writes any change there, until called with nil.
+    func showFixture(in folder: URL?) {
+        historyURL = folder?.appendingPathComponent(SupportPaths.historyFile.lastPathComponent) ?? SupportPaths.historyFile
+        learnedURL = (folder ?? SupportPaths.directory).appendingPathComponent(Store.learnedName)
+        history = load(historyURL) ?? []
+        learned = load(learnedURL) ?? []
+    }
+}
+#endif

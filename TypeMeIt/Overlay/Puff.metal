@@ -407,6 +407,34 @@ static half4 render(float2 position, float2 size, float time, float expansion, f
     return half4(half3(rgb * a), half(a));
 }
 
+// MARK: Smoke screen
+
+// Opacity of the smoke behind the website's panels and the app's windows at
+// `p`, in points (CSS pixels on the website), 0...1. Broad, slow noise says
+// where banks of smoke lie; the puff's flow noise eats into them, hardest
+// where they are thin, and its billows round off what is left, as the puff's
+// own body does. `seed` picks which smoke.
+static float screenDensity(float2 p, float time, float seed) {
+    // 1400 points across one unit of the puff's noise.
+    float2 uv = p / 1400.0 + float2(13.1, 7.7) * seed;
+    float bank = smoothstep(-0.5, 0.2, fbm(float3(uv * 0.9, 5.0 + time * 0.03)));
+    float n = flowNoise(uv, 0.0, time, radius(0.5));
+    float density = bank * (1.0 - (0.38 + 0.55 * (1.0 - bank)) * (1.0 - n));
+    return 1.0 - exp(-1.9 * billow(uv, time, max(0.0, density - 0.05)));
+}
+
+// Distance from `p` to the box `box` (x, y, width, height), 0 inside it.
+static float boxDistance(float2 p, float4 box) {
+    float2 extent = 0.5 * box.zw;
+    return length(max(abs(p - box.xy - extent) - extent, 0.0));
+}
+
+// Half a step of 8-bit alpha either way at pixel `p`, added to the smoke's
+// opacity so its soft gradients don't band.
+static float dither(float2 p) {
+    return (hash33(float3(p, 0.0)).x - 0.5) / 255.0;
+}
+
 } // namespace smoke
 
 /// position, color: supplied by SwiftUI. The remaining arguments are
@@ -433,4 +461,36 @@ static half4 render(float2 position, float2 size, float time, float expansion, f
     float across = dot(uv, float2(cos(lean), sin(lean))) - drift + ruffle;
     half4 side = mix(tint, other, half(smoothstep(-0.06 * R, 0.06 * R, across)));
     return half4(white.rgb * side.rgb, white.a) * side.a;
+}
+
+/// How clear of words the smoke screen is at `position`, 0...1. `layouts`
+/// holds one or more layouts of boxes, each as its share of the clearing, its
+/// box count, then four floats a box (x, y, width, height); the shares sum to
+/// 1, so the clearing can fade from one layout to the next. Within a layout
+/// the smoke thins to nothing within `fade` points of its nearest box.
+static float clearance(float2 position, device const float *layouts, int count, float fade) {
+    float clear = 0.0;
+    int i = 0;
+    while (i + 1 < count) {
+        float share = layouts[i];
+        int end = min(count, i + 2 + 4 * int(layouts[i + 1]));
+        float d = fade;
+        for (i += 2; i + 3 < end; i += 4) {
+            d = min(d, smoke::boxDistance(position, float4(layouts[i], layouts[i + 1], layouts[i + 2], layouts[i + 3])));
+        }
+        i = end;
+        clear += share * smoothstep(0.0, fade, d);
+    }
+    return clear;
+}
+
+/// The smoke screen (smoke::screenDensity) in `ink` at `opacity`, behind a
+/// window's content, having flowed `offset` points, kept off words by
+/// `clearance` over `layouts`. Draw it over paper.
+[[stitchable]] half4 smokeScreen(float2 position, half4 color, float time, float2 offset, float seed, float fade, device const float *layouts, int count, half4 ink, float opacity) {
+    float clear = clearance(position, layouts, count, fade);
+    if (clear <= 0.0) { return half4(0.0); }
+    float s = smoke::screenDensity(position - offset, time, seed) * clear;
+    if (s <= 0.0) { return half4(0.0); }
+    return ink * half(max(0.0, opacity * s + smoke::dither(position)));
 }

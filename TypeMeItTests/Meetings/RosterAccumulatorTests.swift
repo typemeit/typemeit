@@ -67,6 +67,15 @@ struct RosterAccumulatorTests {
             call: "bcd-efgh-ijk", name: "Design review"))
     }
 
+    @Test func onlyTheLockedCodeReadAgainShowsThisCall() {
+        var a = RosterAccumulator(minimumSpanMs: 250)
+        #expect(!a.showsThisCall(RosterReading()))
+        a.add(RosterReading(call: "bcd-efgh-ijk"), atMs: 0)
+        #expect(a.showsThisCall(RosterReading(call: "bcd-efgh-ijk")))
+        #expect(!a.showsThisCall(RosterReading(call: "cde-fghi-jkl")))
+        #expect(!a.showsThisCall(RosterReading()))
+    }
+
     @Test func anotherCallsNameIsLeftOutWhenNoCodeWasRead() {
         var a = RosterAccumulator(minimumSpanMs: 250)
         let first = a.add(RosterReading(roster: ["Rafael"], name: "Design review"), atMs: 0)

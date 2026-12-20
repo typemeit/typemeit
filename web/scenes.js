@@ -78,6 +78,7 @@
       if (this.leaving && this.current && !reduceMotion) {
         const top = [this.sent, this.typed].find((img) => img.src && +img.style.opacity === 1) ?? this.empty;
         this.leaving.classList.remove("go");
+        this.leaving.classList.toggle("picked", this.pinned);
         this.leaving.src = top.src;
         this.leaving.style.opacity = 1;
         void this.el.offsetWidth;
@@ -184,7 +185,7 @@
         if (start === null || scene.restart || now - drawn > 0.5) { start = now; scene.restart = false; scene.cycles = 0; scene.rest(); }
         drawn = now;
         const { level, phase } = scene.step(now - start);
-        canvas.style.opacity = phase === 1 || phase === 2 ? 1 : 0;
+        canvas.classList.toggle("on", phase === 1 || phase === 2);
         for (const k of keys) k.classList.toggle("down", phase === 1);
         return level;
       },

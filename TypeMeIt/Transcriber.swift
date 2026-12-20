@@ -1,15 +1,21 @@
 import FluidAudio
 import Foundation
 
-/// Parakeet Ultra on the Neural Engine through FluidAudio's Core ML build.
-/// One model, loaded on first use and kept for the life of the app. Runs
+/// The speech model `ModelStore.active` names, through FluidAudio's Core ML
+/// builds: Parakeet Ultra, or Cohere Transcribe 2.0 Nano when chosen in
+/// settings. Loaded on first use and kept until the active model changes. Runs
 /// are serialised here, one at a time, whichever of dictation or a meeting
 /// chunk asks: the manager is an actor, but a run suspends the caller, and
 /// two interleaved runs would share its caches.
 actor Transcriber {
     static let shared = Transcriber()
 
-    private var manager: AsrManager?
+    private enum Engine {
+        case parakeet(AsrManager)
+        case cohere(CoherePipeline, CoherePipeline.LoadedModels)
+    }
+
+    private var loaded: (model: SpeechModel, engine: Engine)?
     private let meetingAbortFlag = AbortFlag()
     /// Callers waiting for the run in flight, in order.
     private var runWaiters: [CheckedContinuation<Void, Never>] = []
@@ -24,29 +30,52 @@ actor Transcriber {
 
     enum Error: Swift.Error, LocalizedError {
         case aborted
-        var errorDescription: String? { "Transcription cancelled" }
+        case noModel
+        var errorDescription: String? {
+            switch self {
+            case .aborted: "Transcription cancelled"
+            case .noModel: "No speech model is installed"
+            }
+        }
     }
+
+    /// Nano's longest window, cut at the quietest point: the windows its
+    /// eval ran (Scripts/asr-eval/cohereasr, `pause`). A choice: FluidAudio's
+    /// English default slides 35 s windows instead.
+    private static let cohereWindowSeconds: Float = 30
 
     private init() {}
 
-    private func ensureLoaded() async throws -> AsrManager {
-        if let manager { return manager }
+    private func ensureLoaded() async throws -> Engine {
+        guard let model = ModelStore.active else { throw Error.noModel }
+        if let loaded, loaded.model == model { return loaded.engine }
+        // The old model goes first, so two are never in memory at once.
+        loaded = nil
         let started = ContinuousClock.now
-        let models = try AsrModels.loadLocal(from: ModelStore.directory, version: .ultra)
-        let readFromDisk = ContinuousClock.now - started
-        let loaded = AsrManager(config: .default)
-        try await loaded.loadModels(models)
-        let loadedIntoCoreML = ContinuousClock.now - started - readFromDisk
-        // The first run on a fresh load compiles for the Neural Engine, which
-        // takes seconds; done here, the first dictation does not pay for it.
-        var state = try TdtDecoderState(decoderLayers: await loaded.decoderLayerCount)
-        _ = try? await loaded.transcribe([Float](repeating: 0, count: Int(AudioCapture.targetFormat.sampleRate)), decoderState: &state)
-        manager = loaded
+        let warmUp = [Float](repeating: 0, count: Int(AudioCapture.targetFormat.sampleRate))
+        let engine: Engine
+        switch model {
+        case .ultra:
+            let models = try AsrModels.loadLocal(from: model.directory, version: .ultra)
+            let manager = AsrManager(config: .default)
+            try await manager.loadModels(models)
+            // The first run on a fresh load compiles for the Neural Engine, which
+            // takes seconds; done here, the first dictation does not pay for it.
+            var state = try TdtDecoderState(decoderLayers: await manager.decoderLayerCount)
+            _ = try? await manager.transcribe(warmUp, decoderState: &state)
+            engine = .parakeet(manager)
+        case .nano:
+            let models = try await CoherePipeline.loadModels(encoderDir: model.directory, decoderDir: model.directory, vocabDir: model.directory,
+                                                             model: .transcribe2Nano)
+            let pipeline = CoherePipeline()
+            _ = try? await pipeline.transcribe(audio: warmUp, models: models)
+            engine = .cohere(pipeline, models)
+        }
+        loaded = (model, engine)
         Log.transcriber.info("Model loaded in \(ContinuousClock.now - started)")
-        let total = ContinuousClock.now - started
-        DebugLog.write("Speech model loaded in \(total.milliseconds) ms: \(readFromDisk.milliseconds) ms reading, \(loadedIntoCoreML.milliseconds) ms in Core ML, \((total - readFromDisk - loadedIntoCoreML).milliseconds) ms first run")
-        await ModelStore.shared.modelLoaded()
-        return loaded
+        DebugLog.write("Speech model \(model.pin.version) loaded in \((ContinuousClock.now - started).milliseconds) ms")
+        await ModelStore.modelLoaded(model)
+        return engine
     }
 
     func preload() async {
@@ -193,18 +222,37 @@ actor Transcriber {
         let queued = ContinuousClock.now - asked
         if queued > Fixed.slowTranscriberWait { DebugLog.write("Transcription waited \(queued.milliseconds) ms for the speech model's turn") }
         if aborted() { throw Error.aborted }
-        let loaded = try await ensureLoaded()
-        var state = try TdtDecoderState(decoderLayers: await loaded.decoderLayerCount)
-        let result: ASRResult
-        do {
-            result = try await loaded.transcribe(pcm, decoderState: &state)
-        } catch ASRError.invalidAudioData {
-            // Shorter than the model's minimum: nothing was said.
-            return Transcript(words: [])
+        let tokens: [Token]
+        switch try await ensureLoaded() {
+        case .parakeet(let manager):
+            var state = try TdtDecoderState(decoderLayers: await manager.decoderLayerCount)
+            let result: ASRResult
+            do {
+                result = try await manager.transcribe(pcm, decoderState: &state)
+            } catch ASRError.invalidAudioData {
+                // Shorter than the model's minimum: nothing was said.
+                return Transcript(words: [])
+            }
+            if aborted() { throw Error.aborted }
+            guard let timings = result.tokenTimings else { return Transcript(text: result.text.trimmingCharacters(in: .whitespacesAndNewlines)) }
+            tokens = timings.map { Token(text: $0.token, confidence: $0.confidence, start: $0.startTime, end: $0.endTime) }
+        case .cohere(let pipeline, let models):
+            let result = try await pipeline.transcribeLong(audio: pcm, models: models, language: .english, transcriptMode: .verbatim,
+                                                           chunking: .pauseAligned(maxSeconds: Transcriber.cohereWindowSeconds))
+            if aborted() { throw Error.aborted }
+            if let error = result.alignmentError { DebugLog.write("Word times failed: \(error)") }
+            guard let timings = result.tokenTimings else { return Transcript(text: result.text.trimmingCharacters(in: .whitespacesAndNewlines)) }
+            tokens = timings.map { Transcriber.cohereToken(text: $0.token, start: $0.startTime, end: $0.endTime) }
         }
-        if aborted() { throw Error.aborted }
-        guard let timings = result.tokenTimings else { return Transcript(text: result.text.trimmingCharacters(in: .whitespacesAndNewlines)) }
-        return Transcript(words: Transcriber.words(from: timings.map { Token(text: $0.token, confidence: $0.confidence, start: $0.startTime, end: $0.endTime) }))
+        return Transcript(words: Transcriber.words(from: tokens))
+    }
+
+    /// Nano times whole words, each starting with "▁" where Parakeet's
+    /// tokens start with a space. Its confidence is 0 on nearly every word
+    /// (31,304 of 31,306 on the eval's meetings), so none is kept: the
+    /// matcher treats the word as unknown.
+    static func cohereToken(text: String, start: TimeInterval, end: TimeInterval) -> Token {
+        Token(text: text.replacingOccurrences(of: "\u{2581}", with: " "), confidence: .nan, start: start, end: end)
     }
 
     private func acquire() async {

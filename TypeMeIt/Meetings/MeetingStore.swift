@@ -25,7 +25,13 @@ final class MeetingStore {
     @ObservationIgnored private var watcher: DispatchSourceFileSystemObject?
     @ObservationIgnored private var watchedPath: String?
 
+    #if DEBUG
+    /// A folder of made-up meetings shown in place of the real ones (`DebugData`).
+    var fixtureRoot: URL? { didSet { reload() } }
+    var publishedRoot: URL { fixtureRoot ?? SupportPaths.meetingsRoot }
+    #else
     var publishedRoot: URL { SupportPaths.meetingsRoot }
+    #endif
 
     private init() {
         reload()
@@ -44,6 +50,9 @@ final class MeetingStore {
         let root = publishedRoot
         folderAvailable = FileManager.default.fileExists(atPath: root.path) || MeetingFolder.parentResolves(root)
         var found: [(URL, Meeting)] = MeetingFolder.meetings(under: MeetingFolder.stagingRoot)
+        #if DEBUG
+        if fixtureRoot != nil { found = [] }
+        #endif
         if folderAvailable { found += MeetingFolder.meetings(under: root) }
         var byId: [UUID: (URL, Meeting)] = [:]
         for (url, meeting) in found { byId[meeting.id] = (url, meeting) }
@@ -166,6 +175,21 @@ final class MeetingStore {
         return assigned
     }
 
+    /// Several speakers' choices at once, saved once.
+    func assign(_ choices: [String: SpeakerAssign.Choice], in id: UUID) {
+        guard var meeting = meeting(id) else { return }
+        for (speaker, choice) in choices.sorted(by: { $0.key < $1.key }) { meeting = SpeakerAssign.apply(choice, to: speaker, in: meeting) }
+        save(meeting)
+    }
+
+    /// Names the speakers the voice model is sure of (`SpeakerAssign.nameByVoice`),
+    /// saving only when one was still unknown.
+    func nameByVoice(_ names: [String: String], in id: UUID) {
+        guard let meeting = meeting(id) else { return }
+        let named = SpeakerAssign.nameByVoice(names, in: meeting)
+        if named != meeting { save(named) }
+    }
+
     /// Moves the folders to the Trash. A meeting being recorded or
     /// transcribed is left alone: its files are still being written.
     /// Deletes a meeting's kept audio and keeps its transcript, leaving it as
@@ -254,9 +278,9 @@ final class MeetingStore {
 
     /// Done meetings with kept audio whose voices are not learned yet, for
     /// `VoiceLibrary.learnMissing`.
-    func learnVoices() {
+    func learnVoices() async {
         let done = meetings.filter(\.isDone).compactMap { meeting in folders[meeting.id].map { (meeting: meeting, folder: $0) } }
-        Task { await VoiceLibrary.shared.learnMissing(done) }
+        await VoiceLibrary.shared.learnMissing(done)
     }
 
     /// Every done, unpublished meeting: at launch and whenever the folder

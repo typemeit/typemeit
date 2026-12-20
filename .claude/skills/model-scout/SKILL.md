@@ -21,14 +21,14 @@ model to update it.
 
 | Role | Model | Configured at | Eval that proves "better" |
 |---|---|---|---|
-| Speech recognition | FluidAudio Parakeet Ultra (Core ML, Neural Engine), HF revision `95eaa59a`, via FluidAudio 0.18.5 | `TypeMeIt/ModelStore.swift`, `Scripts/asr-model.sh`, `project.yml` | `make asr-eval` (Scripts/asr-eval): WER against an AssemblyAI reference with disagreements hand-checked; add the candidate as one file in `systems/` |
+| Speech recognition | FluidAudio Parakeet Ultra (Core ML, Neural Engine), HF revision `95eaa59a`, the default; Cohere Transcribe 2.0 Nano (FluidAudio q8 Core ML export), HF revision `98f452ae`, opt in from settings; both via FluidAudio 0.18.7 | `TypeMeIt/ModelStore.swift`, `Scripts/asr-model.sh`, `project.yml` | `make asr-eval` (Scripts/asr-eval): WER against an AssemblyAI reference with disagreements hand-checked; add the candidate as one file in `systems/` |
 | Clean-up | Apple Foundation Models, permissive guardrails | `TypeMeIt/PostProcessor.swift` | `make eval` (Scripts/cleanup-eval) |
 | Meeting summaries and titles | Apple Foundation Models | `TypeMeIt/Meetings/MeetingSummary.swift` | `make meeting-eval` |
 | Opening "Can" check | Apple Foundation Models | `TypeMeIt/OpeningCan.swift` | `make eval` cases |
 | Diarization | Nemotron 3 Diarization, CoreML offline, weights `ga-2026-09-23` | `TypeMeIt/Meetings/Diarizer.swift`, `DiarizerModelStore.swift` | `make asr-eval ARGS=score`: wrong-speaker word rate vs AssemblyAI labels. The Nemotron baseline adapter is still a stub |
 | Ask Claude: finding the question | Claude Haiku via Claude Code (`--model haiku`, no tools or MCP) | `TypeMeIt/Meetings/ClaudeRun.swift` `latestQuestion` | None |
 | Word check: misheard words in past dictations | The Claude Code model picked in settings (`askClaudeModel`, Claude Code's default unless set), no tools or MCP, `--json-schema` output | `TypeMeIt/Meetings/ClaudeRun.swift` `wordCheck`, `TypeMeIt/Learning/WordCheck.swift` | None |
-| Speaker segmentation and embeddings | pyannote community-1 + WeSpeaker 256-d + VBx, via FluidAudio 0.18.5 | `project.yml`, `Diarizer.swift` | None yet. The planned one: re-embed the user's named learned-voice clips with the candidate and score each person's own-neighbour share (of each clip's 10 nearest clips, the share with the same name), the figure the voices map in Insights shows. Outside FluidAudio's VBx clustering a candidate can replace WeSpeaker only where the app embeds spans itself (`Diarizer.voice(of:)`, `SpeakerMerge`, `RoomVoices`, `VoiceLibrary`) |
+| Speaker segmentation and embeddings | pyannote community-1 + WeSpeaker 256-d + VBx, via FluidAudio 0.18.7 | `project.yml`, `Diarizer.swift` | None yet. The planned one: re-embed the user's named learned-voice clips with the candidate and score each person's own-neighbour share (of each clip's 10 nearest clips, the share with the same name), the figure the voices map in Insights shows. Outside FluidAudio's VBx clustering a candidate can replace WeSpeaker only where the app embeds spans itself (`Diarizer.voice(of:)`, `SpeakerMerge`, `RoomVoices`, `VoiceLibrary`) |
 
 The evals use one paid model, tracked the same way:
 

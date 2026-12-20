@@ -66,11 +66,12 @@ struct VoiceNamesTests {
 
     // MARK: Labels
 
-    @Test func theUserAndNamedSpeakersAreLearnedAndNumberedOnesAreNot() {
+    @Test func theUserAndNamedSpeakersAreLearnedAndNumberedOrVoiceNamedOnesAreNot() {
         #expect(VoiceNames.label(of: Meeting.Speaker(id: "you", name: "You", isYou: true, talkMs: 0)) == VoiceNames.youName)
         #expect(VoiceNames.label(of: Meeting.Speaker(id: "s1", name: "Speaker 1", isYou: false, talkMs: 0)) == nil)
         #expect(VoiceNames.label(of: Meeting.Speaker(id: "s2", name: " Ana ", isYou: false, talkMs: 0, nameSource: .user)) == "Ana")
         #expect(VoiceNames.label(of: Meeting.Speaker(id: "s3", name: "Bo", isYou: false, talkMs: 0, nameSource: .speaking)) == "Bo")
+        #expect(VoiceNames.label(of: Meeting.Speaker(id: "s4", name: "Cy", isYou: false, talkMs: 0, nameSource: .voice)) == nil)
     }
 
     @Test func aMergedSpeakersClipsGoToTheSpeakerHoldingItsParagraphs() {
@@ -128,7 +129,7 @@ struct VoiceNamesTests {
             "s3": (0..<5).map { _ in voices.near(1) },
             "s4": (0..<2).map { _ in voices.near(2) },
         ]
-        #expect(VoiceNames.suggestions(for: heard, taken: [], model: model, minimum: 0.5, minimumClips: 3) == ["s1": "Ana", "s3": "Bo"])
-        #expect(VoiceNames.suggestions(for: heard, taken: ["bo"], model: model, minimum: 0.5, minimumClips: 3) == ["s1": "Ana"])
+        #expect(VoiceNames.suggestions(for: heard, taken: [], model: model, minimum: 0.5, minimumClips: 3).mapValues(\.name) == ["s1": "Ana", "s3": "Bo"])
+        #expect(VoiceNames.suggestions(for: heard, taken: ["bo"], model: model, minimum: 0.5, minimumClips: 3).mapValues(\.name) == ["s1": "Ana"])
     }
 }

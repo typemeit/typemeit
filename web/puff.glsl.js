@@ -396,4 +396,32 @@ vec4 render(vec2 position, vec2 size, float time, float expansion, float trail, 
 
     return vec4(vec3(rgb * a), float(a));
 }
+
+// MARK: Smoke screen
+
+// Opacity of the smoke behind the website's panels and the app's windows at
+// 'p', in points (CSS pixels on the website), 0...1. Broad, slow noise says
+// where banks of smoke lie; the puff's flow noise eats into them, hardest
+// where they are thin, and its billows round off what is left, as the puff's
+// own body does. 'seed' picks which smoke.
+float screenDensity(vec2 p, float time, float seed) {
+    // 1400 points across one unit of the puff's noise.
+    vec2 uv = p / 1400.0 + vec2(13.1, 7.7) * seed;
+    float bank = smoothstep(-0.5, 0.2, fbm(vec3(uv * 0.9, 5.0 + time * 0.03)));
+    float n = flowNoise(uv, 0.0, time, radius(0.5));
+    float density = bank * (1.0 - (0.38 + 0.55 * (1.0 - bank)) * (1.0 - n));
+    return 1.0 - exp(-1.9 * billow(uv, time, max(0.0, density - 0.05)));
+}
+
+// Distance from 'p' to the box 'box' (x, y, width, height), 0 inside it.
+float boxDistance(vec2 p, vec4 box) {
+    vec2 extent = 0.5 * box.zw;
+    return length(max(abs(p - box.xy - extent) - extent, 0.0));
+}
+
+// Half a step of 8-bit alpha either way at pixel 'p', added to the smoke's
+// opacity so its soft gradients don't band.
+float dither(vec2 p) {
+    return (hash33(vec3(p, 0.0)).x - 0.5) / 255.0;
+}
 `;

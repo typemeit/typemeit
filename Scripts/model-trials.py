@@ -38,6 +38,8 @@ DESCRIPTION = "Speech, clean-up and speaker models type me it has tested against
 
 def load():
     data = json.loads(SOURCE.read_text())
+    if not data["trials"]:
+        raise SystemExit("no trials: the page and the sitemap date need at least one")
     for index, trial in enumerate(data["trials"]):
         missing = [f for f in NOTE_FIELDS + PUBLIC_FIELDS if not trial.get(f)]
         if missing:
@@ -79,7 +81,9 @@ def inline(text):
     def link(match):
         label, target = match.group(1), match.group(2)
         if target.startswith("https://"):
-            return f'<a href="{html.escape(target)}">{label}</a>'
+            # The target was escaped with the rest of the text; escaping it
+            # again would turn a query string's & into &amp;amp;.
+            return f'<a href="{html.escape(html.unescape(target))}">{label}</a>'
         return label
 
     return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, out)
@@ -100,8 +104,14 @@ def sentence(text):
     return text[:1].upper() + text[1:]
 
 
+def model_name(text):
+    """A model name as HTML. A Hugging Face style "org/model" name may wrap
+    after the slash, which browsers otherwise never break at."""
+    return html.escape(text).replace("/", "/<wbr>")
+
+
 def trial_html(trial, anchor):
-    name = html.escape(trial["name"])
+    name = model_name(trial["name"])
     if trial["url"]:
         name = f'<a href="{html.escape(trial["url"])}">{name}</a>'
     details = "".join(
@@ -124,7 +134,9 @@ def trial_html(trial, anchor):
 def page(data):
     trials = data["trials"]
     newest = max(t["date"] for t in trials)
-    anchors = {}
+    # A repeated name gets -2, -3, ... after its slug, skipping any id already
+    # on the page: "X" twice beside a model named "X-2" still gives three ids.
+    taken_ids = {slug(group) for group in GROUPS}
     sections = []
     for group in GROUPS:
         members = sorted((t for t in trials if t["group"] == group), key=lambda t: t["date"], reverse=True)
@@ -132,17 +144,19 @@ def page(data):
             continue
         rows = []
         for trial in members:
-            anchor = slug(trial["name"])
-            anchors[anchor] = anchors.get(anchor, 0) + 1
-            if anchors[anchor] > 1:
-                anchor = f"{anchor}-{anchors[anchor]}"
+            name_slug = slug(trial["name"])
+            anchor, copy_number = name_slug, 1
+            while anchor in taken_ids:
+                copy_number += 1
+                anchor = f"{name_slug}-{copy_number}"
+            taken_ids.add(anchor)
             rows.append(trial_html(trial, anchor))
         sections.append(f'<section id="{slug(group)}" data-group="{slug(group)}">\n<h2>{sentence(group)}</h2>\n<div>\n'
                         + "\n".join(rows) + "\n</div>\n</section>")
 
     in_use = "".join(
         f'<li><span class="label">{html.escape(sentence(m["group"]))}</span>'
-        f'<span class="in-use-name">{html.escape(m["name"])}</span>'
+        f'<span class="in-use-name">{model_name(m["name"])}</span>'
         f'<span class="in-use-score">{html.escape(m["score"])}</span></li>'
         for m in data["inUse"]
     )
@@ -204,7 +218,7 @@ def page(data):
 <header>
   <a class="home" href="/">← type me it</a>
   <h1>Models</h1>
-  <p class="meta">{len(trials)} trials · Updated {human_date(newest)}</p>
+  <p class="meta">{len(trials):,} {"trial" if len(trials) == 1 else "trials"} · Updated {human_date(newest)}</p>
 </header>
 
 <p class="lead">Every model we've tried against the one type me it runs, tested on our own dictations and meetings. Accuracy comes first, then speed, then memory and CPU, then download size - a new model has to match on accuracy before the rest count.</p>
@@ -212,7 +226,7 @@ def page(data):
 
 <ul class="in-use" aria-label="In the app now">{in_use}</ul>
 
-<nav class="filters" aria-label="Filter trials" hidden><button type="button" data-filter="" aria-pressed="true">All</button>{filters}</nav>
+<nav class="filters" aria-label="Filter trials"><button type="button" data-filter="" aria-pressed="true">All</button>{filters}</nav>
 
 {chr(10).join(sections)}
 
@@ -224,11 +238,11 @@ def page(data):
 </main>
 <script>
 "use strict";
-// Filter buttons: one group or one status at a time. Without the script every
-// trial shows, so the page reads the same to search engines.
+// Filter buttons: one group or one status at a time. Without scripting the
+// bar is not drawn (models.css) and every trial shows, so the page reads the
+// same to search engines.
 {{
   const nav = document.querySelector(".filters");
-  nav.hidden = false;
   nav.addEventListener("click", (event) => {{
     const button = event.target.closest("button");
     if (!button) return;

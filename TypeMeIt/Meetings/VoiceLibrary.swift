@@ -162,8 +162,10 @@ actor VoiceLibrary {
     // MARK: Suggesting
 
     /// A name for each of the meeting's numbered speakers whose voice is
-    /// someone's named in `meetings`, when the model is sure enough.
-    func suggestions(for meeting: Meeting, among meetings: [Meeting]) async -> [String: String] {
+    /// someone's named in `meetings`, from `Fixed.meetingVoiceAskPosterior`.
+    /// Nil when names that changed meanwhile cancelled the training: the
+    /// call made for them has the answer.
+    func suggestions(for meeting: Meeting, among meetings: [Meeting]) async -> [String: VoiceNames.Match]? {
         let unnamed = Set(SpeakerAssign.unknown(in: meeting).map(\.id))
         loadAll()
         guard !unnamed.isEmpty, let file = voices[meeting.id] else { return [:] }
@@ -187,12 +189,14 @@ actor VoiceLibrary {
             }
             let trained = await task.value
             if training?.key == key { training = nil }
+            if task.isCancelled { return nil }
             guard let trained else { return [:] }
             cached = (key, trained)
             model = trained
         }
-        return VoiceNames.suggestions(for: heard.filter { unnamed.contains($0.key) }, taken: Set(meeting.speakers.compactMap(VoiceNames.label(of:))),
-                                      model: model, minimum: Fixed.meetingVoiceSuggestPosterior, minimumClips: Fixed.meetingVoiceMinimumClips)
+        let taken = meeting.speakers.filter { !SpeakerAssign.isUnknown($0) }.map(\.name)
+        return VoiceNames.suggestions(for: heard.filter { unnamed.contains($0.key) }, taken: Set(taken),
+                                      model: model, minimum: Fixed.meetingVoiceAskPosterior, minimumClips: Fixed.meetingVoiceMinimumClips)
     }
 
     /// How likely each person named in `meetings` is to be each of `heard`'s

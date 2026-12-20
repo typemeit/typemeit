@@ -15,7 +15,8 @@ import Foundation
 struct Item: Decodable { let id: String; let path: String }
 /// The dictionary check the app passes (TUNE_DICT=0 leaves it out, to compare).
 let dictionary: (String) -> Bool = ProcessInfo.processInfo.environment["TUNE_DICT"] == "0" ? { _ in false } : { word in MainActor.assumeIsolated { EnglishWord.isKnown(word) } }
-struct WordOut: Codable { let t: String; let c: Float? }
+/// `s` and `e`: the word's start and end in ms, meetings only (dictation's matcher words carry no times).
+struct WordOut: Codable { let t: String; let c: Float?; var s: Int? = nil; var e: Int? = nil }
 struct ClipOut: Encodable { let id: String; let text: String; let ms: Double; let audioSeconds: Double; let matcherMs: Double; var words: [WordOut]? = nil }
 struct TermIn: Decodable { let text: String; let aliases: [String] }
 struct RunOut: Encodable { let clips: [ClipOut]; let loadSeconds: Double; let peakBytes: Int; let rescoreMs: [Double] }
@@ -116,7 +117,11 @@ func transcript(_ pcm: [Float]) async throws -> String {
 }
 
 func dumped(_ pcm: [Float]) async throws -> [WordOut] {
-    if meeting { return try await meetingWords(pcm).map { WordOut(t: $0.text, c: $0.confidence.isNaN ? nil : $0.confidence) } }
+    if meeting {
+        return try await meetingWords(pcm).map {
+            WordOut(t: $0.text, c: $0.confidence.isNaN ? nil : $0.confidence, s: Int(seconds($0.start) * 1000), e: Int(seconds($0.end) * 1000))
+        }
+    }
     return try await Transcriber.shared.transcribeScored(pcm).matcherWords.map { WordOut(t: $0.text, c: $0.confidence) }
 }
 

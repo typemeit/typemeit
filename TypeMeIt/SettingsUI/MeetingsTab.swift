@@ -30,6 +30,8 @@ struct MeetingsTab: View {
     @State private var open: UUID?
     /// The page opens on its first unknown speaker's field.
     @State private var nameOnOpen = false
+    /// The rows' width, which decides how much who and where give way.
+    @State private var rowWidth: CGFloat?
 
     var body: some View {
         Group {
@@ -90,16 +92,17 @@ struct MeetingsTab: View {
                     }
                 }
             } else {
-                let placeWidth = MeetingColumns.place(rows)
-                MeetingColumns.head(place: placeWidth).padding(.horizontal, SquareListColumns.page)
+                let columns = MeetingColumns.fit(place: MeetingColumns.place(rows), rowWidth: rowWidth)
+                MeetingColumns.head(columns).padding(.horizontal, SquareListColumns.page)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width - 2 * SquareListColumns.page } action: { rowWidth = $0 }
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(MeetingsTab.lines(rows)) { line in
                             switch line {
                             case .day(_, let day, let date, let total):
-                                SquareDayHeader(day: day, date: date, total: total, totalWidth: MeetingColumns.total(place: placeWidth), trailing: MeetingColumns.trail)
+                                SquareDayHeader(day: day, date: date, total: total, totalWidth: MeetingColumns.total(columns), trailing: MeetingColumns.trail)
                             case .row(let meeting):
-                                MeetingRow(meeting: meeting, place: placeWidth, picked: $selection.box(meeting.id) { filtered.map(\.id) },
+                                MeetingRow(meeting: meeting, columns: columns, picked: $selection.box(meeting.id) { filtered.map(\.id) },
                                            drag: $selection.drag(meeting.id, frames: boxFrames) { filtered.map(\.id) },
                                            picking: !selection.picked.isEmpty,
                                            open: {
@@ -241,7 +244,7 @@ struct MeetingsTab: View {
     /// Whether the search finds `query` in the meeting's title, summary,
     /// speakers' names or what was said.
     nonisolated static func matches(_ meeting: Meeting, _ query: String) -> Bool {
-        let fields = [meeting.title, meeting.summary ?? ""] + meeting.speakers.map(\.name) + meeting.paragraphs.map(\.text)
+        let fields = [meeting.shownTitle, meeting.summary ?? ""] + meeting.speakers.map(\.name) + meeting.paragraphs.map(\.text)
         return fields.contains { TextSearch.matches($0, query) }
     }
 
@@ -307,8 +310,9 @@ struct MeetingsTab: View {
         }, calendar: calendar)
     }
 
-    /// "11m", or "1h 12m" past the hour.
+    /// "45s" under a minute, "11m", or "1h 12m" past the hour.
     static func length(_ ms: Int) -> String {
+        guard ms >= 60_000 else { return Meeting.durationLabel(.milliseconds(ms)) }
         let minutes = Int((Double(ms) / 60_000).rounded())
         return minutes >= 60 ? String(format: "%dh %02dm", minutes / 60, minutes % 60) : "\(minutes)m"
     }
@@ -318,26 +322,60 @@ struct MeetingsTab: View {
 /// its length. The head, the days and the rows share them.
 enum MeetingColumns {
     static let who: CGFloat = 170
+    /// The narrowest who gets in a narrow window before where gives way too.
+    static let whoMin: CGFloat = 100
+    /// The narrowest the meeting column gets while who and where can give
+    /// way: room for a title and the line under it, such as a failure and
+    /// its retry.
+    static let meetingMin: CGFloat = 200
     /// The widest the where column grows before names truncate.
     static let placeMax: CGFloat = 160
+    /// How tall and wide a meeting's square is drawn, so it fits the row.
+    static let square: CGFloat = 30
+
+    /// The widths of who and where in one list.
+    struct Widths: Equatable {
+        var who: CGFloat
+        var place: CGFloat
+    }
+
+    /// The where column's own name, the narrowest it gets.
+    @MainActor private static var placeHead: CGFloat {
+        ("where" as NSString).size(withAttributes: [.font: Square.appKitMono(12)]).width.rounded(.up)
+    }
+
     /// The where column fits the widest app or channel shown, up to placeMax.
     @MainActor static func place(_ meetings: [Meeting]) -> CGFloat {
         let font = Square.appKitMono(11)
         let widest = meetings.map { (MeetingsTab.app(of: $0) as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        return min(placeMax, max(widest, ("where" as NSString).size(withAttributes: [.font: Square.appKitMono(12)]).width).rounded(.up))
+        return min(placeMax, max(widest.rounded(.up), placeHead))
     }
+
+    /// Who at its full width and where at `place`, while rows `rowWidth`
+    /// wide leave the meeting column `meetingMin`; past that who gives way,
+    /// down to `whoMin`, and then where.
+    @MainActor static func fit(place: CGFloat, rowWidth: CGFloat?) -> Widths {
+        guard let rowWidth else { return Widths(who: who, place: place) }
+        // The select box and the columns that keep their width, with the
+        // five gaps between the row's six columns.
+        let fixed = SquareListColumns.lead + SquareListColumns.time + square + length + trail + 5 * SquareListColumns.gap
+        let room = rowWidth - fixed - meetingMin
+        let fittedWho = min(who, max(whoMin, room - place))
+        return Widths(who: fittedWho, place: min(place, max(placeHead, room - fittedWho)))
+    }
+
     static let length: CGFloat = 48
     /// How far the columns sit inside the row's right edge.
     static let trail: CGFloat = 12
     /// A day's total sits over who, where and the length.
-    static func total(place: CGFloat) -> CGFloat { who + place + length + 2 * SquareListColumns.gap }
+    static func total(_ columns: Widths) -> CGFloat { columns.who + columns.place + length + 2 * SquareListColumns.gap }
 
-    static func head(place: CGFloat) -> some View {
+    static func head(_ columns: Widths) -> some View {
         SquareListHead(trailing: trail) {
             Text("time").frame(width: SquareListColumns.time, alignment: .leading)
             Text("meeting").frame(maxWidth: .infinity, alignment: .leading)
-            Text("who").frame(width: who, alignment: .leading)
-            Text("where").frame(width: place, alignment: .leading)
+            Text("who").frame(width: columns.who, alignment: .leading)
+            Text("where").frame(width: columns.place, alignment: .leading)
             Text("length").frame(width: length, alignment: .trailing)
         }
     }
@@ -366,12 +404,37 @@ private struct MeetingsLiveBand: View {
     }
 }
 
+/// The square of the meeting being recorded: the recorder's levels, kept as
+/// a short history so each column of `SquareLevels` is a recent moment. Its
+/// own view, so the levels redraw only the square.
+struct LiveLevelsSquare: View {
+    /// How often a column's worth of level is taken.
+    private static let sample = Duration.milliseconds(100)
+
+    let side: CGFloat
+    @State private var coordinator = MeetingCoordinator.shared
+    @State private var you: [Double] = []
+    @State private var call: [Double]?
+
+    var body: some View {
+        SquareLevels(you: you, call: call, side: side)
+            .task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: LiveLevelsSquare.sample)
+                    let levels = coordinator.levels
+                    you = Array((you + [Double(levels.mic)]).suffix(SquareLevels.columns))
+                    call = levels.others.map { Array(((call ?? []) + [Double($0)]).suffix(SquareLevels.columns)) }
+                }
+            }
+    }
+}
+
 /// A meeting in the list: its select box under the pointer, when, its title
 /// over its summary or how its transcription stands, who was in it, where
 /// and how long. A click on the rest opens its page.
 private struct MeetingRow: View {
     let meeting: Meeting
-    let place: CGFloat
+    let columns: MeetingColumns.Widths
     @Binding var picked: Bool
     let drag: ListBoxDrag
     /// Something is picked, so every box shows.
@@ -387,9 +450,6 @@ private struct MeetingRow: View {
     /// The fingerprint, worked out again only
     /// when the meeting changes.
     @State private var square: MeetingFingerprint?
-
-    /// How tall and wide a list square is drawn, so it fits the row.
-    private static let squareSide: CGFloat = 30
 
     var body: some View {
         HStack(spacing: SquareListColumns.edge) {
@@ -407,34 +467,50 @@ private struct MeetingRow: View {
                         .monospacedDigit()
                         .foregroundStyle(DesignTokens.Colors.ink2)
                         .frame(width: SquareListColumns.time, alignment: .leading)
-                    SquareFingerprint(content: .of(meeting, square, coordinator: coordinator),
-                                      cell: MeetingRow.squareSide / CGFloat(MeetingFingerprint.side))
+                    if coordinator.recording?.id == meeting.id {
+                        LiveLevelsSquare(side: MeetingColumns.square)
+                    } else {
+                        SquareFingerprint(content: .of(meeting, square, coordinator: coordinator),
+                                          cell: MeetingColumns.square / CGFloat(MeetingFingerprint.side))
+                    }
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(meeting.title)
+                        Text(meeting.shownTitle)
                             .font(Square.sans(13.5))
                             .foregroundStyle(DesignTokens.Colors.ink)
                             .lineLimit(1)
-                            .help(meeting.title)
+                            .help(meeting.shownTitle)
                         state
                             .hidden()
                             .anchorPreference(key: MeetingStateBounds.self, value: .bounds) { $0 }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(whoLine)
-                        .font(Square.sans(12))
-                        .foregroundStyle(DesignTokens.Colors.ink2)
-                        .lineLimit(1)
-                        .frame(width: MeetingColumns.who, alignment: .leading)
-                        .help(whoLine)
+                    HStack(spacing: 6) {
+                        Text(people.count > 1 ? "\(people.count)" : "")
+                            .font(Square.mono(11))
+                            .monospacedDigit()
+                            .foregroundStyle(DesignTokens.Colors.ink3)
+                            .frame(width: 16, alignment: .leading)
+                        Text(whoLine)
+                            .font(Square.sans(12))
+                            .foregroundStyle(DesignTokens.Colors.ink2)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(width: columns.who, alignment: .leading)
+                    .help("\(counted(people.count, "person")): \(whoLine)")
                     Text(MeetingsTab.app(of: meeting))
                         .font(Square.mono(11))
                         .foregroundStyle(DesignTokens.Colors.ink3)
                         .lineLimit(1)
-                        .frame(width: place, alignment: .leading)
+                        .frame(width: columns.place, alignment: .leading)
+                        .help(MeetingsTab.app(of: meeting))
+                    // A length never truncates or wraps; "10h 05m" reaches
+                    // into the gap before it.
                     Text(MeetingsTab.length(meeting.durationMs))
                         .font(Square.mono(12))
                         .monospacedDigit()
                         .foregroundStyle(DesignTokens.Colors.ink)
+                        .fixedSize()
                         .frame(width: MeetingColumns.length, alignment: .trailing)
                 }
                 .padding(.leading, SquareListColumns.inset)
@@ -463,10 +539,12 @@ private struct MeetingRow: View {
     }
 
     /// Everyone else with a name first, then you.
-    private var whoLine: String {
+    private var people: [String] {
         let others = meeting.speakers.filter { !$0.isYou && !SpeakerAssign.isUnknown($0) }.map(\.name)
-        return (others + (meeting.speakers.contains(where: \.isYou) ? ["you"] : [])).joined(separator: ", ")
+        return others + (meeting.speakers.contains(where: \.isYou) ? ["you"] : [])
     }
+
+    private var whoLine: String { people.joined(separator: ", ") }
 
     /// The summary, or while it transcribes how far it has got and a pause,
     /// or what the meeting is waiting for. Its text lets clicks through to
@@ -474,14 +552,24 @@ private struct MeetingRow: View {
     @ViewBuilder private var state: some View {
         switch MeetingState.phase(meeting, coordinator: coordinator, store: store, diarizer: diarizer) {
         case .transcribing(let run):
-            HStack(spacing: 10) {
-                Text(run.stopRequested ? "pausing…" : run.progress.label)
+            // Finding speakers and summarising show in the square and the
+            // title, not in words. A pause takes effect between chunks, so
+            // it shows only while there are chunks left.
+            if case .transcribing = run.progress {
+                HStack(spacing: 10) {
+                    // As wide as at 100%, so the pause holds still as the percentage grows.
+                    ZStack(alignment: .leading) {
+                        Text(MeetingTranscriber.Progress.transcribing(1).label).hidden()
+                        Text(run.stopRequested ? "pausing…" : run.progress.label)
+                    }
                     .font(Square.mono(11))
                     .monospacedDigit()
                     .foregroundStyle(DesignTokens.Colors.ink2)
                     .allowsHitTesting(false)
-                // A pause takes effect between chunks, so only while there are chunks left.
-                if case .transcribing = run.progress, !run.stopRequested { stopButton }
+                    if !run.stopRequested { stopButton }
+                }
+            } else {
+                heldLine
             }
         case .queued:
             HStack(spacing: 10) {
@@ -489,7 +577,7 @@ private struct MeetingRow: View {
                 stopButton
             }
         case .summarising:
-            Text(MeetingPhase.summarisingLabel).font(Square.mono(11)).foregroundStyle(DesignTokens.Colors.ink2).allowsHitTesting(false)
+            heldLine
         case .needs:
             MeetingChips(meeting: meeting)
         case .unknownSpeakers(let unknown):
@@ -501,9 +589,21 @@ private struct MeetingRow: View {
                 .foregroundStyle(DesignTokens.Colors.ink2)
                 .lineLimit(1)
                 .allowsHitTesting(false)
+        case .live(let call):
+            Text(call)
+                .font(Square.mono(11))
+                .foregroundStyle(DesignTokens.Colors.ink2)
+                .lineLimit(1)
+                .allowsHitTesting(false)
         case .none:
             EmptyView()
         }
+    }
+
+    /// The state line's height with nothing in it, so the row keeps its
+    /// height between transcribing and the summary.
+    private var heldLine: some View {
+        Text(MeetingTranscriber.Progress.transcribing(1).label).font(Square.mono(11)).hidden()
     }
 
     /// A small pause in ink-3 that only shows an edge under the pointer.
@@ -527,19 +627,21 @@ private struct MeetingStateBounds: PreferenceKey {
 
 /// What the list and the page say about a meeting under its title, first
 /// that applies: its transcription running, waiting its turn, its summary
-/// being written, what it needs, speakers left to name, its summary.
+/// being written, what it needs, the call it is recording, speakers left to
+/// name, its summary.
 enum MeetingPhase: Equatable {
     case transcribing(MeetingCoordinator.Transcribing)
     case queued
     case summarising
     /// `MeetingChips` has something to show.
     case needs
+    /// Recording: the Meet code or Slack channel the call's window showed.
+    case live(String)
     case unknownSpeakers(Int)
     case summary(String)
     case none
 
     static let queuedLabel = "waiting to transcribe"
-    static let summarisingLabel = "summarising…"
 }
 
 /// What a finished or stalled meeting still needs, as the list and the page
@@ -549,14 +651,16 @@ enum MeetingState {
     @MainActor
     static func phase(_ m: Meeting, coordinator: MeetingCoordinator, store: MeetingStore, diarizer: DiarizerModelStore) -> MeetingPhase {
         phase(m, transcribing: coordinator.transcribing, queued: coordinator.queued.contains(m.id), summarising: coordinator.summarising.contains(m.id),
-              hasChips: hasChips(m, coordinator: coordinator, store: store, diarizer: diarizer))
+              hasChips: hasChips(m, coordinator: coordinator, store: store, diarizer: diarizer), recording: coordinator.recording?.id == m.id)
     }
 
-    static func phase(_ m: Meeting, transcribing: MeetingCoordinator.Transcribing?, queued: Bool, summarising: Bool, hasChips: Bool) -> MeetingPhase {
+    static func phase(_ m: Meeting, transcribing: MeetingCoordinator.Transcribing?, queued: Bool, summarising: Bool, hasChips: Bool,
+                      recording: Bool = false) -> MeetingPhase {
         if let transcribing, transcribing.id == m.id { return .transcribing(transcribing) }
         if queued { return .queued }
         if summarising { return .summarising }
         if hasChips { return .needs }
+        if recording, let call = m.names?.call { return .live(call) }
         if m.isDone, case let unknown = SpeakerAssign.unknown(in: m).count, unknown > 0 { return .unknownSpeakers(unknown) }
         if let summary = m.summary, !summary.isEmpty { return .summary(summary) }
         return .none

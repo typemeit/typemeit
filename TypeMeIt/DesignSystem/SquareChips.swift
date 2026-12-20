@@ -75,10 +75,13 @@ struct SquareWordChip: View {
                     .foregroundStyle(DesignTokens.Colors.ink2)
                     .help("learned from a correction: heard “\(learnedFrom)”")
             }
-            Text(word).centredLetters(word)
+            // On a chip wider than its line the spellings give way first, so
+            // the word and the cross stay in view.
+            Text(word).lineLimit(1).centredLetters(word).layoutPriority(1)
             if !heardAs.isEmpty {
                 let heard = heardAs.joined(separator: ", ")
                 Text(heard)
+                    .lineLimit(1)
                     .font(Square.mono(11))
                     .foregroundStyle(DesignTokens.Colors.ink3)
                     .centredLetters(heard, size: 11)

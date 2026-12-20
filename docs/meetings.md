@@ -336,7 +336,7 @@ Sources: the macOS 27.0 SDK headers, `insidegui/AudioCap`,
   collides with other static-library xcframeworks under `xcodebuild`.
   TranscribeCpp, which shipped framework slices, is gone; the collision
   re-arms if a static-library xcframework is ever added.
-  Pinned at 0.18.5 since 29 November 2026 (0.18.2 from 4 November, 0.17.6 from 22 October, 0.17.5 from 12 October, the
+  Pinned at 0.18.7 since 20 December 2026 (main 21da845b before it, 0.18.5 from 29 November, 0.18.2 from 4 November, 0.17.6 from 22 October, 0.17.5 from 12 October, the
   release that added Parakeet Ultra; 0.17.4 from 30 September). 0.17.6
   leaves digitally silent frames out of the FBank mean (FluidAudio #988)
   and tiles short spans in `embedSpan` (#982), which the app never calls;
@@ -920,7 +920,8 @@ Transitions:
 | recording | room | (unchanged) | |
 | recording(owner) | stop | finishing(owner) | stopRecording |
 | recording(owner) | now − since ≥ sessionCap | finishing(owner) | stopRecording |
-| paused(.recording) | owner input on within resume | recording(owner, since) | resumeRecording, showResumed(owner) |
+| paused(.recording) | owner input on within resume, window shows the same call | recording(owner, since) | resumeRecording, showResumed(owner) |
+| paused(.recording) | owner input on within resume, same call not shown | finishing(owner) | stopRecording |
 | paused(.recording) | now − since ≥ resume | finishing(owner) | stopRecording |
 | paused(.recording) | otherCall | finishing(owner) | stopRecording |
 | recording | otherCall | (unchanged: another Meet tab can sit in front of the call) | |
@@ -932,6 +933,7 @@ Transitions:
 | any | didWake | (unchanged) | re-seed on the next holders |
 | finishing(owner) | recorderEnded(ms) | idle | finished(keep: owner == nil or ms ≥ minimum) |
 | finishing(owner) after otherCall, owner input on | recorderEnded(ms) | candidate(owner, now, now if output) | finished(keep:), beginPreRoll(owner) |
+| finishing(owner) after a split, owner input on | recorderEnded(ms) | recording(owner, now) | finished(keep:), startRecording(owner), showResumed(owner) |
 
 Several candidates: the one with both flags, else the earliest. A different
 owner while prompting restarts at candidate. `record(owner)` from the menu
@@ -940,8 +942,11 @@ earliest); from the pill it carries the prompting owner, and a mismatch is
 ignored. The coordinator resolves that owner's process objects from the
 current `MeetingWatch` holders before it applies `startRecording`. A cross
 survives a drop and rejoin inside `rejoin`; an unanswered prompt comes back
-as a prompt; a recording survives a drop inside `resume`, and `showResumed`
-tells the user.
+as a prompt; a recording survives a drop inside `resume` when the window
+shows the same call again (`Roster.showsRecordedCall`: its Meet code or
+huddle channel read before and after), and `showResumed` tells the user.
+Otherwise the drop splits it: the recording ends and the call records on
+as a new meeting, with `showResumed` all the same.
 
 Tests (`MeetingMachineTests`) walk every row with an injected clock, plus:
 input only for 90 s never prompts (mic test); input and output for 11 s then
@@ -1681,6 +1686,9 @@ On a real machine, each of these, with debug logs on and the log read afterwards
 - Leave and rejoin within 30 s: one meeting, one gap in both tracks,
   `recordedMs < durationMs`, words after the gap aligned with the mic, and
   the pill said `recording again`.
+- The same, in a call whose window can't be read (Zoom, or a Meet tab kept
+  behind another tab): two meetings, the second starting on its own, and
+  the pill said `recording again`.
 - Leave a call and join a different one 90 s later: two meetings, and the
   second one prompted.
 - Leave a Meet and join a different one within 30 s: two meetings, the
@@ -2316,13 +2324,22 @@ its voices.
   the 6 October calls.
 - **Suggesting** (`VoiceNames.suggestions`): for each speaker with no
   `nameSource` and at least 3 clips, the clips' log-probabilities are
-  averaged and normalised. The likeliest person is suggested at 0.8 or more,
+  averaged and normalised. The likeliest person is taken at 0.5 or more,
   unless the meeting already has that name; a name goes to one speaker,
   the likelier. Unknown means `SpeakerAssign.isUnknown`, and a merged
-  speaker's clips count as the speaker holding its paragraphs. The meeting
-  page shows the name under the unknown speaker, where a click gives it,
-  and first in the speaker's name field under "by voice"; either way it is
-  `SpeakerAssign.apply` with that name, as if typed.
+  speaker's clips count as the speaker holding its paragraphs.
+- **Naming** (`SpeakerAssign.nameByVoice`): at 0.6 or more the speaker is
+  named with no question, `nameSource` `voice`: after learning, before the
+  summary, so the title, the hooks, a share and the MCP have the name, and
+  when the page of a meeting transcribed before opens. A `voice` name never
+  trains the model (`VoiceNames.label`), so a wrong one cannot teach itself;
+  renaming the speaker makes it the user's. From 0.5 to 0.6 the page asks:
+  the name shows under the unknown speaker, where a click gives it, and
+  first in the speaker's name field under "by voice"; either way it is
+  `SpeakerAssign.apply` with that name, as if typed. With two or more
+  asked, "accept all" gives each its name the same way. A page asking while
+  the model retrains for a name just given keeps its names: a training
+  cancelled for newer names returns nil, not none.
 
 Measured on 6 October (`docs/voice-names-research`): 21 calls, each named
 from the other 20. 76 of 77 voices heard on another call got the right name
@@ -2345,10 +2362,22 @@ suggested, against 278 padded at 0.5, with the same 2 wrong names and
 2 strangers. A padded and a tiled embedding of one clip under 6 s are
 unrelated (median cosine 0.0 to 0.16), so old files are relearned.
 
+On 5 December the cut for naming with no question moved to 0.6. Each of
+183 meetings was named from the others, with meetings starting in the same
+minute held out together. Of 440 named voices heard on another meeting,
+394 reached 0.8 (391 right), 24 fell from 0.6 to 0.8 (all right), 8 from
+0.5 to 0.6 (7 right) and 14 below. Two of the three wrong at 0.8 or more
+came from one call whose speaking-indicator names were swapped. Of 24
+strangers, 2 reached 0.6 (one the same person under a shorter name), 3
+fell from 0.5 to 0.6 and 19 below 0.5. Of the 53 unknown speakers then
+in the meetings, 34 reached 0.6 and none fell from 0.5 to 0.6.
+
 Tests (`VoiceNamesTests`): windows and the short tail; each voice from its
 own track; a clip talked over is dropped; echo clips only away from mic
-speech; a room from its room track; who is learned; a known voice named
-and a stranger not; one speaker per name, and names already taken skipped.
+speech; a room from its room track; who is learned, never a `voice` name;
+a known voice named and a stranger not; one speaker per name, and names
+already taken skipped. `SpeakerAssignTests`: the voice names only unknown
+speakers, and no name twice.
 
 ## 9. Phase 3: You in a room
 

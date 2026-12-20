@@ -5,8 +5,9 @@ import Foundation
 /// Read from the meeting window, never from recognising a voice; dies with
 /// the meeting.
 struct MeetingNames: Codable, Equatable, Sendable {
+    /// `voice` is a speaker's only: the voice model was sure of the name (8.7).
     enum Source: String, Codable, Sendable {
-        case captions, speaking, roster, user
+        case captions, speaking, roster, user, voice
     }
 
     /// One name's stretch of speaking time, from the speaking indicator.
@@ -103,7 +104,7 @@ enum SpeakerNaming {
             return (renamed, paragraphs)
         case .roster:
             return (roster.count == 1 ? naming(speakers, roster[0], source: .roster) : speakers, paragraphs)
-        case .user:
+        case .user, .voice:
             return (speakers, paragraphs)
         }
     }

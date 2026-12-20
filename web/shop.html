@@ -127,10 +127,13 @@
   --tmi-shadow-lift: 0 10px 24px -6px rgba(10, 10, 10, 0.18), 0 2px 6px -2px rgba(10, 10, 10, 0.12);
 }
 
+/* DM Mono's stand-ins until it loads, scaled to its metrics: copied from web/styles/app.css. */
+@font-face { font-family: 'DM Mono Menlo'; src: local('Menlo Regular'), local('Menlo-Regular'); size-adjust: 99.66%; ascent-override: 99.54%; descent-override: 31.11%; line-gap-override: 0%; }
+@font-face { font-family: 'DM Mono Consolas'; src: local('Consolas'); size-adjust: 109.13%; ascent-override: 90.9%; descent-override: 28.41%; line-gap-override: 0%; }
 :root {
   color-scheme: light dark;
-  --font-display: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --font-mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-display: 'DM Mono', 'DM Mono Menlo', 'DM Mono Consolas', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-mono: 'DM Mono', 'DM Mono Menlo', 'DM Mono Consolas', ui-monospace, 'SF Mono', Menlo, monospace;
   --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, 'Segoe UI', sans-serif;
   --radius-sm: 5px;
   --radius-md: 7px;
@@ -210,7 +213,7 @@ a { color: inherit; }
 .spot canvas { position: absolute; left: 50%; top: 50%; width: 240px; height: 240px; transform: translate(-50%, -50%); pointer-events: none; }
 
 /* Bands: the words on one side, the picture on the other. Below lg they stack, words first. */
-.band { border-top: 1px solid var(--tmi-rule); padding-block: 72px; }
+.band { padding-block: 72px; }
 .band-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
 .cell { min-width: 0; }
 .words { order: -1; }
@@ -222,13 +225,17 @@ a { color: inherit; }
 .cap p + p { margin-top: 12px; }
 
 /* The shop: the four designs, then what each link buys. Prices are Stripe's:
-   change them in the Payment Link first, then here. */
+   change them in the Payment Link first, then here. Images go the other way:
+   on deploy, Scripts/shop-images.py sets each link's product image to the
+   <img> inside that link. */
 main { padding-top: var(--bar); }
 .head { padding: 96px 0 72px; }
 .stickers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .pick { display: grid; gap: 10px; text-decoration: none; color: inherit; }
 .pick img { width: 100%; height: auto; display: block; transition: transform var(--duration-2) var(--ease-out); }
-.pick:hover img { transform: scale(1.03); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .pick:hover img { transform: scale(1.03); }
+}
 .price { font: 500 12px/1.35 var(--font-mono); letter-spacing: 0; color: var(--tmi-ink-3); text-align: center; transition: color var(--duration-1) var(--ease-out); }
 .pick:hover .price { color: var(--tmi-ink); }
 /* A purchase is the app's outline button drawn wide: an ink hairline that fills with the slab under the pointer. */
@@ -240,9 +247,14 @@ main { padding-top: var(--bar); }
   transition: background-color var(--duration-1) var(--ease-out), color var(--duration-1) var(--ease-out);
 }
 .buy a:hover { background: var(--tmi-slab); color: var(--tmi-on-slab); }
-.buy a .price { color: var(--tmi-ink-3); }
+.buy a .price { color: var(--tmi-ink-3); white-space: nowrap; }
 .buy a:hover .price { color: inherit; }
 
+/* The smoke behind the panels, drawn by smoke.js across the window's full width in its color. */
+html { overflow-x: clip; }
+.smoky { position: relative; isolation: isolate; }
+.smoke { position: absolute; z-index: -1; top: 0; display: block; color: var(--tmi-ink-a08); pointer-events: none; animation: smoke-in 600ms var(--ease-out); }
+@keyframes smoke-in { from { opacity: 0; } }
 .foot { border-top: 1px solid var(--tmi-rule); padding: 28px 0 40px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; font: 400 12px/1.35 var(--font-mono); letter-spacing: 0; color: var(--tmi-ink-3); }
 .foot ul { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; list-style: none; }
 .foot a { text-decoration: none; transition: color var(--duration-1) var(--ease-out); }
@@ -264,15 +276,12 @@ main { padding-top: var(--bar); }
   .bar .btn::after { content: ""; position: absolute; inset: -4px; }
   .foot a { display: inline-block; padding: 12px 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-}
 </style>
 </head>
 <body>
 <nav class="bar" aria-label="type me it"><div class="wrap">
   <a class="spot" href="/" aria-label="type me it"><canvas aria-hidden="true"></canvas></a>
-  <a class="btn btn-primary" href="/download"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M3 14h10"/></svg>Download</a>
+  <a class="btn btn-primary" href="/download"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M3 14h10"/></svg>download</a>
 </div></nav>
 
 <main class="wrap">
@@ -310,8 +319,10 @@ main { padding-top: var(--bar); }
 <!-- Generated from TypeMeIt/Overlay/Puff.metal by web/generate.py. -->
 <script src="puff.glsl.js"></script>
 <script src="puff-hero.js"></script>
+<script src="smoke.js"></script>
 <script>
 "use strict";
+paintSmoke(".head, .band", { clear: ".head h1, .band .cap, .stickers", seed: 11 });
 // The bar's cloud, at rest, in the theme's smoke: white on dark paper,
 // near-black on light.
 {

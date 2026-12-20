@@ -236,11 +236,12 @@ struct SquareClaudeButton: View {
     var iconOnly = false
     let action: () -> Void
     @Environment(\.squareOnSlab) private var onSlab
+    @Environment(\.isEnabled) private var enabled
     @State private var hovering = false
 
     var body: some View {
         let mark = SquareClaudeMark(size: Square.controlSize)
-            .foregroundStyle(hovering ? DesignTokens.Colors.claude : onSlab ? DesignTokens.Colors.onSlab : DesignTokens.Colors.ink)
+            .foregroundStyle(hovering && enabled ? DesignTokens.Colors.claude : onSlab ? DesignTokens.Colors.onSlab : DesignTokens.Colors.ink)
         Group {
             if iconOnly {
                 Button(action: action) { mark }

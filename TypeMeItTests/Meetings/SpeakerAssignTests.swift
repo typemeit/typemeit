@@ -171,6 +171,15 @@ struct SpeakerAssignTests {
 
     // MARK: Choosing
 
+    @Test func theVoiceModelNamesOnlyUnknownSpeakersAndNoNameTwice() {
+        let m = call(speakers: [speaker("you", "You", you: true), speaker("r1", "Speaker 2"), speaker("r2", "Speaker 3"),
+                                speaker("r3", "Speaker 4"), speaker("c1", "Colm Fry", source: .user)])
+        let named = SpeakerAssign.nameByVoice(["r1": "Ada Rowe", "r2": "colm fry", "c1": "Nils Shaw", "gone": "Alma Lund"], in: m)
+        #expect(named.speakers.map(\.name) == ["You", "Ada Rowe", "Speaker 3", "Speaker 4", "Colm Fry"])
+        #expect(named.speakers.map(\.nameSource) == [nil, .voice, nil, nil, .user])
+    }
+
+
     @Test func aNameIsTheUsers() {
         let m = SpeakerAssign.apply(.name("Ada Rowe"), to: "r1", in: call())
         #expect(m.speakers[1].name == "Ada Rowe")

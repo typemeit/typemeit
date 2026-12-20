@@ -32,7 +32,7 @@ enum Appearance: String, Codable, CaseIterable, Sendable {
 final class Settings {
     static let shared = Settings(defaults: .standard)
 
-    private let defaults: UserDefaults
+    private var defaults: UserDefaults
     /// Hooks `typemeit-mcp` writes from its own process: UserDefaults tells
     /// key-value observers of changes made by other processes.
     @ObservationIgnored private var hooksObservation: NSKeyValueObservation?
@@ -110,6 +110,10 @@ final class Settings {
     /// before the first install, and on a Mac that still has only the
     /// model this one replaced.
     var speechModelVersion: String? { didSet { Stored.speechModelVersion.save(speechModelVersion, defaults) } }
+    /// The speech model chosen in settings. `ModelStore.active` is the one running.
+    var speechModel: SpeechModel { didSet { Stored.speechModel.save(speechModel, defaults) } }
+    /// `speechModel` for code off the main actor: `ModelStore.active`.
+    nonisolated static var storedSpeechModel: SpeechModel { Stored.speechModel.load(.standard) }
     /// Copies the newest transcript to the clipboard. Nil means no shortcut.
     var copyLastShortcut: KeyCombo? {
         didSet { Stored.copyLastShortcut.save(copyLastShortcut, defaults) }
@@ -136,6 +140,9 @@ final class Settings {
     /// for numbered speakers from people named before (docs/meetings.md 8.7).
     /// Off deletes them.
     var meetingLearnVoices: Bool { didSet { Stored.meetingLearnVoices.save(meetingLearnVoices, defaults) } }
+    /// When "learn voices" was last turned down: not now on the meeting
+    /// page's offer, or switched off here.
+    var meetingLearnVoicesDeclined: Date? { didSet { Stored.meetingLearnVoicesDeclined.save(meetingLearnVoicesDeclined, defaults) } }
     /// After a meeting, the pill offers okay and later before transcribing.
     var meetingAskBeforeTranscribing: Bool { didSet { Stored.meetingAskBeforeTranscribing.save(meetingAskBeforeTranscribing, defaults) } }
     /// How many meetings to keep; 0 keeps everything.
@@ -202,6 +209,7 @@ final class Settings {
         screenContextEnabled = Stored.screenContextEnabled.load(d)
         onboardingComplete = Stored.onboardingComplete.load(d)
         speechModelVersion = Stored.speechModelVersion.load(d)
+        speechModel = Stored.speechModel.load(d)
         copyLastShortcut = Stored.copyLastShortcut.load(d)
         dictationShortcut = Stored.dictationShortcut.load(d)
         undoneWords = Stored.undoneWords.load(d)
@@ -211,6 +219,7 @@ final class Settings {
         mcpOffTools = Stored.mcpOffTools.load(d)
         meetingKeepAudio = Stored.meetingKeepAudio.load(d)
         meetingLearnVoices = Stored.meetingLearnVoices.load(d)
+        meetingLearnVoicesDeclined = Stored.meetingLearnVoicesDeclined.load(d)
         meetingAskBeforeTranscribing = Stored.meetingAskBeforeTranscribing.load(d)
         meetingLimit = Stored.meetingLimit.load(d)
         askClaude = Stored.askClaude.load(d)
@@ -269,7 +278,38 @@ final class Settings {
     func removeCustomWord(_ word: String) {
         customWords.removeAll { $0.caseInsensitiveCompare(word) == .orderedSame }
     }
+
+    /// The meeting page offers "learn voices" while it is off, except in the
+    /// month after it was last turned down.
+    func offersLearnVoices(at now: Date = .now) -> Bool {
+        guard !meetingLearnVoices else { return false }
+        guard let declined = meetingLearnVoicesDeclined, let back = Calendar.current.date(byAdding: .month, value: 1, to: declined) else { return true }
+        return now >= back
+    }
 }
+
+#if DEBUG
+extension Settings {
+    /// A throwaway suite that takes every setting saved while a fixture shows.
+    private static let fixtureSuite = "it.typeme.typemeit.dev.fixture"
+
+    /// Shows a fixture's custom words and hooks in place of the stored ones
+    /// (`DebugData`), saving any change meanwhile to a throwaway suite
+    /// until `hideFixture` reads the stored ones back.
+    func showFixture(words: [String], hooks: [MeetingHook]) {
+        UserDefaults.standard.removePersistentDomain(forName: Settings.fixtureSuite)
+        defaults = UserDefaults(suiteName: Settings.fixtureSuite) ?? defaults
+        customWords = words
+        meetingHooks = hooks
+    }
+
+    func hideFixture() {
+        defaults = .standard
+        customWords = Stored.customWords.load(defaults)
+        meetingHooks = Stored.meetingHooks.load(defaults)
+    }
+}
+#endif
 
 extension Settings {
     /// Every setting's UserDefaults key and its value when nothing is stored.
@@ -300,6 +340,7 @@ extension Settings {
         static let screenContextEnabled = StoredSetting.bool("screenContextEnabled", default: false)
         static let onboardingComplete = StoredSetting.bool("onboardingComplete", default: false)
         static let speechModelVersion = StoredSetting<String?>.optionalString("speechModelVersion")
+        static let speechModel = StoredSetting.raw("speechModel", default: SpeechModel.ultra)
         static let copyLastShortcut = StoredSetting<KeyCombo?>.optionalJSON("copyLastShortcut")
         static let dictationShortcut = StoredSetting.json("dictationShortcut", default: KeyCombo.optionSpace)
         static let undoneWords = StoredSetting.strings("undoneWords")
@@ -309,6 +350,7 @@ extension Settings {
         static let mcpOffTools = StoredSetting.strings(MCPDefaults.offToolsKey)
         static let meetingKeepAudio = StoredSetting.bool("meetingKeepAudio", default: true)
         static let meetingLearnVoices = StoredSetting.bool("meetingLearnVoices", default: false)
+        static let meetingLearnVoicesDeclined = StoredSetting<Date?>.optionalJSON("meetingLearnVoicesDeclined")
         static let meetingAskBeforeTranscribing = StoredSetting.bool("meetingAskBeforeTranscribing", default: false)
         static let meetingLimit = StoredSetting.int("meetingLimit", default: 0)
         static let askClaude = StoredSetting.bool("askClaude", default: true)
@@ -485,8 +527,9 @@ enum Fixed {
     static let meetingResumeSeconds = 30
     /// atrium, applied to recorded audio: a shorter call is not kept.
     static let meetingMinimumSeconds = 90
-    /// A call recorded again within this long of its last recording ending
-    /// joins that meeting instead of starting a new one.
+    /// A call recorded again within this long of its last recording ending,
+    /// with the same Meet code or huddle channel, joins that meeting instead
+    /// of starting a new one.
     static let meetingRejoinMergeMinutes = 15
     /// An app that never releases the mic.
     static let meetingSessionCapSeconds = 4 * 60 * 60
@@ -647,9 +690,17 @@ enum Fixed {
     /// A far-end paragraph is taken from the mic as echo only with no mic
     /// paragraph this close on either side.
     static let meetingVoiceEchoPadMs = 500
-    /// A name is suggested at this posterior. On 22 October, with tiled
-    /// clips, 2 of 326 strangers reached it, as at 0.7; 0.6 let 4 through.
-    static let meetingVoiceSuggestPosterior: Float = 0.8
+    /// A speaker is named at this posterior, with no question asked. On 5
+    /// December, each of 183 meetings named from the others, 415 of 418
+    /// voices at 0.6 or more got the right name, and 2 of 24 strangers
+    /// reached it; on 22 October 4 of 326 strangers did, against 2 at 0.8.
+    static let meetingVoiceSurePosterior: Float = 0.6
+    /// Below `meetingVoiceSurePosterior`, a name is offered as a question
+    /// from this posterior: on 5 December 7 of 8 voices from 0.5 to 0.6 got
+    /// the right name, and 3 of 24 strangers landed there.
+    static let meetingVoiceAskPosterior: Float = 0.5
+    /// A mic voice is the user at this posterior (`RoomVoices.heardAsUser`).
+    static let meetingVoiceUserPosterior: Float = 0.8
     /// A speaker needs this many clips for a suggestion.
     static let meetingVoiceMinimumClips = 3
     /// The voice model's training: steps, rate and momentum of its gradient

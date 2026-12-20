@@ -226,6 +226,7 @@ struct SquareDayHeader: View {
                 Text(date)
                     .font(Square.mono(11))
                     .foregroundStyle(DesignTokens.Colors.ink3)
+                    .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(total)
                     .font(Square.mono(11))

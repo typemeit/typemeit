@@ -33,12 +33,12 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     from: "2.6.0"
-  # The speech model (Parakeet Ultra) and the speaker diarizer (docs/meetings.md
-  # 8.2). Pinned exactly: their model files are mirrored per revision and
-  # loaded from disk.
+  # The speech models (Parakeet Ultra, Cohere Transcribe 2.0 Nano) and the
+  # speaker diarizer (docs/meetings.md 8.2). Pinned exactly: their model files
+  # are mirrored per revision and loaded from disk.
   FluidAudio:
     url: https://github.com/FluidInference/FluidAudio
-    exactVersion: "0.18.5"
+    exactVersion: "0.18.7"
   # Renders Claude's replies: lists, tables and code blocks.
   Textual:
     url: https://github.com/gonzalezreal/textual
@@ -294,6 +294,7 @@ targets:
       # What SquareFingerprint draws.
       - TypeMeIt/Meetings/MeetingFingerprint.swift
       - TypeMeIt/Overlay/PuffView.swift
+      - TypeMeIt/Overlay/SmokeScreenView.swift
       - TypeMeIt/Overlay/Puff.metal
       - TypeMeIt/Resources/Assets.xcassets
     dependencies:

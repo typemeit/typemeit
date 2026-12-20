@@ -48,7 +48,10 @@ struct VoiceInsights: View {
             } else if let map {
                 let colours = VoiceInsights.colours(map)
                 HStack(spacing: 0) {
-                    canvas(map, colours: colours)
+                    VStack(alignment: .leading, spacing: 0) {
+                        key.padding([.horizontal, .top], 14)
+                        canvas(map, colours: colours)
+                    }
                     Rectangle().fill(DesignTokens.Colors.inkA20).frame(width: DesignTokens.hairline)
                     Group {
                         if let source = heard?.source {
@@ -93,6 +96,24 @@ struct VoiceInsights: View {
         map.people.map { person in
             person.name == VoiceNames.youName ? DesignTokens.Colors.ink : Color(nsColor: MeetingFingerprint.hue(for: person.name).color)
         }
+    }
+
+    /// What the map's dots and the list's percentages mean.
+    private static let legend: [(term: String, meaning: String)] = [
+        ("dot", "voices that sound alike sit close"),
+        ("%", "share of each clip's \(Fixed.voiceMapNeighbours) nearest clips that are the same person's · low means easy to mistake for someone else"),
+    ]
+
+    private var key: some View {
+        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
+            ForEach(VoiceInsights.legend, id: \.term) { entry in
+                GridRow {
+                    Text(entry.term).foregroundStyle(DesignTokens.Colors.ink2)
+                    Text(entry.meaning).foregroundStyle(DesignTokens.Colors.ink3)
+                }
+            }
+        }
+        .font(Square.mono(11))
     }
 
     private func note(_ text: String) -> some View {

@@ -105,14 +105,21 @@ Build 1.0.0 (202609231830) was rejected on 27 September 2026 under:
 - 2.4.5: Accessibility used for a keyboard event tap, "a non-accessibility
   purpose".
 
+Build 1.18.0 (202611062343), resubmitted on 8 November, was rejected on 20
+November under 2.4.5 again: the app "still requests access to Accessibility
+features" and uses them "for automation purposes". Posting ⌘V for the user
+counts as automation. Since then the store build asks for no Accessibility
+and posts no key events (`Sandbox.postsKeys`): the transcript goes on the
+clipboard, a pill says "copied · press ⌘V", and media pause is off.
+
 Before each submission, check the store build against these, and against
 the rest of the audit made that day:
 
 - Every permission prompt is reached through a "continue" button, and the
   app moves on when the user refuses it. The Info.plist purpose string
   names what the permission is for in the store build.
-- No event tap, no Input Monitoring, no `AXIsProcessTrusted` read of other
-  apps. Accessibility is asked for only for posting ⌘V.
+- No event tap, no Input Monitoring, no Accessibility: the store build
+  never asks for it and posts no key events, not even ⌘V.
 - No private symbols: `strings` on the store binary shows no
   `TISUpdateFnUsageType`.
 - Nothing is registered to open at login until the user turns it on.
@@ -129,6 +136,6 @@ the rest of the audit made that day:
   will not run without it.
 - The support URL is typeme.it, which shows the contact address.
 - App Review notes in App Store Connect say how to try it: Apple
-  Intelligence on, the model download, ⌥ space, and what Accessibility is
-  for.
+  Intelligence on, the model download, ⌥ space, that the text is copied for
+  the user to paste, and that the app asks for no Accessibility.
 - Screen Recording rows are off by default and say what is read.

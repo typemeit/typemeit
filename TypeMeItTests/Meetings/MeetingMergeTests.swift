@@ -5,9 +5,11 @@ import Testing
 struct MeetingMergeTests {
     private let t0 = Date(timeIntervalSince1970: 1_790_000_000)
     private let window: TimeInterval = 15 * 60
+    private static let code = "abc-defg-hij"
 
-    /// A Slack call starting `atSeconds` after `t0`, lasting `seconds`, done, with kept audio.
-    private func call(_ atSeconds: TimeInterval, seconds: Int, app: String = "com.tinyspeck.slackmacgap", call key: String? = nil, name: String? = nil) -> Meeting {
+    /// A Slack call starting `atSeconds` after `t0`, lasting `seconds`, done,
+    /// with kept audio; its window showed call `key`, or was not read when nil.
+    private func call(_ atSeconds: TimeInterval, seconds: Int, app: String = "com.tinyspeck.slackmacgap", call key: String? = code, name: String? = nil) -> Meeting {
         var m = MeetingFixtures.example
         m.id = UUID()
         m.started = t0.addingTimeInterval(atSeconds)
@@ -40,7 +42,7 @@ struct MeetingMergeTests {
     }
 
     @Test func twoCallKeysThatDifferStandAlone() {
-        let earlier = call(0, seconds: 600, call: "abc-defg-hij")
+        let earlier = call(0, seconds: 600)
         let later = call(660, seconds: 300, call: "xyz-wxyz-xyz")
         #expect(MeetingMerge.previous(of: later, among: [earlier, later], window: window) == nil)
     }
@@ -51,16 +53,30 @@ struct MeetingMergeTests {
         #expect(MeetingMerge.previous(of: later, among: [earlier, later], window: window) == nil)
     }
 
-    @Test func theSameCallNameJoins() {
+    @Test func theSameCallKeyAndNameJoins() {
         let earlier = call(0, seconds: 600, name: "Design review")
         let later = call(660, seconds: 300, name: "Design review")
         #expect(MeetingMerge.previous(of: later, among: [earlier, later], window: window)?.id == earlier.id)
     }
 
-    @Test func aCallKeyOnOneSideOnlyStillJoins() {
-        let earlier = call(0, seconds: 600, call: "abc-defg-hij")
+    /// Two Meet calls were open while the first call ran, so its code was
+    /// never read; the next call minutes later was a different one.
+    @Test func aCallWhoseWindowWasNotReadStandsAlone() {
+        let earlier = call(0, seconds: 600, call: nil)
         let later = call(660, seconds: 300)
-        #expect(MeetingMerge.previous(of: later, among: [earlier, later], window: window)?.id == earlier.id)
+        #expect(MeetingMerge.previous(of: later, among: [earlier, later], window: window) == nil)
+    }
+
+    @Test func aRejoinWhoseWindowWasNotReadStandsAlone() {
+        let earlier = call(0, seconds: 600)
+        let later = call(660, seconds: 300, call: nil)
+        #expect(MeetingMerge.previous(of: later, among: [earlier, later], window: window) == nil)
+    }
+
+    @Test func theSameCallNameWithoutACodeStandsAlone() {
+        let earlier = call(0, seconds: 600, call: nil, name: "Design review")
+        let later = call(660, seconds: 300, call: nil, name: "Design review")
+        #expect(MeetingMerge.previous(of: later, among: [earlier, later], window: window) == nil)
     }
 
     @Test func aMeetingWhoseAudioWasNotKeptCannotBeJoined() {
@@ -72,7 +88,7 @@ struct MeetingMergeTests {
 
     @Test func theJoinedMeetingPutsTheLaterOneAfterTheGap() {
         let earlier = call(0, seconds: 600)
-        var later = call(660, seconds: 300, call: "abc-defg-hij")
+        var later = call(660, seconds: 300)
         later.dictations = [Meeting.Dictation(startMs: 1000, endMs: 2000, historyId: UUID(uuidString: "00000000-0000-0000-0000-0000000000BB")!)]
         later.names?.spans = [MeetingNames.Span(name: "Ana", startMs: 5000, endMs: 9000)]
         let joined = MeetingMerge.joined(earlier, later, gapMs: MeetingMerge.gapMs(earlier, later))
@@ -84,7 +100,7 @@ struct MeetingMergeTests {
         #expect(joined.tracks[0].gaps == [Meeting.Span(startMs: 600_000, endMs: 660_000)])
         #expect(joined.dictations.map(\.startMs) == [661_000])
         #expect(joined.names?.spans == [MeetingNames.Span(name: "Ana", startMs: 665_000, endMs: 669_000)])
-        #expect(joined.names?.call == "abc-defg-hij")
+        #expect(joined.names?.call == Self.code)
         #expect(joined.transcription.state == .pending)
         #expect(joined.paragraphs.isEmpty)
     }

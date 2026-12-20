@@ -186,7 +186,7 @@ final class MeetingCoordinator {
         }
         for meeting in store.recoverAtLaunch() { enqueue(meeting) }
         store.republishPending()
-        if Settings.shared.meetingLearnVoices { store.learnVoices() }
+        if Settings.shared.meetingLearnVoices { Task { await store.learnVoices() } }
         observeModel()
         ClaudeCheck.shared.watch()
     }
@@ -311,7 +311,7 @@ final class MeetingCoordinator {
         // Before the holders, so input coming back for the next call does not
         // resume this one.
         if roster?.showsOtherCall == true { send(.otherCall) }
-        send(.holders(holders))
+        send(.holders(holders, sameCall: roster?.showsRecordedCall == true))
         // A helper that restarted mid-call is a new process object: retarget the tap.
         if let owner = inProgress?.owner, let recorder {
             let objects = holders.first { $0.owner == owner }?.objectIDs ?? []
@@ -327,7 +327,10 @@ final class MeetingCoordinator {
         send(.tick(.now))
         if let live = recording {
             let minutes = Int(Date().timeIntervalSince(live.started)) / 60
-            if minutes != recordingMinutes {
+            // The speaking spans change all the time and are kept once a
+            // minute; the call's name, code and roster go in as soon as they
+            // are read, so the list and the page show them from the start.
+            if minutes != recordingMinutes || callChanged(live.id) {
                 recordingMinutes = minutes
                 keepNamesSoFar()
             }
@@ -343,6 +346,14 @@ final class MeetingCoordinator {
         guard let names = roster?.peek(), let id = inProgress?.meeting.id, var live = store.meeting(id), live.names != names else { return }
         live.names = names
         store.save(live)
+    }
+
+    /// The call's window now shows a name, code or roster the staged meeting
+    /// does not have yet.
+    private func callChanged(_ id: UUID) -> Bool {
+        guard let read = roster?.peek() else { return false }
+        guard let kept = store.meeting(id)?.names else { return true }
+        return read.name != kept.name || read.call != kept.call || read.roster != kept.roster
     }
 
     private func apply(_ effect: MeetingMachine.Effect) {
@@ -1403,7 +1414,7 @@ final class MeetingCoordinator {
 
     private static func describe(_ event: MeetingMachine.Event) -> String {
         switch event {
-        case .holders(let h): "holders(\(MeetingWatch.describe(h)))"
+        case .holders(let h, _): "holders(\(MeetingWatch.describe(h)))"
         case .tick: "tick"
         case .record(let o): "record(\(o.name))"
         case .decline: "decline"

@@ -3,7 +3,7 @@
 #
 #   make fresh-install      build the dev app and run it as a fresh install, to test onboarding
 #   make fresh-install-restore  quit it and put the dev app's own preferences back
-#   make asr-model          fetch the speech model's files and tar them
+#   make asr-model          fetch the speech model's files and tar them (MODEL=nano for Nano)
 #   make asr-model-sums     print the ModelStore.swift constants for the tar
 #   make asr-model-verify   check the tar against what ModelStore.swift pins
 #   make asr-model-publish  put the tar on typeme.it/models and print its URL
@@ -20,12 +20,21 @@
 #   make diarizer-model-publish put the tar on typeme.it/models and print its URL
 #   make diarizer-model-verify-url  re-download the published tar and hash it
 
-# The speech model: Parakeet Ultra's Core ML files (FluidAudio's
-# AsrModelVersion.ultra) at a pinned Hugging Face revision, mirrored to
+# The speech models, each at a pinned Hugging Face revision, mirrored to
 # typeme.it in one tar so the app never fetches from Hugging Face and gets
-# exactly the files that were tested.
-ASR_REVISION ?= 95eaa59a39d4394f047a4dc5cce480388a60d1b6
+# exactly the files that were tested. MODEL=ultra (the default: Parakeet
+# Ultra, FluidAudio's AsrModelVersion.ultra) or MODEL=nano (Cohere Transcribe
+# 2.0 Nano, opt in from settings) picks which the asr-model targets build.
+MODEL ?= ultra
+ULTRA_REVISION := 95eaa59a39d4394f047a4dc5cce480388a60d1b6
+NANO_REVISION := 98f452ae43451bd13c66d9a9ef697f439c5e8a61
+ifeq ($(MODEL),nano)
+ASR_REVISION ?= $(NANO_REVISION)
+ASR_TAR := build/asr/cohere-transcribe-2-nano-$(shell echo $(ASR_REVISION) | cut -c1-8).tar
+else
+ASR_REVISION ?= $(ULTRA_REVISION)
 ASR_TAR := build/asr/parakeet-ultra-$(shell echo $(ASR_REVISION) | cut -c1-8).tar
+endif
 
 # Where the app downloads models from: the typemeit-releases R2 bucket, served
 # by worker.js. The file names carry their version, so a new model is a new key.
@@ -37,8 +46,10 @@ IMMUTABLE := public, max-age=31536000, immutable
 # throws away anything that does not match, so publishing a file that disagrees
 # with these is publishing a download that can only fail.
 STORE := TypeMeIt/ModelStore.swift
-PINNED_SHA := $(shell sed -n 's/.*let sha256 = "\([0-9a-f]*\)".*/\1/p' $(STORE))
-PINNED_BYTES := $(shell sed -n 's/.*let expectedBytes: Int64 = \([0-9_]*\).*/\1/p' $(STORE) | tr -d _)
+# The pin whose fileName is the tar's: the lines from it to its sha256.
+PINNED := sed -n '/fileName: "$(notdir $(ASR_TAR))"/,/sha256:/p' $(STORE)
+PINNED_SHA := $(shell $(PINNED) | sed -n 's/.*sha256: "\([0-9a-f]*\)".*/\1/p')
+PINNED_BYTES := $(shell $(PINNED) | sed -n 's/.*expectedBytes: \([0-9_]*\).*/\1/p' | tr -d _)
 
 # The speaker models (docs/meetings.md 8.2): the offline diarizer's files at
 # the Hugging Face revision FluidAudio pins (Sources/FluidAudio/ModelNames.swift,
@@ -84,14 +95,14 @@ fresh-install-restore:
 
 # A file target, so a second run does not refetch several hundred MB.
 $(ASR_TAR):
-	Scripts/asr-model.sh $(ASR_REVISION) build/asr
+	Scripts/asr-model.sh $(MODEL) $(ASR_REVISION) build/asr
 
 asr-model: $(ASR_TAR)
 
 asr-model-sums: $(ASR_TAR)
-	@echo '    nonisolated static let fileName = "$(notdir $(ASR_TAR))"'
-	@echo '    nonisolated static let expectedBytes: Int64 = '$$(wc -c < $(ASR_TAR) | tr -d ' ')
-	@echo '    nonisolated static let sha256 = "'$$(shasum -a 256 $(ASR_TAR) | cut -d' ' -f1)'"'
+	@echo '            fileName: "$(notdir $(ASR_TAR))",'
+	@echo '            expectedBytes: '$$(wc -c < $(ASR_TAR) | tr -d ' ')','
+	@echo '            sha256: "'$$(shasum -a 256 $(ASR_TAR) | cut -d' ' -f1)'",'
 
 asr-model-verify: $(ASR_TAR)
 	@sha=$$(shasum -a 256 $(ASR_TAR) | cut -d' ' -f1); \

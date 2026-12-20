@@ -16,8 +16,8 @@ struct MeetingPhaseTests {
     }
 
     private func phase(_ meeting: Meeting, transcribing: MeetingCoordinator.Transcribing? = nil, queued: Bool = false,
-                       summarising: Bool = false, hasChips: Bool = false) -> MeetingPhase {
-        MeetingState.phase(meeting, transcribing: transcribing, queued: queued, summarising: summarising, hasChips: hasChips)
+                       summarising: Bool = false, hasChips: Bool = false, recording: Bool = false) -> MeetingPhase {
+        MeetingState.phase(meeting, transcribing: transcribing, queued: queued, summarising: summarising, hasChips: hasChips, recording: recording)
     }
 
     @Test func itsOwnRunComesFirst() {
@@ -47,6 +47,17 @@ struct MeetingPhaseTests {
 
     @Test func anUnfinishedMeetingDoesNotAskForNames() {
         #expect(phase(meeting(.failed, speakers: [Self.unnamed])) == .summary("Deploy moved to friday."))
+    }
+
+    @Test func aRecordingCallShowsItsCode() {
+        var recording = meeting(.pending, summary: nil)
+        recording.names = MeetingNames(source: .roster, roster: [], channel: nil, spans: [], call: "abc-defg-hij")
+        #expect(phase(recording, recording: true) == .live("abc-defg-hij"))
+        #expect(phase(recording) == .none)
+    }
+
+    @Test func aRecordingWithNoCodeReadShowsNothing() {
+        #expect(phase(meeting(.pending, summary: nil), recording: true) == .none)
     }
 
     @Test func otherwiseItsSummaryOrNothing() {
