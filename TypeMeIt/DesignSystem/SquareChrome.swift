@@ -98,9 +98,10 @@ private struct SquareSidebarItem: View {
 }
 
 /// The sidebar's foot, a band across the column's whole bottom: at rest,
-/// "record the room" inverted with the cloud in the icon's place; while a
-/// meeting records, the cloud moving with the microphone and where and how
-/// long, which reads "stop" under the pointer.
+/// "record the room" inverted with the cloud in the icon's place, back to
+/// ink on paper under the pointer; while a meeting records, the cloud moving
+/// with the microphone and where and how long, which reads "stop" under the
+/// pointer.
 private struct SquareSidebarFoot: View {
     let recording: String?
     let level: Float
@@ -122,18 +123,18 @@ private struct SquareSidebarFoot: View {
                         .frame(width: SquareSidebarLayout.icon, height: SquareSidebarLayout.icon)
                     Text(hot ? "stop" : recording)
                 } else {
-                    StormCloud(striking: hot)
+                    StormCloud(striking: hot, tint: hot ? DesignTokens.Colors.ink : DesignTokens.Colors.onSlab)
                     Text("record the room")
                 }
             }
             .font(Square.mono(14, weight: .medium))
             .lineLimit(1)
-            .foregroundStyle(recording == nil ? DesignTokens.Colors.onSlab : DesignTokens.Colors.ink)
+            .foregroundStyle(recording == nil && !hot ? DesignTokens.Colors.onSlab : DesignTokens.Colors.ink)
             .padding(.horizontal, SquareSidebarLayout.itemInset)
             .frame(maxWidth: .infinity, minHeight: 34 + 2 * SquareSidebarLayout.footDrop, alignment: .leading)
             .background(
                 // Idle and recording fill the same band, down to the window's edge.
-                Rectangle().fill(recording == nil ? DesignTokens.Colors.slab : hot ? DesignTokens.Colors.inkA04 : .clear).ignoresSafeArea()
+                Rectangle().fill(recording == nil ? (hot ? DesignTokens.Colors.paper : DesignTokens.Colors.slab) : hot ? DesignTokens.Colors.inkA04 : .clear).ignoresSafeArea()
             )
             .contentShape(Rectangle())
             .animation(.easeOut(duration: 0.18), value: hot)
@@ -260,12 +261,13 @@ private struct ChatDots: View {
 /// website's puff does.
 private struct StormCloud: View {
     let striking: Bool
+    let tint: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var strike: Date?
 
     var body: some View {
         let side = PuffView.drawnSide(filling: SquareSidebarLayout.icon * 2)
-        PuffView(level: 0, tint: DesignTokens.Colors.onSlab, frozenTime: reduceMotion ? 0 : nil,
+        PuffView(level: 0, tint: tint, frozenTime: reduceMotion ? 0 : nil,
                  frameInterval: 1.0 / 30, strike: strike)
             .frame(width: side, height: side)
             .frame(width: SquareSidebarLayout.icon, height: SquareSidebarLayout.icon)
