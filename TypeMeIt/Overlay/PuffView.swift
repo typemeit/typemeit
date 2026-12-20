@@ -93,24 +93,18 @@ struct PuffView: View {
                     content.colorEffect(Shader(function: function, arguments: [.float2(proxy.size)] + arguments))
                 }
             if Self.rasterized {
-                GeometryReader { proxy in
-                    if let image = rasterize(shaded, size: proxy.size) {
-                        Image(decorative: image, scale: AppDelegate.snapshotScale)
-                    }
-                }
+                GeometryReader { proxy in rasterized(shaded, size: proxy.size) }
             } else {
                 shaded
             }
         }
     }
 
-    private func rasterize(_ shaded: some View, size: CGSize) -> CGImage? {
+    @ViewBuilder private func rasterized(_ shaded: some View, size: CGSize) -> some View {
         #if DEBUG
         let renderer = ImageRenderer(content: shaded.frame(width: size.width, height: size.height).environment(\.colorScheme, colorScheme))
-        renderer.scale = AppDelegate.snapshotScale
-        return renderer.cgImage
-        #else
-        return nil
+        let _ = renderer.scale = AppDelegate.snapshotScale
+        if let image = renderer.cgImage { Image(decorative: image, scale: AppDelegate.snapshotScale) }
         #endif
     }
 
