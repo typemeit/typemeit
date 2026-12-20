@@ -11,10 +11,10 @@ instance running. Writes the meeting under Scripts/store/app/store/Meetings
 with a silent recording so the player shows, a question asked of Claude by
 name with its answer, and two hook runs; puts four hooks in the dev app's
 defaults for the capture and restores what was there after. Launches the dev
-app on that store with TYPEMEIT_SUPPORT_DIR and -openMeeting, and saves the
-window without its shadow at the size the page gives it; once with the hook
-runs for the crop, then again without them; then with -openPage insights.
-Keep the mouse and keyboard off while it runs. Deterministic: the same meeting every run.
+app on that store with TYPEMEIT_SUPPORT_DIR and -openMeeting, and has it save
+its own window with -snapshot, so no Accessibility or Screen Recording grant
+is needed; once with the hook runs for the crop, then again without them;
+then with -openPage insights. Deterministic: the same meeting every run.
 """
 import json
 import os
@@ -22,18 +22,21 @@ import plistlib
 import random
 import subprocess
 import sys
-import time
 import uuid
 import wave
 
 from PIL import Image
 
-from capture import APP, DEFAULTS, HERE, ROOT, WINDOW_ID, clone_model, osascript
+from capture import APP, DEFAULTS, HERE, ROOT, clone_model
 
 STORE = os.path.join(HERE, "store")
 OUT = os.path.join(ROOT, "web", "shots", "meeting.webp")
 HOOKS_OUT = os.path.join(ROOT, "web", "shots", "hooks.webp")
 INSIGHTS_OUT = os.path.join(ROOT, "web", "shots", "insights.webp")
+# The window's content size in points, as the shots were taken before -snapshot.
+WINDOW_POINTS = (1512, 949)
+# Seconds: the app's own 8 s of waits, plus launch.
+SNAPSHOT_TIMEOUT = 60
 SIZE = (2000, 1254)  # web/index.html's <img width> and height
 # Hooks live in the dev app's preferences, DEFAULTS.
 HOOKS_KEY = "meetingHooks"
@@ -202,9 +205,7 @@ def seeded_hooks_blob():
     return json.dumps(hooks).encode().hex()
 
 
-def save_window(wid, path):
-    png = path + ".png"
-    subprocess.run(["screencapture", "-l", wid, "-o", "-x", png], check=True)
+def save_window(png, path):
     Image.open(png).resize(SIZE, Image.LANCZOS).save(path, "WEBP", quality=90)
     os.remove(png)
     print(path)
@@ -213,22 +214,17 @@ def save_window(wid, path):
 def capture(path, opening):
     """Launches the dev app on STORE with `opening`, its launch flags for the
     page to show, and saves its window to path."""
-    env = dict(os.environ, TYPEMEIT_SUPPORT_DIR=STORE)
-    app = subprocess.Popen([APP, *opening], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        time.sleep(6)
-        osascript(app.pid, 'set position of window "settings" to {0, 33}')
-        osascript(app.pid, 'set size of window "settings" to {1512, 949}')
-        wid = subprocess.run(["swift", "-e", WINDOW_ID, str(app.pid)], capture_output=True, text=True, check=True).stdout.split()[0]
-        # The pointer off the rows, so none shows its hover.
-        subprocess.run(["cliclick", "m:1500,900"], check=True)
-        time.sleep(2)
-        osascript(app.pid, "set frontmost to true")
-        time.sleep(0.5)
-        save_window(wid, path)
-    finally:
-        app.terminate()
-        app.wait()
+    png = path + ".png"
+    # The app draws its own window into png and quits (-snapshot, Debug builds).
+    snapshot = ["-appearance", "dark", "-snapshot", png, "-snapshotWidth", str(WINDOW_POINTS[0]), "-snapshotHeight", str(WINDOW_POINTS[1])]
+    # Through open, so the app answers for its own permissions: started by
+    # this script, macOS would check the terminal's and show onboarding.
+    bundle = APP.split("/Contents/")[0]
+    subprocess.run(["open", "-W", "-n", "-g", "--env", f"TYPEMEIT_SUPPORT_DIR={STORE}", bundle, "--args", *opening, *snapshot],
+                   check=True, timeout=SNAPSHOT_TIMEOUT)
+    if not os.path.exists(png):
+        sys.exit(f"the dev app saved no snapshot to {png}")
+    save_window(png, path)
 
 
 def main():
