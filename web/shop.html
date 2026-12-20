@@ -191,8 +191,8 @@ a { color: inherit; }
 .btn-sm { height: 24px; padding: 0 8px; font-size: 11px; }
 .btn-lg { height: 38px; padding: 0 16px; font-size: 14px; }
 .btn-lg .icon { font-size: 16px; }
-/* The bite leaves space on the right and the leaf lifts the glyph's box, so the logo sits 2px closer to the text and 1px higher than a plain icon. */
-.btn .icon-apple { margin-right: -2px; transform: translateY(-1px); }
+/* The leaf lifts the glyph's box, so the logo sits 1px higher than a plain icon, and 2px further from the text. */
+.btn .icon-apple { margin-right: 2px; transform: translateY(-1px); }
 .btn-primary { background: var(--tmi-slab); color: var(--tmi-on-slab); border-color: var(--tmi-slab); }
 @media (hover: hover) and (pointer: fine) {
   .btn-primary:hover { background: transparent; color: var(--tmi-ink); border-color: var(--tmi-slab); }
