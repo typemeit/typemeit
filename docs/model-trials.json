@@ -1037,6 +1037,23 @@
       "held": "Predictions held for accuracy (317 within 280-320), wishes and speed (24 ms); memory came in under the prediction",
       "verdict": "rejected",
       "link": "https://github.com/typemeit/typemeit/tree/main/Scripts/cleanup-eval/external-model"
+    },
+    {
+      "name": "FluidAudio 0.18.7",
+      "url": "https://github.com/FluidInference/FluidAudio/releases/tag/v0.18.7",
+      "group": "speech recognition",
+      "status": "shipped",
+      "summary": "FluidAudio 0.18.7 tied main 21da845b: Ultra meetings 8.63% vs 8.65% WER with 26 fewer deleted words, dictation and Nano text unchanged",
+      "date": "2026-12-20",
+      "role": "Speech recognition and speakers",
+      "model": "FluidAudio 0.18.7 (24 commits after main 21da845b: Parakeet TDT dropped-speech repairs #1250/#1256, offline-diarizer VBx/PLDA/AHC fixes, decode-time custom vocabulary; no Cohere source changes)",
+      "against": "FluidAudio main 21da845b",
+      "hypothesis": "Written 2026-12-20 before any result was read. Same dictation words as 21da845; meetings may gain words at chunk seams and file ends from #1250/#1256 (repairs dropped speech in half-recovered gaps). Nano: no Cohere source changes in the 24 commits, so identical output and speed within noise. Predicted: WER tied within 0.2 points for Ultra and Nano on both sets, meeting deletions equal or lower, dictation p95 within 10%, memory within 5%, wrong-speaker words within 0.2 points (#1251/#1252 touch VBx, which the app's single-embedding path does not cluster with). Wrong if any WER rises over 0.2 points or dictation p95 passes 300 ms.",
+      "metric": "`make asr-eval ARGS=\"run shipped --force\"` and `run shipped_nano --force` on 21da845b, then `run shipped-0187` and `run shipped-nano-0187` on 0.18.7 (the app path, 50 dictations, 12 meeting tracks), scored with `score`; dictation p50/p95; meetings N× realtime; peak memory",
+      "result": "Ultra: dictation 5.13% on both (same 46 errors); meetings 8.63% vs 8.65%, deletions 487 vs 513, insertions 900 vs 878, substitutions 1,275 on both. Nano: dictation 4.24% and meetings 6.57% on both, same errors. Timings not comparable: another session's process ran at ~420% CPU through the 0.18.7 runs (load average 27); Ultra dictation p50/p95 50/154 ms vs 45/125 ms, meetings 175× vs 222× realtime; Nano dictation p50/p95 224/558 ms vs 186/412 ms, meetings 56× vs 55× realtime. Wrong-speaker words not re-run",
+      "held": "Yes on accuracy (tied, fewer deletions as expected). Speed and the diarizer not settled: the Mac was loaded during the 0.18.7 runs and the wrong-speaker eval was not run",
+      "verdict": "shipped",
+      "link": "`Scripts/asr-eval/systems/shipped_0187.py`"
     }
   ]
 }
