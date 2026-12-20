@@ -10890,6 +10890,158 @@
         }
       },
       "verdict": "Fails english, fits or number"
+    },
+    {
+      "id": "FeanorLabs/Kirinki-110M",
+      "date": "2026-12-20",
+      "role": "Speech recognition",
+      "tldr": "Fine-tune of NVIDIA parakeet-tdt_ctc-110m by FeanorLabs, uploaded 2026-12-18 as a 74 MB Core ML (Neural Engine) bundle with a 14M text editor for punctuation and self-corrections. Its card reports a 7-set Open ASR average of 6.72% (AMI-C 12.97%) against Parakeet TDT 0.6B v3's 4.94% (9.42%).",
+      "effect": "Would replace Parakeet Ultra in the dictation and meeting path, but it is about 1.8 points behind Parakeet v3 on its own table, so it fails the accuracy budget; a smaller file earns nothing when accuracy loses.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML ANE bundle"
+        },
+        "english": {
+          "pass": true,
+          "why": "en"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0 / Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "74.2 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "7-set avg 6.72% vs Parakeet TDT 0.6B v3 4.94% on its card"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "no 110M trial rejected"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "training data not checked"
+        }
+      },
+      "verdict": "number: less accurate than shipped Parakeet"
+    },
+    {
+      "id": "TelegramMessenger/TinyASR",
+      "date": "2026-12-20",
+      "role": "Speech recognition",
+      "tldr": "Telegram's 32 MiB INT4 multilingual streaming ASR with language packs, released 2026-12-17, trained on YODAS v3. English FLEURS WER 7.8%, Common Voice 17 13.5%.",
+      "effect": "Would not apply: GPL-3.0 cannot ship in the closed app, and its English WER is well behind Parakeet.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "own runtime, CPU"
+        },
+        "english": {
+          "pass": true,
+          "why": "English pack"
+        },
+        "licence": {
+          "pass": false,
+          "why": "GPL-3.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "31.9 MiB"
+        },
+        "number": {
+          "pass": false,
+          "why": "FLEURS/CV only, no Open ASR row; English FLEURS 7.8%"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "new architecture"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "YODAS only"
+        }
+      },
+      "verdict": "licence: GPL-3.0"
+    },
+    {
+      "id": "dots-studio/dots.scribe",
+      "date": "2026-12-20",
+      "role": "Speech recognition and diarization, meetings",
+      "tldr": "Chinese/English meeting transcription model from dots studio, released 2026-12-17, which emits overlapping speakers as separate segments without an external diarizer; 84.57% sustained overlap recall on six meeting splits including AMI. Served with vLLM on CUDA; FP8 build is 34.5 GB.",
+      "effect": "Would replace Parakeet plus Nemotron diarization for meetings, but needs a CUDA GPU and is far over the 6 GB meeting memory budget.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "vLLM CUDA serving; no Core ML/MLX/GGUF build"
+        },
+        "english": {
+          "pass": true,
+          "why": "zh, en"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "FP8 checkpoint 34.5 GB"
+        },
+        "number": {
+          "pass": null,
+          "why": "overlap recall and cpWER on own splits, no Parakeet/Nemotron comparison row"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "new"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "AMI in its meeting splits"
+        }
+      },
+      "verdict": "onDevice/fits: CUDA, 34.5 GB"
+    },
+    {
+      "id": "Trelis/streaming-multispeaker-transcription-1",
+      "date": "2026-12-20",
+      "role": "Speech recognition and diarization, meetings",
+      "tldr": "Trelis causal streaming multi-speaker ASR (480 ms chunks, up to 14 speakers), released 2026-12-13, sold mainly as a hosted API. Weighted cpWER 19.89% (AMI+ICSI 16.67%).",
+      "effect": "Would replace Parakeet plus Nemotron diarization in meetings, but there is no Apple Silicon build and cpWER is not comparable to our WER and wrong-speaker numbers; as an eval reference it streams and gives no AMI-Cleaned or private-set number.",
+      "checks": {
+        "onDevice": {
+          "pass": false,
+          "why": "no Core ML/MLX/GGUF/ONNX build"
+        },
+        "english": {
+          "pass": true,
+          "why": "en among 9"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "size not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "cpWER only, no WER vs Parakeet or DER vs Nemotron"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "new"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "AMI+ICSI benchmark, training data not stated"
+        }
+      },
+      "verdict": "onDevice: no Apple Silicon build"
     }
   ]
 }
