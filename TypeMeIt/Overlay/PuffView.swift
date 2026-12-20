@@ -57,6 +57,16 @@ struct PuffView: View {
     var splitTint: Color? = nil
 
     @State private var reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+
+    #if DEBUG
+    /// `-snapshot` draws the window with `cacheDisplay`, which leaves shader
+    /// effects out and shows the puff's square as plain white; under it each
+    /// frame is drawn to an image first.
+    private static let rasterized = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["snapshot"] != nil
+    #else
+    private static let rasterized = false
+    #endif
     @State private var dynamics = Dynamics()
     @State private var trail = Trail()
 
@@ -78,11 +88,30 @@ struct PuffView: View {
                 .color(tint),
             ] + (splitTint.map { [.color($0)] } ?? [])
             let function = ShaderFunction(library: .default, name: splitTint == nil ? "puff" : "puffSplit")
-            Color.white
+            let shaded = Color.white
                 .visualEffect { content, proxy in
                     content.colorEffect(Shader(function: function, arguments: [.float2(proxy.size)] + arguments))
                 }
+            if Self.rasterized {
+                GeometryReader { proxy in
+                    if let image = rasterize(shaded, size: proxy.size) {
+                        Image(decorative: image, scale: AppDelegate.snapshotScale)
+                    }
+                }
+            } else {
+                shaded
+            }
         }
+    }
+
+    private func rasterize(_ shaded: some View, size: CGSize) -> CGImage? {
+        #if DEBUG
+        let renderer = ImageRenderer(content: shaded.frame(width: size.width, height: size.height).environment(\.colorScheme, colorScheme))
+        renderer.scale = AppDelegate.snapshotScale
+        return renderer.cgImage
+        #else
+        return nil
+        #endif
     }
 
     /// Compiles the shader ahead of its first frame, which otherwise stalls
