@@ -11042,6 +11042,423 @@
         }
       },
       "verdict": "onDevice: no Apple Silicon build"
+    },
+    {
+      "id": "whispernotes/cohere-transcribe-2-nano-coreml",
+      "date": "2026-12-21",
+      "role": "Speech recognition (opt-in Nano)",
+      "tldr": "Core ML build of Cohere Transcribe 2.0 Nano with its own Swift runtime, made by the Whisper Notes app and published 2026-12-14. On an M5 MacBook Air it transcribes 80 s of speech in 0.83 s at 101 MiB, against 1.88 s and 533 MiB for the FluidAudio SDK's v5 decoder.",
+      "effect": "Would replace FluidAudio's Nano export in TypeMeIt/ModelStore.swift and Transcriber.swift, which misses the dictation speed budget (p95 412 ms against 300 ms). Same weights, so accuracy should not change. Does not touch the default, Parakeet Ultra.",
+      "pick": true,
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML, macOS 15 or later"
+        },
+        "english": {
+          "pass": true,
+          "why": "English supported"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0, weights and runtime"
+        },
+        "fits": {
+          "pass": true,
+          "why": "519 MB download, 101 MiB peak on short clips"
+        },
+        "number": {
+          "pass": true,
+          "why": "0.83 s against 1.88 s for the FluidAudio SDK on 80 s of speech; speed only, no English WER"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Nano is shipped as an opt-in"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no accuracy claim; same weights as shipped"
+        }
+      },
+      "verdict": "pick: 2.3x faster than the FluidAudio build on the publisher's M5 numbers; time FluidAudio 0.18.8 first"
+    },
+    {
+      "id": "FluidInference/FluidAudio v0.18.8",
+      "date": "2026-12-21",
+      "role": "Speech recognition runtime",
+      "tldr": "FluidAudio release of 2026-12-20, one version ahead of our 0.18.7 pin. It keeps the final punctuation Parakeet dropped when audio ends in digital silence, and gives Cohere Transcribe 2.0 Nano a faster, smaller INT8 decoder.",
+      "effect": "Bumping project.yml fixes the closing mark in Ultra transcripts of long audio ending in silence and lowers Nano memory. The faster Nano decoder also needs new files in Scripts/asr-model.sh and the ModelStore.swift pin.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML library we ship"
+        },
+        "english": {
+          "pass": true,
+          "why": "English models"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "Nano files fall from 585 MB to about 510 MB"
+        },
+        "number": {
+          "pass": true,
+          "why": "Ultra texts with no closing mark: 22-31 of 75 before, 3-4 after; Nano WER unchanged at 2.17% on LibriSpeech test-clean"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "runtime update"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not stated"
+        }
+      },
+      "verdict": "FluidAudio finding: bump the pin and re-run asr-eval"
+    },
+    {
+      "id": "qvac/TranscribePsy2-0.6B (also -ggufs, konstbet and NI7E ONNX ports)",
+      "date": "2026-12-21",
+      "role": "Speech recognition",
+      "tldr": "Fine-tune of Parakeet TDT 0.6B v3 for 25 European languages by Tether AI Research, created 2026-12-01. Claims 5.46% average WER on the Open ASR Leaderboard's seven public English sets, with GGUF builds from 431 MB to 1.4 GB.",
+      "effect": "Would replace Parakeet Ultra in TypeMeIt/ModelStore.swift. Fluid Speech Pro, another v3 fine-tune, scores the same on those sets and was 0.33 points worse than Ultra on our meetings, so the claimed gain is unlikely to carry over.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF through qvac-fabric-speech.cpp; ONNX ports"
+        },
+        "english": {
+          "pass": true,
+          "why": "English supported"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "Q8 GGUF 750 MB"
+        },
+        "number": {
+          "pass": true,
+          "why": "5.46% against 6.05% for Ultra, averaged over the seven public leaderboard sets; self-reported"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Parakeet v3 fine-tune like Fluid Speech Pro (5.43% on the same sets), rejected 2026-11-14, and Orukeet"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "AMI, VoxPopuli and LibriSpeech are in its training data"
+        }
+      },
+      "verdict": "near miss: notRejected and heldOut; look again when leaderboard PR 337 merges"
+    },
+    {
+      "id": "beingpax/VoiceInk-Cohere-Metal",
+      "date": "2026-12-21",
+      "role": "Speech recognition (opt-in Nano)",
+      "tldr": "Quantized Cohere Transcribe 2.0 and 2.0 Nano files for cohere-metal, a hand-written Metal engine used by the VoiceInk dictation app, uploaded 2026-12-20. Nano claims 1.85% WER on 500 LibriSpeech test-clean clips at 137x realtime on an M2 Pro.",
+      "effect": "Could replace FluidAudio's Nano export behind the opt-in setting, moving it from the Neural Engine to the GPU. There is no measurement against FluidAudio or Parakeet to say it is faster or better.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Metal"
+        },
+        "english": {
+          "pass": true,
+          "why": "English supported"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0 weights, MIT engine"
+        },
+        "fits": {
+          "pass": true,
+          "why": "Nano 514 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "LibriSpeech subset only, no comparison with FluidAudio or Parakeet"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Nano is shipped as an opt-in"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "Cohere does not disclose its training data"
+        }
+      },
+      "verdict": "near miss: number"
+    },
+    {
+      "id": "mikwiseman/openramble-voice-v4-gguf",
+      "date": "2026-12-21",
+      "role": "Speech recognition",
+      "tldr": "Dictation model derived from Parakeet Ultra for the OpenRamble app, uploaded 2026-12-15 as 486 MB and 740 MB GGUFs. It is trained to ignore background voices: 19.93% WER with cafe pauses against 23.75% for Ultra.",
+      "effect": "Would replace Parakeet Ultra for dictation in noisy rooms, but one model serves dictation and meetings, and this one is trained to drop other speakers. On quiet English it ties Ultra.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "GGUF, transcribe.cpp"
+        },
+        "english": {
+          "pass": true,
+          "why": "English supported"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "486 to 740 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "2.71% against 2.75% for Ultra on quiet English, inside the 0.2-point tie"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "built from Ultra, shipped"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "publisher's own test suites"
+        }
+      },
+      "verdict": "near miss: number (tie on quiet English; drops other speakers)"
+    },
+    {
+      "id": "Sealresearch/cheep",
+      "date": "2026-12-21",
+      "role": "Speech recognition",
+      "tldr": "Smaller packing of Moondream's Parakeet Redux, uploaded 2026-12-18: 151 MB instead of 178 MB, with the same 2.62% and 5.10% WER on LibriSpeech test-clean and test-other.",
+      "effect": "Would replace Parakeet Ultra with a model about a quarter of its size, but it matches Redux and gives no score against Ultra. File size only breaks accuracy ties.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "own shearwater engine: CUDA, x86 CPU and Android measured, no Mac figure"
+        },
+        "english": {
+          "pass": true,
+          "why": "English supported"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "151 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "equal to Redux; no score against Ultra"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "Parakeet Redux is in seen.json since 2026-10-14"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not stated"
+        }
+      },
+      "verdict": "near miss: number"
+    },
+    {
+      "id": "DimQ1/speaker-embedding-hybrid-onnx",
+      "date": "2026-12-21",
+      "role": "Speaker embeddings",
+      "tldr": "CAM++ and TitaNet-small speaker models joined into one 58 MB ONNX file, uploaded 2026-12-15. Picks the right name among 100 people 93.7% of the time from 3 s of English.",
+      "effect": "Would replace the WeSpeaker embeddings used for voice names in TypeMeIt/Meetings/Diarizer.swift. It publishes no EER, and its test uses one recording session per speaker, which the card calls an upper bound.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX Runtime on the CPU"
+        },
+        "english": {
+          "pass": true,
+          "why": "English supported"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "58 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "no EER; 93.7% right names on Common Voice, one session per speaker"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "neither CAM++ nor TitaNet is in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not stated"
+        }
+      },
+      "verdict": "near miss: number (no EER)"
+    },
+    {
+      "id": "empiriolabsai/punctuation-restoration",
+      "date": "2026-12-21",
+      "role": "Clean-up",
+      "tldr": "Punctuation and capitalisation model for 24 languages by EmpirioLabs, fine-tuned from mmBERT-base, uploaded 2026-12-20. English punctuation F1 is 66.0% on read speech and 47.3% on FLEURS.",
+      "effect": "Could add punctuation after speech recognition, but Parakeet Ultra and Cohere Nano already write it, and there is no score on dictation clean-up to compare with Apple Foundation Models in TypeMeIt/PostProcessor.swift.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mmBERT-base; no Core ML or ONNX build checked"
+        },
+        "english": {
+          "pass": true,
+          "why": "English supported"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "mmBERT-base size"
+        },
+        "number": {
+          "pass": false,
+          "why": "punctuation F1 only, no clean-up score"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "new"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not stated"
+        }
+      },
+      "verdict": "near miss: number (no clean-up score)"
+    },
+    {
+      "id": "edwixx/halo-1.1b (also MLX 4-bit and 8-bit, and realtime1-nano-0.9b-omni)",
+      "date": "2026-12-21",
+      "role": "Speech recognition",
+      "tldr": "Voice agent model with 1.11B parameters that joins the Cohere Transcribe 2.0 Nano encoder, turn detection and a small chat model, uploaded 2026-12-16. Claims 2.68% WER on LibriSpeech test-clean.",
+      "effect": "Would replace Parakeet Ultra or Nano, but it transcribes worse than the Nano it is built from, and the app has no use for turn detection or a chat model.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "MLX 4-bit and 8-bit"
+        },
+        "english": {
+          "pass": true,
+          "why": "English supported"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0; realtime1-nano is under the Fish Audio community licence"
+        },
+        "fits": {
+          "pass": true,
+          "why": "1.11B parameters"
+        },
+        "number": {
+          "pass": false,
+          "why": "2.68% on LibriSpeech test-clean against 2.17% for Nano"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Nano encoder, shipped as an opt-in"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "publisher says test-clean is unseen"
+        }
+      },
+      "verdict": "near miss: number (behind Nano)"
+    },
+    {
+      "id": "kiefer/sophea-asr-k2 (eval reference)",
+      "date": "2026-12-21",
+      "role": "Eval reference",
+      "tldr": "Proprietary English ensemble from Sophea, on the Open ASR Leaderboard since 2026-12-18. Average WER 4.80 and AMI-Cleaned 6.01, against 5.41 and 6.65 for AssemblyAI STT-3.7.",
+      "effect": "Would replace AssemblyAI STT-3.7 in Scripts/asr-eval/assemblyai.py. No public API documentation was found, and its predecessor K1 gave keys on request with no speaker labels or word timestamps.",
+      "checks": {
+        "api": {
+          "pass": false,
+          "why": "no public documentation found; K1 had no speaker labels or word timestamps"
+        },
+        "number": {
+          "pass": true,
+          "why": "AMI-Cleaned 6.01 against 6.65; private conversational 11.64 against 11.89"
+        }
+      },
+      "verdict": "near miss: api"
+    },
+    {
+      "id": "Azure Transcribe Streaming preview and ElevenLabs two-channel realtime (eval reference)",
+      "date": "2026-12-21",
+      "role": "Eval reference",
+      "tldr": "Two streaming speech-to-text changes from December 2026: a new multilingual Azure model in preview, and two-channel audio in ElevenLabs realtime sessions.",
+      "effect": "Neither can replace AssemblyAI STT-3.7 in Scripts/asr-eval/assemblyai.py, which needs a 1-hour file in one request.",
+      "checks": {
+        "api": {
+          "pass": false,
+          "why": "streaming only"
+        },
+        "number": {
+          "pass": false,
+          "why": "no accuracy number published"
+        }
+      },
+      "verdict": "near miss: api (streaming only)"
+    },
+    {
+      "id": "Copies, conversions and other uploads, 2026-12-14 to 2026-12-21 (Ray00000/MOSS-Transcribe-Diarize-0.9B-CoreAI-ANE, ultragtx/nemotron-3-diarization-coreml, siddharthmb Parakeet v3 Core AI, Cohere Transcribe 2.0 builds by gpustack, istupakov, inspiredlabs, milk-labs, acuens and Uniqueness, trymirai/parakeet-ultra-M, echo99app Parakeet Ultra web, debdut quantisations, KovaML/Kova-Speaker-Verify, SonoJot/sonojot-global-mobile-v1, Celmar97/auralis-asr-v1)",
+      "date": "2026-12-21",
+      "role": "Speech recognition and diarization",
+      "tldr": "Conversions and repackagings of models already seen or shipped, plus a few narrow fine-tunes, uploaded to Hugging Face in the last week.",
+      "effect": "None would change type me it: each matches its source model or publishes no score against Parakeet Ultra, Cohere Nano or Nemotron 3 Diarization.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "varies"
+        },
+        "english": {
+          "pass": null,
+          "why": "varies"
+        },
+        "licence": {
+          "pass": null,
+          "why": "varies"
+        },
+        "fits": {
+          "pass": null,
+          "why": "varies"
+        },
+        "number": {
+          "pass": false,
+          "why": "no score better than the source model"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "as their sources"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (copies and conversions with no gain)"
     }
   ]
 }
