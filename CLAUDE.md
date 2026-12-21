@@ -131,6 +131,9 @@ same change, before calling it done, and commit whatever it changes in
 It needs no Accessibility or Screen Recording grant (the dev app saves its
 own window through `-snapshot`), so it runs from any shell, this one
 included. If no shot changes, say so in the PR description.
+A `v*` tag retakes them again on a CI Mac (release.yml's `site-shots`),
+commits any change to main and deploys the site, so the live site always
+shows the released app.
 
 ## New models join the model scout
 

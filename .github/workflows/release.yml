@@ -140,3 +140,78 @@ jobs:
         run: |
           fastlane mac listing version:"$MARKETING_VERSION"
           fastlane mac submit version:"$MARKETING_VERSION" build:"$BUILD_NUMBER"
+
+  # The website's app shots (make site-shots), retaken from the released code
+  # once the release is out, committed to main and deployed. The dev app
+  # draws its own window (-snapshot), so the runner needs no grants, speech
+  # model or Apple Intelligence; it is signed with the Developer ID
+  # certificate, as on a developer's Mac.
+  site-shots:
+    needs: release-macos
+    runs-on: macos-26
+    environment: production
+    permissions:
+      contents: write # push the shots to main
+    outputs:
+      changed: ${{ steps.push.outputs.changed }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: brew install xcodegen
+      - name: Import Developer ID signing assets
+        env:
+          DEVELOPER_ID_CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
+          DEVELOPER_ID_CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/devid.keychain-db"
+          security create-keychain -p "" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          echo "$DEVELOPER_ID_CERT_P12" | base64 --decode > "$RUNNER_TEMP/devid.p12"
+          security import "$RUNNER_TEMP/devid.p12" -k "$KEYCHAIN" -P "$DEVELOPER_ID_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "" "$KEYCHAIN"
+      - name: Python with Pillow for the capture
+        run: |
+          python3 -m venv "$RUNNER_TEMP/shots-venv"
+          "$RUNNER_TEMP/shots-venv/bin/pip" install --quiet pillow
+          echo "$RUNNER_TEMP/shots-venv/bin" >> "$GITHUB_PATH"
+      # The meeting page shows its hooks only where Claude Code is installed
+      # (ClaudeRun.executable); a snapshot never runs it.
+      - name: Stand in for Claude Code
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          printf '#!/bin/sh\nexit 0\n' > "$HOME/.local/bin/claude"
+          chmod +x "$HOME/.local/bin/claude"
+      - run: make site-shots
+      # On main's tip rather than the tag, which may be behind it; another
+      # push in between is taken in and the push tried again.
+      - name: Commit the shots to main
+        id: push
+        run: |
+          cp -R web/shots "$RUNNER_TEMP/shots"
+          git fetch origin main
+          git checkout -B main origin/main
+          rm -rf web/shots && cp -R "$RUNNER_TEMP/shots" web/shots
+          if git diff --quiet -- web/shots && [ -z "$(git ls-files --others -- web/shots)" ]; then
+            echo "no shot changed"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/shots
+          git commit -m "Retake the website shots for ${GITHUB_REF_NAME}"
+          for i in 1 2 3; do
+            git push origin main && break
+            [ "$i" = 3 ] && exit 1
+            git pull --rebase origin main
+          done
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+  website:
+    needs: site-shots
+    if: needs.site-shots.outputs.changed == 'true'
+    uses: ./.github/workflows/web.yml
+    with:
+      ref: main
+    secrets: inherit

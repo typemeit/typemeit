@@ -15,6 +15,10 @@ app on that store with TYPEMEIT_SUPPORT_DIR and -openMeeting, and has it save
 its own window with -snapshot, so no Accessibility or Screen Recording grant
 is needed; once with the hook runs for the crop, then again without them;
 then with -openPage insights. Deterministic: the same meeting every run.
+
+-snapshot skips the app's gate and onboarding, so the Mac needs no speech
+model, grants or Apple Intelligence: release.yml's site-shots job runs this on
+a CI runner. The hooks show only where a `claude` is installed (ClaudeRun).
 """
 import json
 import os
@@ -27,7 +31,7 @@ import wave
 
 from PIL import Image
 
-from capture import APP, DEFAULTS, HERE, ROOT, clone_model
+from capture import APP, DEFAULTS, HERE, ROOT
 
 STORE = os.path.join(HERE, "store")
 OUT = os.path.join(ROOT, "web", "shots", "meeting.webp")
@@ -187,8 +191,10 @@ def seed(hook_runs):
 def stored_hooks():
     """The dev app's hooks as hex, or None. Read through `defaults export`:
     `defaults read` shortens long data to `{length=…,bytes=0x…}`."""
-    exported = subprocess.run(["defaults", "export", DEFAULTS, "-"], capture_output=True, check=True).stdout
-    hooks = plistlib.loads(exported).get(HOOKS_KEY)
+    exported = subprocess.run(["defaults", "export", DEFAULTS, "-"], capture_output=True)
+    if exported.returncode != 0:  # no preferences yet, as on a CI Mac
+        return None
+    hooks = plistlib.loads(exported.stdout).get(HOOKS_KEY)
     return hooks.hex() if hooks is not None else None
 
 
@@ -229,7 +235,6 @@ def capture(path, opening):
 
 def main():
     subprocess.run([sys.executable, os.path.join(HERE, "seed.py")], check=True)
-    clone_model()
     hooks_before = stored_hooks()
     set_hooks(seeded_hooks_blob())
     try:

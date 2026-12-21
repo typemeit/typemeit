@@ -277,6 +277,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         OutputMute.restoreLeftover()
         applyDevIcon()
         applyAppearance()
+        #if DEBUG
+        // A snapshot draws a page from the store and quits, so it opens that
+        // page and nothing else: no gate, onboarding, hotkeys, update check
+        // or Claude Code check. A CI Mac (release.yml's site-shots) has no
+        // Apple Intelligence, microphone grant or speech model.
+        if UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["snapshot"] != nil {
+            openLaunchPage()
+            return
+        }
+        #endif
         // Clean-up is the only clean-up there is, so anything that stops the
         // model running stops the app: an ineligible Mac, Apple Intelligence
         // switched off, or the model still downloading.
