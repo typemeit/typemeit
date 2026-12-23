@@ -60,6 +60,15 @@ def main_table_columns():
     return metadata + parameters["selected_columns"]["parameter_default"]
 
 
+def every_row_boxes(endpoint):
+    # Tick each "Show ..." box that adds rows, and none of the "Show only ..."
+    # boxes that narrow them, so the table keeps every row however the Space
+    # renames or adds boxes (2026-12: "Show (known) ensemble models" and a
+    # box for dictation models without a public API or weights).
+    parameter = next(p for p in endpoint_parameters(endpoint) if p["parameter_name"] == "show_proprietary")
+    return [box for box in literal_choices(parameter) if not box.startswith("Show only")]
+
+
 def config_table(elem_id):
     config = fetch_json(f"{SPACE}/config")
     component = next(c for c in config["components"] if c.get("props", {}).get("elem_id") == elem_id)
@@ -87,17 +96,18 @@ def main():
     if args.longform:
         table = config_table("longform-table")
     elif args.private:
-        table = call("_private_update", [args.version, "", True, "Scripted vs. Conversational"])[0]["value"]
+        table = call("_private_update", [args.version, "", every_row_boxes("_private_update"),
+                                         "Scripted vs. Conversational"])[0]["value"]
     else:
         # Send every parameter the endpoint lists, in its order: the Space adds
         # filters now and then (max_size, 2026-11), and a call missing one
         # returns {"error": null} instead of a table. Unknown ones keep their
         # default; max_size's default is its slider's top, so no row is hidden
         # (a value above the top also returns {"error": null}).
-        # show_proprietary is a checkbox group since 2026-11-25: a bool there
-        # also returns {"error": null}. Tick both boxes to keep every row.
+        # show_proprietary is a checkbox group since 2026-11-25: a bool there,
+        # or a box name the Space no longer offers, also returns {"error": null}.
         values = {"version_id": args.version, "search_query": "",
-                  "show_proprietary": ["Show proprietary (API) models", "Show ensemble models"],
+                  "show_proprietary": every_row_boxes("_main_table_update"),
                   "show_llm": True, "selected_columns": main_table_columns()}
         data = [values.get(p["parameter_name"], p.get("parameter_default"))
                 for p in endpoint_parameters("_main_table_update")]
