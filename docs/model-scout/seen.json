@@ -11913,6 +11913,327 @@
         }
       },
       "verdict": "near miss: number (runtime releases, no new model)"
+    },
+    {
+      "id": "MimicScribe/parakeet-ultra-spoken-coreml",
+      "date": "2026-12-24",
+      "role": "Speech recognition",
+      "pick": true,
+      "tldr": "Fine-tune of Parakeet Ultra 95eaa59a, the revision we ship, by the makers of the MimicScribe Mac app. It writes English numbers, money and symbols as spoken words, so overlapping audio windows agree. Core ML, 743 MB, created 2026-10-09, current model built 2026-11-30. The publisher reports 22.10% against 22.70% raw WER on 46 held-out AMI meetings and 91.9% against 89.4% of figures right on 10 held-out earnings calls.",
+      "effect": "Would replace Parakeet Ultra in TypeMeIt/ModelStore.swift, mainly for meetings: ChunkStitch.swift drops a repeated word at a chunk join only when the text matches, which fails when one chunk writes digits and the next writes words. Ordinary words are a tie. Meetings, and dictations without the digits style, would show numbers as words unless Digits.swift ran on them.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML, same bundle layout as Ultra, loads in FluidAudio"
+        },
+        "english": {
+          "pass": true,
+          "why": "English numbers retrained; other languages unchanged"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-SA-4.0: flag, a mirrored build carries the same licence; no licence file in the repo"
+        },
+        "fits": {
+          "pass": true,
+          "why": "743 MB against the 1.5 GB budget; 64x realtime on an M1 Max; memory not stated"
+        },
+        "number": {
+          "pass": true,
+          "why": "publisher only: raw AMI WER 22.10% vs 22.70% for stock Ultra; figures right 91.9% vs 89.4%; WER without numbers 13.43% vs 13.41% on the previous revision"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "built on Ultra, which we ship; other Parakeet v3 fine-tunes were rejected"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "AMI and Earnings-22 are in training; the publisher says the scored files were kept out"
+        }
+      },
+      "verdict": "pick: number (more figures right, ordinary words tied); needs number normalisation in asr-eval first"
+    },
+    {
+      "id": "FeanorLabs/Kirinki-Global",
+      "date": "2026-12-24",
+      "role": "Speech recognition",
+      "tldr": "Cohere Transcribe 2.0 Nano compressed by Feanor Labs to a 135 MB Core ML download for 12 languages, created 2026-12-23, with verbatim and clean modes. Its card gives 6.27% on the seven public leaderboard sets and 8.61% on AMI.",
+      "effect": "Would replace Parakeet Ultra or the opt-in Nano in TypeMeIt/ModelStore.swift with a much smaller file. It is less accurate than both, and file size counts only after accuracy ties.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML on the Neural Engine, 128x realtime on an M3 Pro"
+        },
+        "english": {
+          "pass": true,
+          "why": "one of 12 languages"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "135 MB download; 267 MiB total memory on a Mac"
+        },
+        "number": {
+          "pass": false,
+          "why": "6.27% on seven sets vs 6.05% for Ultra and 5.22% for Nano; AMI 8.61% vs 8.42% and 7.70%"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "fine-tune of Nano, which we offer"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "training data not checked"
+        }
+      },
+      "verdict": "near miss: number (0.22 points behind Ultra); look again at a better revision or an independent leaderboard row"
+    },
+    {
+      "id": "Stelath/tern-0.8b-coreml",
+      "date": "2026-12-24",
+      "role": "Clean-up",
+      "tldr": "Dictation clean-up model for the Glide Mac app, a Qwen3.5-0.8B fine-tune for the Neural Engine, created 2026-12-22. It handles 374 of its maker's 425 cases and takes about 150 ms on short dictations on an M1 Pro. This is the first card with numbers for the family logged on 2026-12-01 as glide-cleanup-qwen3.5-0.8b.",
+      "effect": "Would replace the Apple model call in TypeMeIt/PostProcessor.swift. It gets spoken numbers wrong in 66 of 190 cases and repeated without stopping in 7 of 555 answers, which would add make eval failures.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML on the Neural Engine and GPU"
+        },
+        "english": {
+          "pass": true,
+          "why": "English only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0; Stack Exchange text under CC BY-SA is in its training data"
+        },
+        "fits": {
+          "pass": false,
+          "why": "1.55 GB, just over the 1.5 GB file budget; 0.54 GB Neural Engine memory"
+        },
+        "number": {
+          "pass": null,
+          "why": "374/425 on its own set; no comparison with Apple's model"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Qwen3.5 family, 2B rejected 2026-09-05; 0.8B untried"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "the card says some test examples guided training and model choice"
+        }
+      },
+      "verdict": "near miss: notRejected and fits; the run-on answers and number errors predict eval failures"
+    },
+    {
+      "id": "Stelath/tern-e2b-compact-coreml (also tern-e2b-coreml)",
+      "date": "2026-12-24",
+      "role": "Clean-up",
+      "tldr": "The larger Tern clean-up models for the Glide Mac app, Gemma 4 E2B fine-tunes for the Neural Engine, created 2026-12-23. The 8-bit build handles 379 of its maker's 425 cases, gets 177 of 190 spoken numbers right and takes about 130 ms on short dictations on an M1 Pro.",
+      "effect": "Would replace the Apple model call in TypeMeIt/PostProcessor.swift, at the cost of a 3.9 GB download and 2.3 GB of memory that Apple's model does not need.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML on the Neural Engine"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": false,
+          "why": "3.90 GB and 2.34 GB of memory, both over the 1.5 GB budgets; full precision 6.14 GB"
+        },
+        "number": {
+          "pass": null,
+          "why": "379/425 on its own set; no comparison with Apple's model"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "Gemma 4 E2B rejected 2026-09-05"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "the card says some test examples guided training and model choice"
+        }
+      },
+      "verdict": "near miss: fits (file size and memory)"
+    },
+    {
+      "id": "joanfabregat/parakeet-quill",
+      "date": "2026-12-24",
+      "role": "Speech recognition",
+      "tldr": "Parakeet Ultra with two extra decoders that write in a casual or formal style, made for the SpillQuill dictation app and created 2026-12-24. The encoder is unchanged. English WER on FLEURS is 4.92% casual and 5.25% formal against 4.95% for Ultra.",
+      "effect": "Would replace Ultra's decoder in TypeMeIt/ModelStore.swift. It changes punctuation and contractions, which WritingStyle.swift already does in code, and does not hear better.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML, laid out for SpillQuill's own engine"
+        },
+        "english": {
+          "pass": true,
+          "why": "English and French tested"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "590 MB encoder and preprocessors plus 36 MB per style"
+        },
+        "number": {
+          "pass": false,
+          "why": "4.92% casual vs 4.95% Ultra on FLEURS English: no gain; formal 5.25%"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "built on Ultra, which we ship"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "FLEURS not used in training, but looked at before publishing"
+        }
+      },
+      "verdict": "near miss: number (no accuracy gain)"
+    },
+    {
+      "id": "beshkenadze/Murmator-Edit-EN-v5",
+      "date": "2026-12-24",
+      "role": "Clean-up",
+      "tldr": "A 7 MB Core ML tagger built on ELECTRA Small that marks fillers and false starts for deletion and suggests names from a word list. Created 2026-12-19 and labelled a research preview.",
+      "effect": "Could sit before the Apple model call in TypeMeIt/PostProcessor.swift for filler removal, which code already does. It cannot rewrite.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML, macOS 15 or later"
+        },
+        "english": {
+          "pass": true,
+          "why": "English only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "7 MB"
+        },
+        "number": {
+          "pass": false,
+          "why": "12 sentences: 100% deletion precision, 37.5% recall; no comparison with Apple's model"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "a delete-only tagger like Fleet-Clean, tried 2026-11-29, on a different encoder"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "the technical set was written with its word list"
+        }
+      },
+      "verdict": "near miss: number (12-sentence test, low recall)"
+    },
+    {
+      "id": "Google Gemini Transcribe 1 (eval reference)",
+      "date": "2026-12-24",
+      "role": "Eval reference",
+      "tldr": "Google's speech recognition API model, listed by Voice Arena as a December 2026 release. Word error 2.14% on Artificial Analysis, 2.45% on Voice Arena's private calls, and 6.59% average with 9.19% AMI on the Open ASR Leaderboard.",
+      "effect": "Would replace AssemblyAI STT-3.7 as the reference in Scripts/asr-eval/assemblyai.py. It is better on one independent index and behind on calls and meetings, which is what the reference is for. The app is unaffected.",
+      "checks": {
+        "api": {
+          "pass": null,
+          "why": "speaker labels, word timestamps and file length not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "Voice Arena 2.45% vs 1.57% for STT-3.7; AMI 9.19% vs 6.65%; Artificial Analysis 2.14% vs 2.44%"
+        }
+      },
+      "verdict": "near miss: number (behind STT-3.7 on conversation and meetings)"
+    },
+    {
+      "id": "gpt-6.3-astra and inworld-stt-1.5 on Voice Arena (eval reference)",
+      "date": "2026-12-24",
+      "role": "Eval reference",
+      "tldr": "OpenAI's audio-capable gpt-6.3-astra and Inworld's inworld-stt-1.5, both listed by Voice Arena as December 2026 releases, with 1.94% and 2.06% word error on its private US English calls.",
+      "effect": "Would replace AssemblyAI STT-3.7 in Scripts/asr-eval/assemblyai.py. Both are behind it, so the eval stays as it is.",
+      "checks": {
+        "api": {
+          "pass": null,
+          "why": "not checked"
+        },
+        "number": {
+          "pass": false,
+          "why": "1.94% and 2.06% vs 1.57% for STT-3.7"
+        }
+      },
+      "verdict": "near miss: number (behind STT-3.7)"
+    },
+    {
+      "id": "Deepgram Nova-3 English batch update 2026-12-25 (eval reference)",
+      "date": "2026-12-24",
+      "role": "Eval reference",
+      "tldr": "Deepgram's changelog entry, dated 2026-12-25, says the Nova-3 English model for recorded audio was updated for all users. It gives no accuracy figures.",
+      "effect": "None for now. Artificial Analysis lists Nova-3 at 3.31% against 2.44% for STT-3.7, a figure that may predate the update.",
+      "checks": {
+        "api": {
+          "pass": null,
+          "why": "not checked for this update"
+        },
+        "number": {
+          "pass": false,
+          "why": "none published for the update"
+        }
+      },
+      "verdict": "near miss: number (none published for the update)"
+    },
+    {
+      "id": "Copies, conversions and other uploads, 2026-12-23 to 2026-12-24 (fbrombeer Parakeet Ultra LiteRT, MrKingLollipop Cohere 2.0 MLX quantisations, paysan Cohere 2.0 Vulkan GGUF, inspiredlabs Cohere Nano 532 MB, konstbet Rumble-2-Flash ONNX, LilDozi ZONOS3-Small ASR NVFP4, d5v7/thuli-vad, WalledExodia1/whisper-small-ami-en, Hinglish, Hindi, Bengali, Burmese, Wolof and Czech fine-tunes)",
+      "date": "2026-12-24",
+      "role": "Speech recognition",
+      "tldr": "Format conversions of models already seen or shipped, a 29 KB voice activity detector, a Whisper Small tuned on AMI, and non-English fine-tunes, found on Hugging Face since the last scout.",
+      "effect": "Nothing to try: none publishes an English score better than Parakeet Ultra or Cohere Nano.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "varies"
+        },
+        "english": {
+          "pass": null,
+          "why": "varies; several non-English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "varies"
+        },
+        "fits": {
+          "pass": null,
+          "why": "varies"
+        },
+        "number": {
+          "pass": false,
+          "why": "no score better than Ultra or the source model"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "as their sources"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (no gain over the source models)"
     }
   ]
 }
