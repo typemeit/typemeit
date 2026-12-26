@@ -12614,6 +12614,329 @@
         }
       },
       "verdict": "near miss: number (no gain over the source models)"
+    },
+    {
+      "id": "ByteDance Seed ASR 2.5 (volc.seedasr.auc) (eval reference)",
+      "date": "2026-12-26",
+      "role": "eval reference",
+      "pick": true,
+      "tldr": "ByteDance's cloud speech-to-text model for recorded files, released 2026-12-24 and sold through BytePlus at $0.12 per hour. It is first on Artificial Analysis at 1.59% word error rate, against 2.44% for AssemblyAI STT-3.7.",
+      "effect": "Would replace or sit beside AssemblyAI STT-3.7 as the eval reference (Scripts/asr-eval/assemblyai.py). The app itself is untouched. The API takes a link to the audio rather than an upload, so recordings would need hosting, and meeting audio would go to a new company.",
+      "checks": {
+        "api": {
+          "pass": true,
+          "why": "BytePlus docs: files under 5 hours and 512 MB in one request, enable_speaker_info for speaker labels, start and end time per word; audio is given by URL"
+        },
+        "number": {
+          "pass": true,
+          "why": "Artificial Analysis (independent): 1.59% vs STT-3.7 2.44% overall; Earnings22 1.67% vs 5.09%, VoxPopuli 1.31% vs 1.49%, AgentTalk 1.69% vs 1.58% (behind). No AMI, private conversational or independent speaker-label number found"
+        }
+      },
+      "verdict": "pick: number (first on Artificial Analysis); behind STT-3.7 on its private AgentTalk set, and speaker labels have no independent score"
+    },
+    {
+      "id": "pycxxx/cohere-transcribe-2.0-nano-dflash (also cohere-transcribe-2.0-dflash)",
+      "date": "2026-12-26",
+      "role": "speech recognition",
+      "tldr": "A 35.8M-parameter draft model that guesses up to 15 tokens ahead for Cohere Transcribe 2.0 Nano, which then checks them in one pass. Published 2026-12-26 by one developer with a Metal engine, tsplash. The card reports unchanged transcripts and a 1.8x total speedup on an M5 Pro.",
+      "effect": "Could speed up the opt-in Nano model, not the default Parakeet Ultra. It would mean replacing FluidAudio with tsplash for that model, and it changes no words.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Metal, through tsplash only"
+        },
+        "english": {
+          "pass": true,
+          "why": "14 languages, English included"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0, model and engine"
+        },
+        "fits": {
+          "pass": true,
+          "why": "72 MB on top of Nano; 0.93 GB process footprint on the card"
+        },
+        "number": {
+          "pass": false,
+          "why": "no accuracy number, by design: the transcript stays the same as Nano; 98.3 to 55.4 ms on a 35.3 s English clip"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "its target, Nano, is shipped as an opt-in"
+        },
+        "heldOut": {
+          "pass": true,
+          "why": "speed measured on official test splits, with overlapping Common Voice clips removed"
+        }
+      },
+      "verdict": "near miss: number (speed only, no accuracy change); look again if FluidAudio supports draft models"
+    },
+    {
+      "id": "GoodnotesLtd/nemotron-multilingual-multitalker-streaming-0.6b-coreml",
+      "date": "2026-12-26",
+      "role": "speech recognition",
+      "tldr": "A Core ML model from Goodnotes, published 2026-12-25, that writes the words of one chosen speaker while others talk. It joins two NVIDIA models and needs a separate diarizer.",
+      "effect": "Aimed at overlapping speech in meetings, but not in English: the card sends English users to Goodnotes' conversion of the English multitalker model, passed on 2026-12-04.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML, macOS 14 or later"
+        },
+        "english": {
+          "pass": false,
+          "why": "the card recommends the English multitalker model for English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "OpenMDW-1.1 and NVIDIA Open Model License; terms not read"
+        },
+        "fits": {
+          "pass": null,
+          "why": "1.5 GB encoder, at the file budget; needs a diarizer and one run per speaker"
+        },
+        "number": {
+          "pass": false,
+          "why": "no English number on the card"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "the English multitalker model was ruled out in docs/meetings.md D7"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "trained on 24 AMI and 10 NOTSOFAR meetings from the training sets"
+        }
+      },
+      "verdict": "near miss: english (the card recommends another model for English) and number"
+    },
+    {
+      "id": "FermionResearch/Neutrino-2",
+      "date": "2026-12-26",
+      "role": "clean-up and meeting summaries",
+      "tldr": "A 26.4B-parameter general text model compressed to 4.80 GB, published 2026-12-23 by Fermion Research from Thinking Machines' Inkling-2-Mini. It claims over 100 tokens a second on an M5 MacBook Air.",
+      "effect": "Could only stand in for Apple's model in clean-up or summaries. It is over three times the 1.5 GB file budget and has no clean-up score.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Apple silicon on macOS 26 through the fermion-research package"
+        },
+        "english": {
+          "pass": true,
+          "why": "tagged English"
+        },
+        "licence": {
+          "pass": null,
+          "why": "custom licence (license:other), terms not read"
+        },
+        "fits": {
+          "pass": false,
+          "why": "4.80 GB against 1.5 GB; the card gives 6.3 GB of RAM at full context"
+        },
+        "number": {
+          "pass": false,
+          "why": "no clean-up or text-normalisation score found; only general benchmarks"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "architecture not compared with rejected models"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: fits (4.80 GB file) and number"
+    },
+    {
+      "id": "hynt/Qwen3-ASR-Enhanced-0.6B",
+      "date": "2026-12-26",
+      "role": "speech recognition",
+      "tldr": "A fine-tune of Qwen3-ASR-0.6B on 30 languages, published 2026-12-25, aimed at Vietnamese and at inventing less text on silence and noise (43.1% to 1.5% of non-speech clips).",
+      "effect": "Nothing for the app: English gets worse than the base model, which was already rejected for dictation and meetings.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "safetensors; the base has MLX, GGUF and Core ML builds"
+        },
+        "english": {
+          "pass": true,
+          "why": "one of 30 languages"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "0.6B, same architecture as the base"
+        },
+        "number": {
+          "pass": false,
+          "why": "English WER 5.33% vs 4.93% for the base; nothing against Parakeet"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "same architecture as Qwen3-ASR-0.6B, rejected 2026-10-12"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: notRejected (Qwen3-ASR-0.6B) and number (English worse than the base)"
+    },
+    {
+      "id": "unbatch/quraq-stream-0.6b (also quraq-1.7b)",
+      "date": "2026-12-26",
+      "role": "speech recognition",
+      "tldr": "Kazakh, Russian and English speech models from Unbatch, published 2026-12-25. The 0.6B uses a fine-tuned Parakeet v3 encoder with a new output head.",
+      "effect": "Nothing for the app: the 0.6B card says it is behind Whisper large-v3-turbo on English.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "ONNX tag; not tested on Apple Silicon"
+        },
+        "english": {
+          "pass": true,
+          "why": "Kazakh, Russian and English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "CC-BY-4.0 (0.6B), Apache-2.0 (1.7B)"
+        },
+        "fits": {
+          "pass": false,
+          "why": "0.6B is 2.4 GB, over the 1.5 GB file budget"
+        },
+        "number": {
+          "pass": false,
+          "why": "behind Whisper large-v3-turbo on English on its own card"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "Parakeet v3 encoder with a CTC head; the 1.7B is Qwen3-ASR"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (behind Whisper large-v3-turbo on English)"
+    },
+    {
+      "id": "ramy4r/moonshine-tiny-weight-surgery-onnx",
+      "date": "2026-12-26",
+      "role": "speech recognition",
+      "tldr": "Moonshine Tiny with its ONNX files edited by hand to run faster on a laptop CPU, published 2026-12-25. It claims 56x realtime on an Intel i5.",
+      "effect": "Nothing for the app: it was tested on two synthetic clips and has no comparison with Parakeet.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English"
+        },
+        "licence": {
+          "pass": true,
+          "why": "MIT"
+        },
+        "fits": {
+          "pass": true,
+          "why": "13 MB encoder"
+        },
+        "number": {
+          "pass": false,
+          "why": "0.73% and 1.29% WER on two text-to-speech clips; no public test set"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "Moonshine Tiny is not in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "synthetic clips"
+        }
+      },
+      "verdict": "near miss: number (two synthetic clips)"
+    },
+    {
+      "id": "TinyASR builds, 2026-12-26 (bitsbyteslab/TinyASR-CoreML, hpal007/tinyasr-utter, JustACluelessKidAtSchool/TinyASR-en-sherpa-onnx)",
+      "date": "2026-12-26",
+      "role": "speech recognition",
+      "tldr": "Core ML, macOS and sherpa-onnx packages of Telegram's TinyASR, one of them trained further on Hindi and Hinglish.",
+      "effect": "Nothing for the app: TinyASR is GPL-3.0, as recorded on 2026-12-20.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML, a macOS program, and ONNX"
+        },
+        "english": {
+          "pass": true,
+          "why": "English included"
+        },
+        "licence": {
+          "pass": false,
+          "why": "TinyASR is GPL-3.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "about 71 to 125 MB"
+        },
+        "number": {
+          "pass": null,
+          "why": "not compared here; the licence decides"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "not in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: licence (GPL-3.0)"
+    },
+    {
+      "id": "Copies, conversions and other uploads, 2026-12-25 to 2026-12-26 (gtmpsky, quickasr, suatkocar and Allinsama GGUFs and copies, BuilderHelm Cohere Metal, newbeeforever and damgoe Cohere Nano ONNX, pawellenartowicz Cohere int8, eliehabib Local Scribe Pro v3, monokern Wolfgang Ultra and Nano, nikh360pro/capsbro-parakeet-en, wrkvladimir/just-speak-models, ne0xlabs/redimnet2-onnx, bitsbyteslab Nemotron 3.5 streaming Core ML, 0x5446/Velora-XASR-Streaming, Silverbullet24/spacie-ears, sangwan001/english-punctuation-fp16, sonicgg/local-speech-engine, Glacieerr/silnest-asr-models)",
+      "date": "2026-12-26",
+      "role": "speech recognition, punctuation and speaker embeddings",
+      "tldr": "Repackaged builds of models already seen, plus a Mandarin engine and an Arabic adaptation of Cohere Transcribe 2.0, from Hugging Face.",
+      "effect": "Nothing changes in the app: none of the cards read claims better English accuracy than the model it was made from.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed: Core ML, Metal, GGUF and ONNX"
+        },
+        "english": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "licence": {
+          "pass": null,
+          "why": "mixed; not every card was read"
+        },
+        "fits": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "number": {
+          "pass": false,
+          "why": "no gain claimed over the source models in the cards read"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "as their sources"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (no gain over the source models)"
     }
   ]
 }
