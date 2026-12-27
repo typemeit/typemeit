@@ -10,7 +10,7 @@ import PackageDescription
 let package = Package(
     name: "cohereasr",
     platforms: [.macOS(.v15)],
-    dependencies: [.package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.7")],
+    dependencies: [.package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.8")],
     targets: [
         .executableTarget(name: "cohereasr", dependencies: [.product(name: "FluidAudio", package: "FluidAudio")], path: "Sources/cohereasr", swiftSettings: [.swiftLanguageMode(.v5)]),
     ]
