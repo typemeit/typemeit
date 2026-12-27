@@ -1054,6 +1054,23 @@
       "held": "Yes on accuracy (tied, fewer deletions as expected). Speed and the diarizer not settled: the Mac was loaded during the 0.18.7 runs and the wrong-speaker eval was not run",
       "verdict": "shipped",
       "link": "`Scripts/asr-eval/systems/shipped_0187.py`"
+    },
+    {
+      "name": "FluidAudio 0.18.8",
+      "url": "https://github.com/FluidInference/FluidAudio/releases/tag/v0.18.8",
+      "group": "speech recognition",
+      "status": "shipped",
+      "summary": "FluidAudio 0.18.8 restored the closing mark on 41 of the 86 Ultra meeting chunks that lacked one; meetings 8.60% vs 8.63% WER, dictation words unchanged",
+      "date": "2026-12-27",
+      "role": "Speech recognition and speakers",
+      "model": "FluidAudio 0.18.8 (final-window punctuation fix #1289, Cohere word-alignment memory #1266, offline-diarizer warmStartFa 0.1 #1286; the new Cohere v5 decoder is not used, our Nano download holds v4)",
+      "against": "FluidAudio 0.18.7",
+      "hypothesis": "Written 2026-12-27 09:13 after the runs had started and before any result was read. #1289: Ultra meeting chunks ending in digital zeros lose their closing mark on 0.18.7; at least half of those missing marks come back. WER within 0.2 points for Ultra (punctuation is not scored); Nano text identical (our download holds only the v4 decoder). Speed within 10% for both. Memory: Ultra within 5%, Nano meetings 5-17% lower (#1266). Wrong-speaker words unchanged (warmStartFa only affects VBx clustering). File size unchanged. Wrong if any WER rises over 0.2 points, dictation p95 passes 300 ms where 0.18.7 does not, or the marks do not come back.",
+      "metric": "The app path built against each version and run alternately (0.18.7, 0.18.8, 0.18.8, 0.18.7) on 50 dictations (each clip 3 times, median) and 12 meeting tracks, scored with `make asr-eval ARGS=\"score\"`; meeting chunks whose text ends without . ? or !, from `appasr --chunk-ends`; dictation p50/p95; meetings N× realtime; peak memory footprint",
+      "result": "Ultra: dictation 5.13% on both (same 46 errors); meetings 8.60% vs 8.63%, S/D/I 1,275/488/888 vs 1,275/487/900. Chunks with no closing mark 45 vs 86 of 145, none lost. The stitched transcripts gained 32 sentence marks: AssemblyAI has a mark at 18, none at 7, and 7 could not be matched to its words. Dictation p50/p95 45-49/152-158 ms vs 47-48/148-157 ms; meetings 152× and 164× vs 175× and 173× realtime, with load average 8-21 from other programs; meeting peak footprint 392-402 vs 380-403 MiB. Nano: dictation text identical, 4.24% on both, p50/p95 190-192/421-422 ms vs 190-191/417-425 ms. Nano meetings on 0.18.8 and the wrong-speaker check were not run: the trial was stopped to ship",
+      "held": "Accuracy, dictation speed and Ultra memory held. The marks fell just short: 41 of 86 (48%) came back against at least half predicted, and no chunk ended in 100 ms or more of exact digital zeros, so that condition was wrong. Ultra meetings averaged about 9% slower on a loaded Mac, not settled. Nano meetings, Nano's memory saving and wrong-speaker words not tested",
+      "verdict": "shipped",
+      "link": "`Scripts/asr-eval/systems/shipped_0188.py`"
     }
   ]
 }
