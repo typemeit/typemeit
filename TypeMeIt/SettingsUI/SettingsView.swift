@@ -60,7 +60,10 @@ struct SettingsView: View {
         }
         .tint(DesignTokens.Colors.ink)
         #if DEBUG
-        .overlay(alignment: .bottom) { DebugDataBar() }
+        .overlay(alignment: .bottom) {
+            // Left out of -snapshot's pictures, which are the website's shots.
+            if UserDefaults.standard.string(forKey: "snapshot") == nil { DebugDataBar() }
+        }
         #endif
         .frame(minWidth: 900, minHeight: 640)
         .background(ScreenFill())

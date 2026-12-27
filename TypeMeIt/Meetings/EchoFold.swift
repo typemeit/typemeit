@@ -106,6 +106,10 @@ enum EchoFold {
         let keptOthers = others.enumerated().filter { !dropOthers.contains($0.offset) }.map(\.element)
         let lag = lag ?? EchoLag.read(micEnvelope: micEnvelope, othersEnvelope: othersEnvelope, envelopeHz: envelopeHz)
         let envelopes = Envelopes(mic: micEnvelope, others: othersEnvelope, hz: envelopeHz)
+        for pair in pairs where !dropMic.contains(pair.mic) && !dropOthers.contains(pair.others)
+        && isEchoedWord(mic[pair.mic], lag: lag, envelopes: envelopes) {
+            dropMic.insert(pair.mic)
+        }
         for island in islands(mic.indices.filter { !dropMic.contains($0) }, of: mic)
         where isEcho(island.map { mic[$0] }, others: keptOthers, lag: lag, envelopes: envelopes) {
             dropMic.formUnion(island)
@@ -166,6 +170,22 @@ enum EchoFold {
             return overEcho.map { $0 < userLouder } ?? true
         }
         return island.count <= quietEchoMaxWords && overEcho.map { $0 < userLouder } ?? false
+    }
+
+    /// A lone mic word that the far end said too, at the same moment: echo
+    /// when the mic's level over the word follows the far end's at the read
+    /// lag. Its island can't decide it: a one-word echo such as "Sorry?"
+    /// sits under `islandGapMs` from the user's own sentences and joins
+    /// their island. Level over the echo can't either: on an 18-minute call
+    /// on 18 December single echoed words sat 9 to 26 times the predicted
+    /// echo and words of the user's 0.5 to 6. Their correlation split them:
+    /// five echoed words 0.78 to 0.97, the user's own doubled "uh" -0.21.
+    private static func isEchoedWord(_ word: Transcriber.Word, lag: EchoLag, envelopes: Envelopes) -> Bool {
+        let start = word.start.milliseconds
+        guard let lagMs = lag.lagMs(at: start),
+              let correlation = envelopes.correlation(from: start, to: word.end.milliseconds, centreMs: lagMs, maxLagMs: trackedSearchMs)
+        else { return false }
+        return correlation >= trackedCorrelation
     }
 
     /// The median of the mic's level over what the echo alone would give it

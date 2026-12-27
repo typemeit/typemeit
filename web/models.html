@@ -35,7 +35,7 @@
  "name": "type me it model trials",
  "description": "Speech, clean-up and speaker models type me it has tested against the ones it runs, with the scores.",
  "url": "https://typeme.it/models",
- "dateModified": "2026-12-20",
+ "dateModified": "2026-12-27",
  "creator": {
   "@type": "Organization",
   "name": "type me it",
@@ -464,6 +464,13 @@
    "dateCreated": "2026-12-20",
    "description": "FluidAudio 0.18.7 tied main 21da845b: Ultra meetings 8.63% vs 8.65% WER with 26 fewer deleted words, dictation and Nano text unchanged",
    "url": "https://github.com/FluidInference/FluidAudio/releases/tag/v0.18.7"
+  },
+  {
+   "@type": "CreativeWork",
+   "name": "FluidAudio 0.18.8",
+   "dateCreated": "2026-12-27",
+   "description": "FluidAudio 0.18.8 restored the closing mark on 41 of the 86 Ultra meeting chunks that lacked one; meetings 8.60% vs 8.63% WER, dictation words unchanged",
+   "url": "https://github.com/FluidInference/FluidAudio/releases/tag/v0.18.8"
   }
  ]
 }
@@ -474,7 +481,7 @@
 <header>
   <a class="home" href="/">← type me it</a>
   <h1>Models</h1>
-  <p class="meta">61 trials · Updated 20 December 2026</p>
+  <p class="meta">62 trials · Updated 27 December 2026</p>
 </header>
 
 <p class="lead">Every model we've tried against the one type me it runs, tested on our own dictations and meetings. Accuracy comes first, then speed, then memory and CPU, then download size - a new model has to match on accuracy before the rest count.</p>
@@ -487,6 +494,17 @@
 <section id="speech-recognition" data-group="speech-recognition">
 <h2>Speech recognition</h2>
 <div>
+<article class="trial" id="fluidaudio-0-18-8" data-group="speech-recognition" data-status="shipped">
+  <time datetime="2026-12-27">27 December 2026</time>
+  <h3><a href="https://github.com/FluidInference/FluidAudio/releases/tag/v0.18.8">FluidAudio 0.18.8</a></h3>
+  <span class="status status-shipped">Shipped</span>
+  <p class="summary">FluidAudio 0.18.8 restored the closing mark on 41 of the 86 Ultra meeting chunks that lacked one; meetings 8.60% vs 8.63% WER, dictation words unchanged</p>
+  <details>
+    <summary>Notes</summary>
+    <p class="model">FluidAudio 0.18.8 (final-window punctuation fix #1289, Cohere word-alignment memory #1266, offline-diarizer warmStartFa 0.1 #1286; the new Cohere v5 decoder is not used, our Nano download holds v4)</p>
+    <dl><dt>Against</dt><dd>FluidAudio 0.18.7</dd><dt>Expected</dt><dd>Written 2026-12-27 09:13 after the runs had started and before any result was read. #1289: Ultra meeting chunks ending in digital zeros lose their closing mark on 0.18.7; at least half of those missing marks come back. WER within 0.2 points for Ultra (punctuation is not scored); Nano text identical (our download holds only the v4 decoder). Speed within 10% for both. Memory: Ultra within 5%, Nano meetings 5-17% lower (#1266). Wrong-speaker words unchanged (warmStartFa only affects VBx clustering). File size unchanged. Wrong if any WER rises over 0.2 points, dictation p95 passes 300 ms where 0.18.7 does not, or the marks do not come back.</dd><dt>Measured</dt><dd>The app path built against each version and run alternately (0.18.7, 0.18.8, 0.18.8, 0.18.7) on 50 dictations (each clip 3 times, median) and 12 meeting tracks, scored with <code>make asr-eval ARGS="score"</code>; meeting chunks whose text ends without . ? or !, from <code>appasr --chunk-ends</code>; dictation p50/p95; meetings N× realtime; peak memory footprint</dd><dt>Result</dt><dd>Ultra: dictation 5.13% on both (same 46 errors); meetings 8.60% vs 8.63%, S/D/I 1,275/488/888 vs 1,275/487/900. Chunks with no closing mark 45 vs 86 of 145, none lost. The stitched transcripts gained 32 sentence marks: AssemblyAI has a mark at 18, none at 7, and 7 could not be matched to its words. Dictation p50/p95 45-49/152-158 ms vs 47-48/148-157 ms; meetings 152× and 164× vs 175× and 173× realtime, with load average 8-21 from other programs; meeting peak footprint 392-402 vs 380-403 MiB. Nano: dictation text identical, 4.24% on both, p50/p95 190-192/421-422 ms vs 190-191/417-425 ms. Nano meetings on 0.18.8 and the wrong-speaker check were not run: the trial was stopped to ship</dd><dt>Held</dt><dd>Accuracy, dictation speed and Ultra memory held. The marks fell just short: 41 of 86 (48%) came back against at least half predicted, and no chunk ended in 100 ms or more of exact digital zeros, so that condition was wrong. Ultra meetings averaged about 9% slower on a loaded Mac, not settled. Nano meetings, Nano's memory saving and wrong-speaker words not tested</dd><dt>Verdict</dt><dd>Shipped</dd></dl>
+  </details>
+</article>
 <article class="trial" id="fluidaudio-0-18-7" data-group="speech-recognition" data-status="shipped">
   <time datetime="2026-12-20">20 December 2026</time>
   <h3><a href="https://github.com/FluidInference/FluidAudio/releases/tag/v0.18.7">FluidAudio 0.18.7</a></h3>

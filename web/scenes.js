@@ -17,7 +17,10 @@
     slack: "leaving in ten i'll grab a bottle of red on the way over",
     claude: "build me a minimal transcription app for the mac make no mistakes",
   };
-  const IDLE = 0.8, SPEAK = 3.6, TRANSCRIBE = 0.15, SHOW = 1.8;
+  const IDLE = 0.8, SPEAK = 3.6, TRANSCRIBE = 1.4, SHOW = 1.8;
+  // As in the app's CloudView: once speech stops the cloud settles smaller by
+  // SETTLE over half a second, and lightning strikes then and once a second.
+  const SETTLE = 0.2;
   // Scenes whose message is sent HOLD seconds after it is typed: it joins the
   // thread and the composer empties, from shots/<name>-sent.webp.
   const SENDS = { slack: true };
@@ -151,9 +154,16 @@
       this.sent.style.opacity = sent ? 1 : 0;
       this.caretAt(p === 3 && !sent ? "typed" : "empty");
       this.drawWords(t);
-      if (p !== 1) return { level: 0, phase: p };
-      const s = Math.sin(t * 11) * 0.5 + Math.sin(t * 7.3 + 1) * 0.35 + Math.sin(t * 17) * 0.25;
-      return { level: Math.max(0, 0.25 + s * 0.6), phase: p };
+      if (p !== 1) return { level: 0, phase: p, released: t - IDLE - SPEAK };
+      // A voice on the app's dBFS meter: it holds a speaking level and swells
+      // once per word, as each word leaves the cloud (the timing drawWords uses).
+      const spoken = t - IDLE;
+      let word = 0;
+      for (let i = 0; i < this.words.length; i++) {
+        const age = spoken - (0.2 + i * (SPEAK - 0.6) / this.words.length);
+        word = Math.max(word, Math.exp(-(((age - 0.08) / 0.14) ** 2)));
+      }
+      return { level: Math.min(1, spoken / 0.3) * (0.45 + 0.06 * word), phase: p };
     }
 
     drawWords(t) {
@@ -184,7 +194,12 @@
         // picking up mid-cycle with the message already typed.
         if (start === null || scene.restart || now - drawn > 0.5) { start = now; scene.restart = false; scene.cycles = 0; scene.rest(); }
         drawn = now;
-        const { level, phase } = scene.step(now - start);
+        const { level, phase, released } = scene.step(now - start);
+        if (phase === 2) {
+          const k = Math.min(1, released / 0.5);
+          puff.settle = SETTLE * k * k * (3 - 2 * k);
+          puff.strike = now - released + Math.floor(released);
+        } else puff.settle = 0;
         canvas.classList.toggle("on", phase === 1 || phase === 2);
         for (const k of keys) k.classList.toggle("down", phase === 1);
         return level;

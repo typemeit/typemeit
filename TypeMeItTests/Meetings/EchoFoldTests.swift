@@ -161,6 +161,34 @@ struct EchoFoldTests {
 
     /// A minute of call with the echo read at 60 ms, and over 19.8 to 21 s the
     /// mic flat at `level`, so its level does not follow the far end's there.
+    // A one-word echo between the user's sentences, under `islandGapMs` from
+    // both, so it shares their island.
+    private func foldLoneWord(userSaysItToo: Bool) -> (mic: [Transcriber.Word], result: EchoFold.Result) {
+        let mic: [Transcriber.Word] = [
+            .at("cheers", 18_800, 19_100), .at("mate.", 19_200, 19_500),
+            .at("Sorry?", 20_000, 20_300),
+            .at("cheers", 20_800, 21_100), .at("again.", 21_200, 21_500),
+        ]
+        let others: [Transcriber.Word] = [.at("Sorry?", 19_980, 20_300)]
+        let othersEnvelope = EchoSignal.farEnd(seconds: 60)
+        var micEnvelope = EchoSignal.mic(hearing: othersEnvelope, gain: 0.3) { _ in 60 }
+        let userSpans = userSaysItToo ? [1850 ..< 2160] : [1850 ..< 1960, 2070 ..< 2160]
+        for span in userSpans {
+            for k in span { micEnvelope[k] += Float(0.2 + 0.15 * sin(Double(k) * 2 * .pi / 7)) }
+        }
+        return (mic, EchoFold.fold(mic: mic, others: others, micEnvelope: micEnvelope, othersEnvelope: othersEnvelope, envelopeHz: 100))
+    }
+
+    @Test func aLoneEchoedWordBetweenTheUsersSentencesGoes() {
+        let (mic, result) = foldLoneWord(userSaysItToo: false)
+        #expect(result.mic == mic.filter { $0.text != "Sorry?" })
+    }
+
+    @Test func aLoneWordTheUserSaysWithTheFarEndStays() {
+        let (mic, result) = foldLoneWord(userSaysItToo: true)
+        #expect(result.mic == mic)
+    }
+
     private func foldFlat(_ heard: [String], level: Float) -> EchoFold.Result {
         let othersEnvelope = EchoSignal.farEnd(seconds: 60)
         var micEnvelope = EchoSignal.mic(hearing: othersEnvelope, gain: 0.3) { _ in 60 }

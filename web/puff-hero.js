@@ -31,8 +31,8 @@ in vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
   }
   class Dynamics {
     env = 0; flow = 0; last = null; trail = new Trail(0.8);
-    step(level, now) {
-      const rest = (l) => 0.44 + 0.35 * Math.min(Math.max(l, 0), 1);
+    step(level, now, settle = 0) {
+      const rest = (l) => 0.44 + 0.35 * Math.min(Math.max(l, 0), 1) - settle;
       if (this.last === null) { this.last = now; this.env = level; const e = rest(level); return { e, t: this.trail.step(e, now), f: 0 }; }
       const dt = Math.min(Math.max(now - this.last, 0), 0.1); this.last = now;
       const before = this.env;
@@ -84,7 +84,7 @@ in vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
     const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
     const level = (m.level && m.level(now)) ?? pointerLevel;
-    const s = reduceMotion ? { e: 0.5, t: 0.5, f: 0 } : m.dyn.step(level, now);
+    const s = reduceMotion ? { e: 0.5, t: 0.5, f: 0 } : m.dyn.step(level, now, m.settle || 0);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(u.uCentre, w / 2, h / 2);
     gl.uniform1f(u.uSize, Math.min(w, h));

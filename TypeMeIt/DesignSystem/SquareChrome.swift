@@ -98,9 +98,10 @@ private struct SquareSidebarItem: View {
 }
 
 /// The sidebar's foot, a band across the column's whole bottom: at rest,
-/// "record the room" inverted with the cloud in the icon's place; while a
-/// meeting records, the cloud moving with the microphone and where and how
-/// long, which reads "stop" under the pointer.
+/// "record the room" inverted with the cloud in the icon's place, back to
+/// ink on paper under the pointer; while a meeting records, the cloud moving
+/// with the microphone and where and how long, which reads "stop" under the
+/// pointer.
 private struct SquareSidebarFoot: View {
     let recording: String?
     let level: Float
@@ -122,18 +123,18 @@ private struct SquareSidebarFoot: View {
                         .frame(width: SquareSidebarLayout.icon, height: SquareSidebarLayout.icon)
                     Text(hot ? "stop" : recording)
                 } else {
-                    StormCloud(striking: hot)
+                    StormCloud(striking: hot, tint: hot ? DesignTokens.Colors.ink : DesignTokens.Colors.onSlab)
                     Text("record the room")
                 }
             }
             .font(Square.mono(14, weight: .medium))
             .lineLimit(1)
-            .foregroundStyle(recording == nil ? DesignTokens.Colors.onSlab : DesignTokens.Colors.ink)
+            .foregroundStyle(recording == nil && !hot ? DesignTokens.Colors.onSlab : DesignTokens.Colors.ink)
             .padding(.horizontal, SquareSidebarLayout.itemInset)
             .frame(maxWidth: .infinity, minHeight: 34 + 2 * SquareSidebarLayout.footDrop, alignment: .leading)
             .background(
                 // Idle and recording fill the same band, down to the window's edge.
-                Rectangle().fill(recording == nil ? DesignTokens.Colors.slab : hot ? DesignTokens.Colors.inkA04 : .clear).ignoresSafeArea()
+                Rectangle().fill(recording == nil ? (hot ? DesignTokens.Colors.paper : DesignTokens.Colors.slab) : hot ? DesignTokens.Colors.inkA04 : .clear).ignoresSafeArea()
             )
             .contentShape(Rectangle())
             .animation(.easeOut(duration: 0.18), value: hot)
@@ -260,12 +261,13 @@ private struct ChatDots: View {
 /// website's puff does.
 private struct StormCloud: View {
     let striking: Bool
+    let tint: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var strike: Date?
 
     var body: some View {
         let side = PuffView.drawnSide(filling: SquareSidebarLayout.icon * 2)
-        PuffView(level: 0, tint: DesignTokens.Colors.onSlab, frozenTime: reduceMotion ? 0 : nil,
+        PuffView(level: 0, tint: tint, frozenTime: reduceMotion ? 0 : nil,
                  frameInterval: 1.0 / 30, strike: strike)
             .frame(width: side, height: side)
             .frame(width: SquareSidebarLayout.icon, height: SquareSidebarLayout.icon)
@@ -275,7 +277,7 @@ private struct StormCloud: View {
     }
 }
 
-/// A page's title over a hairline, and on its right the page's count in ink,
+/// A page's title over a double ink rule, a thick line over a hairline, and on its right the page's count in ink,
 /// its state, and a link to its settings. `big` is the pages' 40 pt title;
 /// otherwise 20 pt, for a page inside a page.
 struct SquarePageHeader: View {
@@ -286,13 +288,35 @@ struct SquarePageHeader: View {
     var onLink: () -> Void = {}
     var big = true
 
+    nonisolated private static let smallTitleSize: CGFloat = 20
+    nonisolated private static let statusSize: CGFloat = 11
+    /// The double rule's proportions, from a printed masthead's measured
+    /// 2.4 hairlines thick and 3.2 apart, rounded to whole half points.
+    private static let thickRule: CGFloat = DesignTokens.hairline * 2.5
+    private static let ruleGap: CGFloat = DesignTokens.hairline * 3
+
+    /// The middle of a line's lowercase letters, so the small status sits level
+    /// with the title's letters, not with its box, which leaves room for descenders.
+    private enum LetterMiddle: AlignmentID {
+        static func defaultValue(in d: ViewDimensions) -> CGFloat { d[VerticalAlignment.center] }
+    }
+    private static let letterMiddle = VerticalAlignment(LetterMiddle.self)
+
+    nonisolated private static func letterMiddle(_ d: ViewDimensions, size: CGFloat, weight: NSFont.Weight) -> CGFloat {
+        d[.firstTextBaseline] - NSFont.monospacedSystemFont(ofSize: size, weight: weight).xHeight / 2
+    }
+
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: Self.letterMiddle, spacing: 12) {
             Text(title)
-                .font(big ? DesignTokens.Fonts.display2 : Square.mono(20, weight: .medium))
+                .font(big ? DesignTokens.Fonts.display2 : Square.mono(Self.smallTitleSize, weight: .medium))
                 .tracking(big ? DesignTokens.Tracking.display2 : 0)
                 .foregroundStyle(DesignTokens.Colors.ink)
                 .lineLimit(1)
+                .alignmentGuide(Self.letterMiddle) {
+                    big ? Self.letterMiddle($0, size: DesignTokens.Fonts.display2Size, weight: .regular)
+                        : Self.letterMiddle($0, size: Self.smallTitleSize, weight: .medium)
+                }
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 0) {
                 if let count { Text(count).foregroundStyle(DesignTokens.Colors.ink).monospacedDigit() }
@@ -302,15 +326,22 @@ struct SquarePageHeader: View {
                     SquareLink(title: linkTitle, color: DesignTokens.Colors.ink2, action: onLink)
                 }
             }
-            .font(Square.mono(11))
+            .font(Square.mono(Self.statusSize))
             .lineLimit(1)
+            .alignmentGuide(Self.letterMiddle) { Self.letterMiddle($0, size: Self.statusSize, weight: .regular) }
             // The status says what the page holds; the title gives way first.
             .layoutPriority(1)
         }
         .padding(.horizontal, 20)
         .padding(.top, big ? 18 : 14)
         .padding(.bottom, big ? 16 : 14)
-        .overlay(alignment: .bottom) { SquareRule() }
+        .padding(.bottom, Self.thickRule + Self.ruleGap + DesignTokens.hairline)
+        .overlay(alignment: .bottom) {
+            VStack(spacing: Self.ruleGap) {
+                Rectangle().fill(DesignTokens.Colors.ink).frame(height: Self.thickRule)
+                SquareRule(color: DesignTokens.Colors.ink)
+            }
+        }
     }
 }
 
