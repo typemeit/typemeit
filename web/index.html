@@ -335,8 +335,14 @@ html { overflow-x: clip; }
 @keyframes smoke-in { from { opacity: 0; } }
 
 /* Copy the scroll has not typed yet, in a text field's placeholder grey. */
-.w { color: var(--tmi-ink-a48); transition: color var(--duration-2) var(--ease-out); }
-.w.on { color: inherit; }
+.w { color: var(--tmi-ink-a48); transition: color var(--duration-4) ease; }
+/* A typed word clears out of a puff of smoke, which rises off it and thins away. */
+.w.on { color: inherit; animation: word-puff 1100ms ease-out; }
+@keyframes word-puff {
+  from { text-shadow: 0 0 0.1em transparent, 0 0 0.2em transparent; }
+  25% { text-shadow: 0.04em -0.04em 0.35em var(--tmi-ink-a08), -0.1em 0.02em 0.8em var(--tmi-ink-a20); }
+  to { text-shadow: 0.18em -0.3em 0.6em transparent, -0.22em -0.42em 1em transparent; }
+}
 
 .foot { border-top: 1px solid var(--tmi-rule); padding: 28px 0 40px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; font: 400 12px/1.35 var(--font-mono); letter-spacing: 0; color: var(--tmi-ink-3); }
 .foot ul { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; list-style: none; }
@@ -500,7 +506,7 @@ Sam said he'd send the revised numbers on Friday. That was in this morning's "La
     <div class="cell words"><div class="stick">
       <div class="cap">
         <h2 class="d3">Insights</h2>
-        <p>Words dictated, words per minute against typing, streaks and apps. For meetings: hours on calls and your share of the talk.</p>
+        <p>Get insights on your meetings, speakers and dictations: how much faster you talk than type, which apps you dictate in, how much of the talking you do on calls, and more.</p>
       </div>
     </div></div>
     <div class="cell pics"><div class="stick">
@@ -579,7 +585,7 @@ paintSmoke(".hero, .opening, .band, .end", { clear: ".hero .mark, .hero h1, .her
 }
 
 // Scrolling types the copy, a word at a time. Each block starts typing when
-// its top comes up to FROM of the window and is typed by TO; a word fades in
+// its top comes up to FROM of the window and is typed by TO; a word clears
 // from placeholder grey as it is typed and fades back out when you scroll
 // up. However fast the page moves, typing goes no faster than
 // WORDS_PER_SECOND, so it catches up rather than jumps, and one block at a

@@ -6,6 +6,8 @@
 // across the borders between panels and each panel shows its own part of it;
 // it fades out where the run of panels starts and ends. The smoke thins to
 // nothing near the elements matching `clear`, so the words sit on clean paper.
+// Two sheets of it lie one behind the other: the far one is finer, fainter and
+// slower, and the near one shades it, so its edges stand out.
 // It flows slowly across the page, on a heading that starts at random and
 // wanders, and churns as it goes; its flow leans the way the pointer moves.
 // With reduced motion it holds still.
@@ -19,7 +21,7 @@
   const CELL = 4;       // CSS px per texel of the density pass
   const FADE = 140;     // CSS px from a cleared element over which the smoke thins to nothing
   const EDGE = 48;      // the same where the run of panels starts and ends
-  const DRIFT = 18;     // CSS px a second the smoke flows while the pointer is still
+  const DRIFT = 18;     // CSS px a second the near sheet flows while the pointer is still
   // Two slow swings of its heading: how far each turns it either way, in
   // radians, and its period in seconds. The periods never line up, so the
   // heading never settles into a pattern.
@@ -52,10 +54,22 @@ float clearance(vec2 p) {
 }
 // 0 at the panel's edge rising to 1 over len, or 1 throughout where len is 0.
 float rise(float d, float len) { return len > 0.0 ? smoothstep(0.0, len, d) : 1.0; }
+// One sheet of smoke at p: size scales its banks, speed is its share of the drift.
+float sheet(vec2 p, float size, float speed, float seed) {
+  return screenDensity((p - uDrift * speed) / (uScale * size), uTime, seed);
+}
+// The near sheet over the far one, which is dimmer still where the near one's
+// shadow falls, down and to the right of it.
+float sheets(vec2 p) {
+  float near = smoothstep(0.35, 0.95, sheet(p, 0.8, 1.0, uSeed));
+  float shadow = smoothstep(0.15, 0.7, sheet(p - vec2(30.0, 45.0) * uScale, 0.8, 1.0, uSeed));
+  float far = sheet(p, 0.45, 0.4, uSeed + 5.0);
+  return 0.8 * near + (1.0 - near) * 0.4 * far * (1.0 - 0.85 * shadow);
+}
 void main() {
   vec2 centre = (floor(gl_FragCoord.xy) + vec2(0.5, uRow0 + 0.5)) * uCell;
   float edge = rise(centre.y - uSpan.x, uEdges.x) * rise(uSpan.y - centre.y, uEdges.y);
-  fragColor = vec4(screenDensity((centre - uDrift) / uScale, uTime, uSeed) * clearance(centre) * edge);
+  fragColor = vec4(sheets(centre) * clearance(centre) * edge);
 }`;
   // The panel's pixels: the density pass's texels blended between, in the ink.
   const PAINT = `#version 300 es
