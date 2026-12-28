@@ -13280,6 +13280,176 @@
         }
       },
       "verdict": "near miss: number (no gain over the source models)"
+    },
+    {
+      "id": "BananaPeelLabs/peel-listen-1",
+      "date": "2026-12-28",
+      "role": "speech recognition",
+      "tldr": "A 65M-parameter English speech model from Banana Peel Labs, published 2026-12-28 and trained further from SpeedASR-v1-65M for a home voice assistant. It is a Zipformer transducer in ONNX for sherpa-onnx, 46 or 71 MB. The makers' own runs average 6.49% WER (71 MB) on the seven public leaderboard sets.",
+      "effect": "Nothing: it would replace Parakeet Ultra for dictation and meetings, and it is less accurate than Ultra, which averages 6.05% on the same seven sets. Its small file does not count under the rules, because accuracy comes first.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "ONNX, sherpa-onnx, CPU"
+        },
+        "english": {
+          "pass": true,
+          "why": "English only"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "46 or 71 MB; no memory figure for Apple Silicon was looked up"
+        },
+        "number": {
+          "pass": false,
+          "why": "self-run 6.49% average on seven public sets vs 6.05% for moondream/parakeet-ultra on the same Open ASR Leaderboard columns; AMI 8.06 vs 8.42, Earnings-22 7.04 vs 5.77, URGENT 11.07 vs 10.23"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "a Zipformer transducer; its base SpeedASR was a near miss on 2026-11-19 and has not been tried"
+        },
+        "heldOut": {
+          "pass": false,
+          "why": "trained on the training parts of AMI and VoxPopuli, so the AMI lead is not held out"
+        }
+      },
+      "verdict": "near miss: number (0.44 points worse than Ultra on the seven public sets)"
+    },
+    {
+      "id": "znaat/parrotflow-disfluency-coreml",
+      "date": "2026-12-28",
+      "role": "clean-up",
+      "tldr": "Core ML word taggers from the maker of ParrotFlow, an open-source macOS dictation app, published 2026-12-27. Three averaged copies of mmBERT-small give each word the chance that the speaker took it back, so 'Tuesday, no sorry, Wednesday' becomes 'Wednesday'. 227 MB for English, about 42 ms per call.",
+      "effect": "Nothing now: it only deletes words, so it could not replace the Apple model's rewrites in PostProcessor.swift. It could at most be an extra step for spoken corrections and repeats. The same kind of model, Fleet-Clean, failed our clean-up eval this month.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML on CPU and GPU, about 42 ms per call on an M-series Mac"
+        },
+        "english": {
+          "pass": true,
+          "why": "English and French"
+        },
+        "licence": {
+          "pass": null,
+          "why": "CC-BY-SA-4.0: allowed commercially, but a build we host would carry the same licence"
+        },
+        "fits": {
+          "pass": true,
+          "why": "227 MB for English; memory not stated"
+        },
+        "number": {
+          "pass": false,
+          "why": "900 dictations from one person, not blind, judged by an AI model: 48 right only with the tagger vs 20 only with ParrotFlow's rules, 10 vs 44 good words removed; no comparison with Apple's model"
+        },
+        "notRejected": {
+          "pass": false,
+          "why": "same design as the Fleet-Clean mmBERT keep-or-delete tagger rejected in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "no user dictation in training, but the 900 dictations had been read before for another model"
+        }
+      },
+      "verdict": "near miss: notRejected (mmBERT keep-or-delete tagger) and number"
+    },
+    {
+      "id": "KTrox/VoxLock-Attunz",
+      "date": "2026-12-28",
+      "role": "speech enhancement",
+      "tldr": "A 5.3M-parameter filter from Attunz, published 2026-12-27, that learns one voice from a 3-second sample and removes other people from the microphone as you talk. Core ML and ONNX builds, about 8 MB. It is a smaller, further-trained version of VoxLock.",
+      "effect": "Nothing: the app has no voice isolation step. It could keep a nearby talker out of a dictation, but it needs a voice sample first, and a filter in front of the speech model can also remove the user's own words.",
+      "checks": {
+        "onDevice": {
+          "pass": true,
+          "why": "Core ML on the Neural Engine, 1.64 ms per 32 ms step on the maker's figures"
+        },
+        "english": {
+          "pass": true,
+          "why": "English and Mandarin"
+        },
+        "licence": {
+          "pass": true,
+          "why": "Apache-2.0"
+        },
+        "fits": {
+          "pass": true,
+          "why": "8.06 MiB for the default build"
+        },
+        "number": {
+          "pass": false,
+          "why": "4.80% WER on 265 Krisp recordings vs 5.16% for the original VoxLock, self-run; no comparison with unfiltered Ultra on ordinary dictation, and 12.72% of the user's speech lost in real rooms"
+        },
+        "notRejected": {
+          "pass": true,
+          "why": "no voice isolation model in model-trials.md"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (no role in the app, and no score against what we ship)"
+    },
+    {
+      "id": "Giggy AI GSTT v32 Fast (eval reference)",
+      "date": "2026-12-28",
+      "role": "eval reference",
+      "tldr": "A closed speech-to-text model from Giggy AI, listed on Voice Arena's US English table. It is 29th there with 2.02% word error on the private set.",
+      "effect": "Nothing: AssemblyAI STT-3.7, the current eval reference, is third on the same table with 1.57%.",
+      "checks": {
+        "api": {
+          "pass": null,
+          "why": "not looked up, because the number already rules it out"
+        },
+        "number": {
+          "pass": false,
+          "why": "Voice Arena US English private set, OI-WER 2.02% vs 1.57% for STT-3.7"
+        }
+      },
+      "verdict": "near miss: number (behind STT-3.7)"
+    },
+    {
+      "id": "Copies, conversions and other uploads, 2026-12-27 to 2026-12-28 (enconvo Cohere 2.0 Core ML for iPhone, kelindi Cohere and Parakeet v2 blurt copies, Lucasgitguy-co cohere-transcribe-2x2-nano, XiaoYunKSJ and ttakplayer Nano ONNX, strangelab Voxtype GGUFs, veele parakeet-unified ANE, ZannCudo GGUFs, CSAEAI Parakeet Ultra ONNX, istupakov tinyasr-onnx and qwen3-asr-0.6b-onnx, kjarni-ai/stt-2.6b-en, ibrahima2222 mmbert-punctuation-truecase base and small)",
+      "date": "2026-12-28",
+      "role": "speech recognition and clean-up",
+      "tldr": "New builds of speech models already seen, a Cohere Nano fine-tune that adds Welsh and Swahili, an unchanged copy of Kyutai's 2.6B English model, and two models that add punctuation and capitals to plain text.",
+      "effect": "Nothing changes in the app: no card read claims better English accuracy than what we ship. The punctuation models cannot do clean-up rewrites, and Ultra already writes punctuation.",
+      "checks": {
+        "onDevice": {
+          "pass": null,
+          "why": "mixed: Core ML, GGUF, ONNX, MLX and PyTorch"
+        },
+        "english": {
+          "pass": null,
+          "why": "mixed"
+        },
+        "licence": {
+          "pass": null,
+          "why": "mixed; not every card was read, and TinyASR is GPL-3.0"
+        },
+        "fits": {
+          "pass": null,
+          "why": "mixed; the Kyutai copy is about 5.6 GB, over the 1.5 GB file budget"
+        },
+        "number": {
+          "pass": false,
+          "why": "no English gain claimed in the cards read; enconvo ties its 16-bit source at 4.07% on a small English set"
+        },
+        "notRejected": {
+          "pass": null,
+          "why": "as their sources"
+        },
+        "heldOut": {
+          "pass": null,
+          "why": "not checked"
+        }
+      },
+      "verdict": "near miss: number (no gain over the source models)"
     }
   ]
 }
