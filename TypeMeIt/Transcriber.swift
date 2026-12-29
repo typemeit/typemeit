@@ -93,6 +93,32 @@ actor Transcriber {
         let confidence: Float
         let start: Duration
         let end: Duration
+
+        init(text: String, confidence: Float, start: Duration, end: Duration) {
+            self.text = text
+            self.confidence = confidence
+            self.start = start
+            self.end = end
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            text = try container.decode(String.self, forKey: .text)
+            confidence = try container.decodeIfPresent(Float.self, forKey: .confidence) ?? .nan
+            start = try container.decode(Duration.self, forKey: .start)
+            end = try container.decode(Duration.self, forKey: .end)
+        }
+
+        /// JSON has no NaN, so a word without a confidence is written without the key.
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(text, forKey: .text)
+            try container.encodeIfPresent(confidence.isNaN ? nil : confidence, forKey: .confidence)
+            try container.encode(start, forKey: .start)
+            try container.encode(end, forKey: .end)
+        }
+
+        private enum CodingKeys: String, CodingKey { case text, confidence, start, end }
     }
 
     struct Transcript: Sendable {
