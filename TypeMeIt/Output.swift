@@ -105,7 +105,7 @@ enum Output {
         let posted = post(keycode: 9, flags: .maskCommand)  // V
         transaction.chordPosted()
         if !posted { Log.output.error("Could not post Cmd+V; Accessibility may be missing") }
-        DebugLog.write("Paste: Cmd+V \(posted ? "posted" : "not posted") to \(NSWorkspace.shared.frontmostApplication?.localizedName ?? "no frontmost app") with \(text.count) chars \"\(DebugLog.excerpt(text))\" promised on the clipboard, which held \(saved.description); accessibility \(AXIsProcessTrusted() ? "granted" : "missing"); secure input \(SecureInput.owner.map { "held by \($0.name)" } ?? "off")")
+        DebugLog.write("Paste: Cmd+V \(posted ? "posted" : "not posted") to \(NSWorkspace.shared.frontmostApplication?.localizedName ?? "no frontmost app") with \(text.count) chars \"\(DebugLog.excerpt(text))\" promised on the clipboard, which held \(saved.description); accessibility \(ControlGrant.coversEveryApp() ? "granted" : "missing"); secure input \(SecureInput.owner.map { "held by \($0.name)" } ?? "off")")
 
         Task { await transaction.settle(posted: posted, isCurrent: { pending === transaction }) }
 

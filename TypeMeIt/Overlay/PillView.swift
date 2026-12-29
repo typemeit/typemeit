@@ -53,7 +53,7 @@ struct PillView: View {
         let width = model.width
         switch model.state {
         case .copyPrompt(let cantType):
-            SquarePrompt(mark: .icon("akar-clipboard"), message: Text(cantType ? "accessibility is off, so it can't type" : "nowhere to type it"),
+            SquarePrompt(mark: .icon("akar-clipboard"), message: Text(cantType ? "\(ControlGrant.name) is off, so it can't type" : "nowhere to type it"),
                          dismiss: "cancel", onDismiss: { model.closeNow = true; model.onCancel?() }, minWidth: width) {
                 if cantType {
                     SquarePromptIcon(icon: "akar-gear", help: "system settings", kind: .quiet) { model.onOpenAccessibility?() }

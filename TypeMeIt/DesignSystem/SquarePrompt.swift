@@ -178,7 +178,7 @@ struct SquarePromptSpecimen: View {
     private func sheet(_ scheme: ColorScheme, desk: Color) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             group("dictation")
-            SquarePrompt(mark: .icon("akar-clipboard"), message: Text("accessibility is off, so it can't type"), dismiss: "cancel") {
+            SquarePrompt(mark: .icon("akar-clipboard"), message: Text("\(ControlGrant.name) is off, so it can't type"), dismiss: "cancel") {
                 SquarePromptIcon(icon: "akar-gear", help: "system settings", kind: .quiet) {}
                 SquarePromptIcon(icon: "akar-copy", help: "copy") {}
             }

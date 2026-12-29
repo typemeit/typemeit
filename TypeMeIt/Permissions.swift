@@ -3,6 +3,28 @@ import ApplicationServices
 import CoreGraphics
 import Foundation
 
+/// The grant to read and control other apps. macOS 27.3 took it out of
+/// Accessibility into System & App Protection Override, where it can be
+/// given for every app or for chosen ones.
+enum ControlGrant {
+    static var name: String {
+        if #available(macOS 27.3, *) { "system override" } else { "accessibility" }
+    }
+
+    /// Whether the app may control every app, which typing at the cursor
+    /// needs. `prompt` asks macOS for the grant when it is missing.
+    static func coversEveryApp(prompt: Bool = false) -> Bool {
+        var options: [String: Any] = ["AXTrustedCheckOptionPrompt": prompt]
+        if #available(macOS 27.3, *) {
+            // The values of kAXTrustedCheckOptionTargetBundleIdentifier and
+            // kAXTrustedCheckTargetAllApplications, read from macOS 27.3.1;
+            // SDKs before 27.3 do not declare them.
+            options["AXTrustedCheckOptionTargetBundleIdentifier"] = "*"
+        }
+        return AXIsProcessTrustedWithOptions(options as CFDictionary)
+    }
+}
+
 /// A grant the app cannot dictate without. Each is switched in System
 /// Settings, so the app can only notice it has gone and point there.
 enum MissingPermission: CaseIterable {
@@ -11,7 +33,7 @@ enum MissingPermission: CaseIterable {
     var name: String {
         switch self {
         case .microphone: "microphone"
-        case .accessibility: "accessibility"
+        case .accessibility: ControlGrant.name
         }
     }
 
@@ -33,7 +55,7 @@ enum MissingPermission: CaseIterable {
     @MainActor var granted: Bool {
         switch self {
         case .microphone: MissingPermission.microphoneGranted
-        case .accessibility: AXIsProcessTrusted()
+        case .accessibility: ControlGrant.coversEveryApp()
         }
     }
 
