@@ -258,21 +258,32 @@ private struct ChatDots: View {
 /// The cloud in the slab's ink, drawn as the recording puff is at silence,
 /// so it is the same size before and while a meeting records.
 /// The pointer arriving strikes lightning through it, as a click on the
-/// website's puff does.
+/// website's puff does. It moves only from then until the pointer has left
+/// and the lightning is over: each frame lays the whole window out again,
+/// which at 30 a second is about half a processor core.
 private struct StormCloud: View {
     let striking: Bool
     let tint: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var strike: Date?
+    @State private var moving = false
 
     var body: some View {
         let side = PuffView.drawnSide(filling: SquareSidebarLayout.icon * 2)
         PuffView(level: 0, tint: tint, frozenTime: reduceMotion ? 0 : nil,
-                 frameInterval: 1.0 / 30, strike: strike)
+                 paused: !moving, frameInterval: 1.0 / 30, strike: strike)
             .frame(width: side, height: side)
             .frame(width: SquareSidebarLayout.icon, height: SquareSidebarLayout.icon)
-            .onChange(of: striking) { _, now in
-                if now, !reduceMotion { strike = Date() }
+            .task(id: striking) {
+                if striking {
+                    moving = true
+                    if !reduceMotion { strike = Date() }
+                } else if let strike {
+                    // Held mid-strike, the cloud would stay lit.
+                    let left = PuffView.strikeDuration - Date().timeIntervalSince(strike)
+                    if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+                    if !Task.isCancelled { moving = false }
+                }
             }
     }
 }
