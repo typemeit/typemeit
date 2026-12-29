@@ -20,7 +20,7 @@ struct OnboardingView: View {
     @State private var modelStore = ModelStore.shared
     @State private var micStatus = AVCaptureDevice.authorizationStatus(for: .audio)
     private var micGranted: Bool { micStatus == .authorized }
-    @State private var axGranted = Sandbox.postsKeys && AXIsProcessTrusted()
+    @State private var axGranted = Sandbox.postsKeys && ControlGrant.coversEveryApp()
     @State private var fnOK = SecureInput.fnKeyDoesNothing
     /// The one-click fix did not take, so the button opens Keyboard settings.
     @State private var fnNeedsSettings = false
@@ -86,11 +86,18 @@ struct OnboardingView: View {
         .onChange(of: canContinue) { _, ok in if ok { advanceWhenSettled() } }
     }
 
+    /// The clicks macOS 27.3 asks for in System Settings, in its own button names.
+    private static let overrideSteps = [
+        "press + and choose type me it",
+        "press override system protections, not choose apps",
+        "ok all five warnings, then allow",
+    ]
+
     private var title: String {
         switch step {
         case .model: "speech model"
         case .microphone: "microphone"
-        case .accessibility: "accessibility"
+        case .accessibility: ControlGrant.name
         case .globeKey: "the \(Shortcuts.fnKeyName) key"
         case .cleanup: "clean-up"
         case .tryIt: "try it"
@@ -125,11 +132,24 @@ struct OnboardingView: View {
                 return true
             }, missing: { AVCaptureDevice.authorizationStatus(for: .audio) != .authorized }, settings: SecureInput.microphoneSettingsURL)
         case .accessibility:
-            permission("accessibility", granted: axGranted, grant: {
-                let opts = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-                axGranted = AXIsProcessTrustedWithOptions(opts)
+            permission(ControlGrant.name, granted: axGranted, grant: {
+                axGranted = ControlGrant.coversEveryApp(prompt: true)
                 return true
-            }, missing: { !AXIsProcessTrusted() }, settings: SecureInput.accessibilitySettingsURL)
+            }, missing: { !ControlGrant.coversEveryApp() }, settings: SecureInput.accessibilitySettingsURL)
+            if #available(macOS 27.3, *), !axGranted {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(Array(Self.overrideSteps.enumerated()), id: \.offset) { index, instruction in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text("\(index + 1)")
+                                .font(DesignTokens.Fonts.micro.monospaced())
+                                .foregroundStyle(DesignTokens.Colors.ink3)
+                            Text(instruction)
+                                .font(DesignTokens.Fonts.body)
+                                .foregroundStyle(DesignTokens.Colors.ink2)
+                        }
+                    }
+                }
+            }
         case .globeKey:
             SquareRows {
                 SquareSettingsRow(label: "press \(Shortcuts.fnKeyName) key to", help: fnNeedsSettings && !fnOK ? "keyboard settings · the row below" : nil) {
@@ -309,7 +329,7 @@ struct OnboardingView: View {
 
     /// Every permission the app cannot run without.
     static var permissionsGranted: Bool {
-        AVCaptureDevice.authorizationStatus(for: .audio) == .authorized && (!Sandbox.postsKeys || AXIsProcessTrusted())
+        AVCaptureDevice.authorizationStatus(for: .audio) == .authorized && (!Sandbox.postsKeys || ControlGrant.coversEveryApp())
     }
 
     private static func firstUnsatisfiedStep() -> Step {
@@ -319,14 +339,14 @@ struct OnboardingView: View {
            let step = Step.allCases.first(where: { "\($0)" == name }) { return step }
         guard Settings.shared.onboardingComplete, ModelStore.isInstalled else { return .model }
         if AVCaptureDevice.authorizationStatus(for: .audio) != .authorized { return .microphone }
-        if Sandbox.postsKeys, !AXIsProcessTrusted() { return .accessibility }
+        if Sandbox.postsKeys, !ControlGrant.coversEveryApp() { return .accessibility }
         if Sandbox.watchesFn, !SecureInput.fnKeyDoesNothing { return .globeKey }
         return .model
     }
 
     private func refresh() {
         micStatus = AVCaptureDevice.authorizationStatus(for: .audio)
-        axGranted = Sandbox.postsKeys && AXIsProcessTrusted()
+        axGranted = Sandbox.postsKeys && ControlGrant.coversEveryApp()
         fnOK = SecureInput.fnKeyDoesNothing
         availability = PostProcessor.availability
         if step == .tryIt, let last = store.newest, Date().timeIntervalSince(last.timestamp) < 120 { dictated = true }
