@@ -29,6 +29,9 @@ struct PuffView: View {
     /// When set, the puff renders this instant of its texture and does not
     /// animate. For stills such as the app icon.
     var frozenTime: Double? = nil
+    /// Holds the puff on its last frame. Unlike `frozenTime`, it moves again
+    /// when this is lifted.
+    var paused = false
     /// The shortest time between frames. A puff that only drifts can draw
     /// less often than one following a voice.
     var frameInterval: Double = 1.0 / 60
@@ -46,6 +49,9 @@ struct PuffView: View {
     /// that lights the smoke from inside and a filament across it, over in
     /// about a second. Set it again for another strike.
     var strike: Date? = nil
+    /// How long a strike lights the puff: `lightning` in Puff.metal is dark
+    /// past this age.
+    static let strikeDuration = 1.0
     /// Multiplies the amount of smoke; 1 is normal, more is thicker.
     var density: Double = 1
     /// Taken off the expansion the level asks for, so the puff can settle
@@ -71,7 +77,7 @@ struct PuffView: View {
     @State private var trail = Trail()
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: frameInterval, paused: reduceMotion || frozenTime != nil)) { ctx in
+        TimelineView(.animation(minimumInterval: frameInterval, paused: paused || reduceMotion || frozenTime != nil)) { ctx in
             let now = (frozenTime ?? ctx.date.timeIntervalSinceReferenceDate) + timeOffset
             let t = reduceMotion ? 0 : now.truncatingRemainder(dividingBy: 3600)
             let s = state(at: now)
