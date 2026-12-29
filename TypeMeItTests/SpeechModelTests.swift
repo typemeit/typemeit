@@ -63,6 +63,19 @@ struct SpeechModelTests {
         #expect(Transcriber.Transcript(words: words).matcherWords.map(\.confidence) == [nil, nil])
     }
 
+    @Test func aMeetingsWordsAreSavedAndReadBackWithAndWithoutAConfidence() throws {
+        let track = TrackWords(role: Meeting.Speaker.you, words: Transcriber.words(from: [
+            Transcriber.cohereToken(text: "\u{2581}Hello,", start: 0, end: 0.5), token(" world.", 0.75, 0.5, 1),
+        ]))
+        let saved = try StoredJSON.decoder.decode(TrackWords.self, from: StoredJSON.fileEncoder.encode(track))
+        #expect(saved.role == track.role)
+        #expect(saved.words.map(\.text) == ["Hello,", "world."])
+        #expect(saved.words.map(\.start) == track.words.map(\.start))
+        #expect(saved.words.map(\.end) == track.words.map(\.end))
+        #expect(saved.words[0].confidence.isNaN)
+        #expect(saved.words[1].confidence == 0.75)
+    }
+
     @Test func aMacThatFinishedOnboardingWithoutTheCurrentModelNeedsTheUpgrade() {
         #expect(ModelStore.needsUpgrade(onboardingComplete: true, currentInstalled: false))
         #expect(!ModelStore.needsUpgrade(onboardingComplete: true, currentInstalled: true))
